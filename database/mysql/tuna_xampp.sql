@@ -36,11 +36,11 @@ SET NAMES utf8mb4 COLLATE utf8mb4_spanish_ci;
 CREATE TABLE usuarios (
   id                     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   email                  VARCHAR(255) NOT NULL,
-  password_hash          VARCHAR(255) NOT NULL,                -- bcrypt (password_hash de PHP, bcryptjs...)
+  password_hash          VARCHAR(255) NOT NULL,
   rol                    ENUM('cliente','admin') NOT NULL DEFAULT 'cliente',
   nombre                 VARCHAR(80)  NOT NULL,
   apellidos              VARCHAR(120) NOT NULL DEFAULT '',
-  telefono               VARCHAR(20)  NULL,                    -- "600 123 456" o "+34 600123456"
+  telefono               VARCHAR(20)  NULL,
   direccion              VARCHAR(200) NULL,
   ciudad                 VARCHAR(100) NULL,
   codigo_postal          CHAR(5)      NULL,
@@ -49,7 +49,7 @@ CREATE TABLE usuarios (
   privacidad_aceptada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   fecha_registro         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ultimo_acceso          DATETIME NULL,
-  UNIQUE KEY uq_usuarios_email (email),                        -- "Ya existe una cuenta registrada con este correo"
+  UNIQUE KEY uq_usuarios_email (email),
   KEY ix_usuarios_rol (rol, fecha_registro),
   CONSTRAINT ck_usuarios_email  CHECK (email LIKE '%_@_%._%'),
   CONSTRAINT ck_usuarios_nombre CHECK (CHAR_LENGTH(TRIM(nombre)) >= 2),
@@ -61,7 +61,7 @@ CREATE TABLE usuarios (
 CREATE TABLE tokens_recuperacion (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   usuario_id  INT UNSIGNED NOT NULL,
-  token_hash  CHAR(64) NOT NULL,                               -- SHA-256 del token; el token en claro solo va en el correo
+  token_hash  CHAR(64) NOT NULL,
   expira_en   DATETIME NOT NULL,
   usado_en    DATETIME NULL,
   creado_en   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -85,13 +85,13 @@ CREATE TABLE miembros (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nombre         VARCHAR(100) NOT NULL,
   instrumento_id TINYINT UNSIGNED NOT NULL,
-  anio_ingreso   YEAR NULL,                                    -- "En la tuna desde"
+  anio_ingreso   YEAR NULL,
   foto_url       VARCHAR(255) NULL,
   biografia      TEXT NULL,
   activo         BOOLEAN NOT NULL DEFAULT TRUE,
   orden          SMALLINT NOT NULL DEFAULT 0,
   KEY ix_miembro_instr (instrumento_id),
-  FULLTEXT KEY ft_miembro (nombre),                            -- buscador de admin/MiembrosGestion
+  FULLTEXT KEY ft_miembro (nombre),
   CONSTRAINT fk_miembro_instr FOREIGN KEY (instrumento_id) REFERENCES instrumentos(id),
   CONSTRAINT ck_miembro_anio  CHECK (anio_ingreso IS NULL OR anio_ingreso >= 1993)
 ) ENGINE=InnoDB;
@@ -128,7 +128,7 @@ CREATE TABLE locales_ensayo (
 CREATE TABLE horarios_ensayo (
   id          SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   local_id    TINYINT UNSIGNED NOT NULL,
-  dia_semana  TINYINT UNSIGNED NOT NULL,                       -- 1 = lunes … 7 = domingo
+  dia_semana  TINYINT UNSIGNED NOT NULL,
   hora_inicio TIME NOT NULL,
   hora_fin    TIME NOT NULL,
   CONSTRAINT fk_horario_local FOREIGN KEY (local_id) REFERENCES locales_ensayo(id) ON DELETE CASCADE,
@@ -164,11 +164,11 @@ CREATE TABLE servicios (
 -- contacto, como hace el prototipo (clientName, email, phone).
 CREATE TABLE contratos (
   id                    INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  codigo                VARCHAR(20)  NOT NULL DEFAULT '',      -- CTR-2026-01 (lo genera el trigger si llega vacío)
-  usuario_id            INT UNSIGNED NULL,                     -- NULL si se borra la cuenta
+  codigo                VARCHAR(20)  NOT NULL DEFAULT '',
+  usuario_id            INT UNSIGNED NULL,
   tipo_evento_id        TINYINT UNSIGNED NOT NULL,
-  evento                VARCHAR(100) NOT NULL DEFAULT '',      -- lo que se muestra como "Evento" (service); por defecto, el tipo
-  contacto_nombre       VARCHAR(200) NOT NULL DEFAULT '',      -- vacío → se copia de la cuenta
+  evento                VARCHAR(100) NOT NULL DEFAULT '',
+  contacto_nombre       VARCHAR(200) NOT NULL DEFAULT '',
   contacto_email        VARCHAR(255) NOT NULL DEFAULT '',
   contacto_telefono     VARCHAR(20)  NULL,
   fecha                 DATE NOT NULL,
@@ -177,8 +177,8 @@ CREATE TABLE contratos (
   asistentes            SMALLINT UNSIGNED NULL,
   horas                 TINYINT UNSIGNED NOT NULL DEFAULT 1,
   musicos               TINYINT UNSIGNED NOT NULL DEFAULT 6,
-  desplazamiento        BOOLEAN NOT NULL DEFAULT FALSE,        -- fuera de Almería capital (+50 €)
-  presupuesto           DECIMAL(8,2) NULL,                     -- NULL = "A convenir"
+  desplazamiento        BOOLEAN NOT NULL DEFAULT FALSE,
+  presupuesto           DECIMAL(8,2) NULL,
   observaciones         VARCHAR(1000) NOT NULL DEFAULT '',
   estado                ENUM('Pendiente','Confirmado','Rechazado','Realizado') NOT NULL DEFAULT 'Pendiente',
   condiciones_aceptadas BOOLEAN NOT NULL DEFAULT TRUE,
@@ -217,7 +217,7 @@ CREATE TABLE actuaciones (
 
 CREATE TABLE categorias_producto (
   id          TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  slug        VARCHAR(30) NOT NULL,                            -- data-cat del catálogo
+  slug        VARCHAR(30) NOT NULL,
   nombre      VARCHAR(60) NOT NULL,
   descripcion VARCHAR(150) NULL,
   orden       SMALLINT NOT NULL DEFAULT 0,
@@ -226,24 +226,24 @@ CREATE TABLE categorias_producto (
 
 CREATE TABLE productos (
   id                INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  codigo            VARCHAR(20)  NOT NULL,                     -- id de la web: prod-1, prod-oferta-1...
+  codigo            VARCHAR(20)  NOT NULL,
   nombre            VARCHAR(150) NOT NULL,
   descripcion       VARCHAR(600) NOT NULL,
   categoria_id      TINYINT UNSIGNED NOT NULL,
   precio            DECIMAL(8,2) NOT NULL,
-  precio_anterior   DECIMAL(8,2) NULL,                         -- tachado en las ofertas de la portada
+  precio_anterior   DECIMAL(8,2) NULL,
   imagen_url        VARCHAR(255) NULL,
-  etiqueta          VARCHAR(20)  NULL,                         -- TOP VENTAS, NUEVO, POPULAR...
-  valoracion        DECIMAL(2,1) NULL,                         -- ★ 4.9
-  num_valoraciones  INT UNSIGNED NOT NULL DEFAULT 0,           -- (42)
-  en_catalogo       BOOLEAN NOT NULL DEFAULT TRUE,             -- FALSE: solo se vende desde la portada (packs)
-  destacado_portada BOOLEAN NOT NULL DEFAULT FALSE,            -- "Promociones y descuentos especiales"
+  etiqueta          VARCHAR(20)  NULL,
+  valoracion        DECIMAL(2,1) NULL,
+  num_valoraciones  INT UNSIGNED NOT NULL DEFAULT 0,
+  en_catalogo       BOOLEAN NOT NULL DEFAULT TRUE,
+  destacado_portada BOOLEAN NOT NULL DEFAULT FALSE,
   orden             SMALLINT NOT NULL DEFAULT 0,
   activo            BOOLEAN NOT NULL DEFAULT TRUE,
   creado_en         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_producto_codigo (codigo),
   KEY ix_producto_cat (categoria_id),
-  FULLTEXT KEY ft_producto (nombre, descripcion),              -- buscador del catálogo
+  FULLTEXT KEY ft_producto (nombre, descripcion),
   CONSTRAINT fk_producto_cat     FOREIGN KEY (categoria_id) REFERENCES categorias_producto(id),
   CONSTRAINT ck_producto_precio  CHECK (precio >= 0),
   CONSTRAINT ck_producto_oferta  CHECK (precio_anterior IS NULL OR precio_anterior > precio),
@@ -256,7 +256,7 @@ CREATE TABLE producto_opciones (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   producto_id INT UNSIGNED NOT NULL,
   nombre      VARCHAR(40) NOT NULL,
-  stock       INT UNSIGNED NULL,                               -- NULL = sin límite (descargas digitales, a medida)
+  stock       INT UNSIGNED NULL,
   orden       SMALLINT NOT NULL DEFAULT 0,
   UNIQUE KEY uq_opcion (producto_id, nombre),
   CONSTRAINT fk_opcion_producto FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE CASCADE
@@ -267,8 +267,8 @@ CREATE TABLE producto_opciones (
 -- Nunca se guardan datos de tarjeta: solo el método y la referencia de la pasarela.
 CREATE TABLE pedidos (
   id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  codigo             VARCHAR(20)  NOT NULL DEFAULT '',         -- PED-2026-081 (lo genera el trigger si llega vacío)
-  usuario_id         INT UNSIGNED NULL,                        -- NULL = compra como invitado
+  codigo             VARCHAR(20)  NOT NULL DEFAULT '',
+  usuario_id         INT UNSIGNED NULL,
   cliente_nombre     VARCHAR(200) NOT NULL,
   cliente_email      VARCHAR(255) NOT NULL,
   cliente_telefono   VARCHAR(20)  NOT NULL,
@@ -307,10 +307,10 @@ CREATE TABLE pedidos (
 CREATE TABLE pedido_lineas (
   id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   pedido_id       INT UNSIGNED NOT NULL,
-  producto_id     INT UNSIGNED NULL,                           -- NULL si el producto se borra
+  producto_id     INT UNSIGNED NULL,
   opcion_id       INT UNSIGNED NULL,
   nombre_producto VARCHAR(150) NOT NULL,
-  opcion          VARCHAR(40)  NOT NULL DEFAULT '',            -- "Opción/Talla" del recibo
+  opcion          VARCHAR(40)  NOT NULL DEFAULT '',
   precio_unitario DECIMAL(8,2) NOT NULL,
   cantidad        SMALLINT UNSIGNED NOT NULL,
   importe         DECIMAL(10,2) AS (precio_unitario * cantidad) STORED,
@@ -373,11 +373,11 @@ CREATE TABLE canciones (
   letra          TEXT NULL,
   audio_url      VARCHAR(255) NULL,
   spotify_url    VARCHAR(255) NULL,
-  en_reproductor BOOLEAN NOT NULL DEFAULT FALSE,               -- aparece en la lista del reproductor
+  en_reproductor BOOLEAN NOT NULL DEFAULT FALSE,
   orden          SMALLINT NOT NULL DEFAULT 0,
   KEY ix_cancion_genero (genero_id),
   KEY ix_cancion_album (album_id),
-  FULLTEXT KEY ft_cancion (titulo, autor, letra),              -- "Busca por título o palabra clave"
+  FULLTEXT KEY ft_cancion (titulo, autor, letra),
   CONSTRAINT fk_cancion_genero FOREIGN KEY (genero_id) REFERENCES generos(id),
   CONSTRAINT fk_cancion_album  FOREIGN KEY (album_id)  REFERENCES albumes(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
@@ -402,11 +402,11 @@ CREATE TABLE multimedia (
   descripcion   VARCHAR(500) NULL,
   archivo_url   VARCHAR(255) NOT NULL,
   miniatura_url VARCHAR(255) NULL,
-  duracion_seg  SMALLINT UNSIGNED NULL,                        -- solo vídeos
+  duracion_seg  SMALLINT UNSIGNED NULL,
   fecha         DATE NOT NULL,
   certamen_id   SMALLINT UNSIGNED NULL,
-  oficial       BOOLEAN NOT NULL DEFAULT FALSE,                -- sello "OFICIAL"
-  destacado     BOOLEAN NOT NULL DEFAULT FALSE,                -- vídeo principal / mejores momentos
+  oficial       BOOLEAN NOT NULL DEFAULT FALSE,
+  destacado     BOOLEAN NOT NULL DEFAULT FALSE,
   publicado     BOOLEAN NOT NULL DEFAULT TRUE,
   KEY ix_mm_tipo_fecha (tipo, fecha),
   KEY ix_mm_certamen (certamen_id),
@@ -585,7 +585,7 @@ BEGIN
   DECLARE v_msg VARCHAR(255);
   IF NEW.opcion_id IS NOT NULL THEN
     SET v_stock = (SELECT IFNULL(stock, -1) FROM producto_opciones WHERE id = NEW.opcion_id FOR UPDATE);
-    IF v_stock <> -1 THEN                                       -- -1 = stock ilimitado
+    IF v_stock <> -1 THEN
       IF v_stock < NEW.cantidad THEN
         SET v_msg = CONCAT('Stock insuficiente de «', NEW.nombre_producto, '» (', NEW.opcion, '): quedan ', v_stock);
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
@@ -634,7 +634,7 @@ SELECT p.id, p.codigo, p.nombre, p.descripcion, c.slug AS categoria, c.nombre AS
        p.imagen_url, p.etiqueta, p.valoracion, p.num_valoraciones,
        p.en_catalogo, p.destacado_portada, p.orden,
        GROUP_CONCAT(o.nombre ORDER BY o.orden, o.id SEPARATOR '|') AS opciones,
-       IF(SUM(o.stock IS NULL) > 0, NULL, SUM(o.stock))              AS stock_total,  -- NULL = sin límite
+       IF(SUM(o.stock IS NULL) > 0, NULL, SUM(o.stock))              AS stock_total,
        (SUM(o.stock IS NULL) > 0 OR SUM(o.stock) > 0)                AS en_stock
   FROM productos p
   JOIN categorias_producto c ON c.id = p.categoria_id
@@ -768,8 +768,8 @@ INSERT INTO solicitudes_ingreso (nombre, email, telefono, instrumento_id, experi
 INSERT INTO locales_ensayo (id, nombre, direccion, ciudad, edificio) VALUES
  (1,'Local de ensayo','Calle del Ensayo 5','Almería','Edificio CAE · Universidad de Almería');
 INSERT INTO horarios_ensayo (local_id, dia_semana, hora_inicio, hora_fin) VALUES
- (1,2,'20:00','22:00'),   -- martes
- (1,4,'19:00','21:00');   -- jueves
+ (1,2,'20:00','22:00'),
+ (1,4,'19:00','21:00');
 
 INSERT INTO hitos_historia (anio, titulo) VALUES
  (1993,'Fundación de la tuna'),
