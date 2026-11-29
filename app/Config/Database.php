@@ -27,32 +27,29 @@ class Database
 
         foreach ($candidates as $cfg) {
             try {
-                $dsnWithDb = sprintf(
-                    'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
-                    $cfg['host'],
-                    $cfg['port'],
-                    $cfg['dbname']
-                );
+                // 1. Verificar primero que el servidor MySQL responde en este host:puerto
+                $dsnServer = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $cfg['host'], $cfg['port']);
+                $serverPdo = new PDO($dsnServer, $cfg['user'], $cfg['pass'], self::pdoOptions());
+
+                // 2. Comprobar si la base de datos `tuna` existe y está completa
+                $dbExists = (bool)$serverPdo->query("SHOW DATABASES LIKE " . $serverPdo->quote($cfg['dbname']))->fetchColumn();
+                $isComplete = false;
+                if ($dbExists) {
+                    $checkTbl = $serverPdo->query(
+                        sprintf("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = %s AND table_name IN ('pedidos', 'pagos', 'facturas', 'v_repertorio')", $serverPdo->quote($cfg['dbname']))
+                    )->fetchColumn();
+                    $isComplete = ((int)$checkTbl >= 4);
+                }
+
+                if (!$dbExists || !$isComplete) {
+                    self::installSchemaFromSql($serverPdo);
+                }
+
+                $dsnWithDb = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $cfg['host'], $cfg['port'], $cfg['dbname']);
                 self::$pdo = new PDO($dsnWithDb, $cfg['user'], $cfg['pass'], self::pdoOptions());
                 self::$activeConfig = $cfg;
-                // Asegurar que existen las tablas nuevas de la evaluación final
-                self::ensureExtendedTables(self::$pdo);
                 return self::$pdo;
             } catch (PDOException $e) {
-                // Código 1049 = Base de datos 'tuna' aún no existe -> autoinstalar esquema automáticamente
-                $isUnknownDb = (int)$e->getCode() === 1049
-                    || (int)($e->errorInfo[1] ?? 0) === 1049
-                    || str_contains($e->getMessage(), '[1049]')
-                    || str_contains($e->getMessage(), 'Unknown database');
-
-                if ($isUnknownDb) {
-                    $dsnServer = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $cfg['host'], $cfg['port']);
-                    $serverPdo = new PDO($dsnServer, $cfg['user'], $cfg['pass'], self::pdoOptions());
-                    self::installSchemaFromSql($serverPdo);
-                    self::$pdo = new PDO($dsnWithDb, $cfg['user'], $cfg['pass'], self::pdoOptions());
-                    self::$activeConfig = $cfg;
-                    return self::$pdo;
-                }
                 $lastError = $e;
             }
         }
