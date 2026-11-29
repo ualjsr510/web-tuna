@@ -12,6 +12,13 @@ Security::sendSecurityHeaders();
 $message = '';
 $error = '';
 
+$allowedInspectTables = [
+    'usuarios', 'pedidos', 'pedido_lineas', 'pagos', 'facturas',
+    'productos', 'producto_opciones', 'contratos', 'miembros',
+    'certamenes', 'canciones', 'solicitudes_ingreso',
+    'consentimientos_cookies', 'intentos_login', 'auditoria_seguridad',
+];
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!Security::verifyCsrf($_POST['_csrf'] ?? null)) {
         $error = 'Token anti-CSRF no válido.';
@@ -51,14 +58,27 @@ $connected = false;
 $tables = [];
 $counts = [];
 $activeCfg = [];
+$selectedTable = in_array($_GET['table'] ?? '', $allowedInspectTables, true) ? (string)$_GET['table'] : 'usuarios';
+$liveRows = [];
+$liveCols = [];
 
 try {
     $pdo = Database::getConnection();
     $connected = true;
     $activeCfg = Database::getActiveConfig();
     $tables = $pdo->query("SHOW FULL TABLES")->fetchAll(\PDO::FETCH_NUM);
-    foreach (['usuarios', 'productos', 'pedidos', 'pedido_lineas', 'pagos', 'facturas', 'contratos', 'miembros', 'certamenes', 'canciones', 'auditoria_seguridad'] as $tbl) {
+    foreach ($allowedInspectTables as $tbl) {
         $counts[$tbl] = (int)$pdo->query("SELECT COUNT(*) FROM {$tbl}")->fetchColumn();
+    }
+
+    // Inspector en vivo de la tabla seleccionada (últimos 25 registros)
+    $orderCol = in_array($selectedTable, ['devolucion_lineas'], true) ? '1' : 'id DESC';
+    $liveRows = $pdo->query("SELECT * FROM {$selectedTable} ORDER BY {$orderCol} LIMIT 25")->fetchAll(\PDO::FETCH_ASSOC);
+    if (!empty($liveRows)) {
+        $liveCols = array_keys($liveRows[0]);
+    } else {
+        $colInfo = $pdo->query("SHOW COLUMNS FROM {$selectedTable}")->fetchAll(\PDO::FETCH_ASSOC);
+        $liveCols = array_column($colInfo, 'Field');
     }
 } catch (\Throwable $e) {
     $error = $error ?: $e->getMessage();

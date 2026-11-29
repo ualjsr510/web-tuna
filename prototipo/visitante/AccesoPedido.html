@@ -103,19 +103,6 @@
               <button type="submit" class="btn btn-primary" style="font-size: 13.5px; padding: 11px 18px; width: 100%; margin-top: 4px;">
                 Iniciar sesión y continuar →
               </button>
-
-              <!-- Botones para cargar cuentas de prueba en el formulario sin escribirlas -->
-              <div style="font-size: 11.5px; color: var(--muted); padding: 10px 12px; background: var(--soft); border-radius: 6px; border: 1px solid var(--line); line-height: 1.5;">
-                <span style="font-weight: 700; color: var(--ink);">Cargar cuentas de prueba:</span>
-                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
-                  <button type="button" class="btn btn-outline" style="font-size: 11px; padding: 4px 10px;" onclick="TunaForms.fillDemoCredentials('cliente')">
-                    Cliente (marta.gil@ual.es)
-                  </button>
-                  <button type="button" class="btn btn-outline" style="font-size: 11px; padding: 4px 10px;" onclick="TunaForms.fillDemoCredentials('admin')">
-                    Admin (admin@derechoual.es)
-                  </button>
-                </div>
-              </div>
             </form>
           </section>
 
@@ -317,18 +304,7 @@
     });
 
     function handleCheckoutLogin(event) {
-      event.preventDefault();
-      const email = document.getElementById('login-email').value;
-      const pass = document.getElementById('login-password').value;
-      const res = TunaDB.auth.login(email, pass);
-      if (res.success) {
-        TunaApp.showToast(`¡Identificado como ${res.user.nombre}!`, 'success');
-        setTimeout(() => {
-          window.location.href = 'DireccionEnvio.html';
-        }, 500);
-      } else {
-        alert(res.error);
-      }
+      return TunaForms.submitLoginForm(event);
     }
 
     function handleGuestCheckout(event) {

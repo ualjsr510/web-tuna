@@ -636,9 +636,9 @@ const TunaApp = {
       }
     } else if (path.includes('/admin/')) {
       if (!user) {
-        window.location.href = '../visitante/Acceso.html';
+        window.location.href = '../visitante/Acceso.html?switch=admin';
       } else if (user.rol !== 'admin') {
-        window.location.href = '../cliente/index.html';
+        window.location.href = '../visitante/Acceso.html?switch=admin';
       }
     }
   },

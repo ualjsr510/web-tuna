@@ -365,22 +365,6 @@ const TunaForms = {
     }
   },
 
-  fillDemoCredentials(role) {
-    const emailInput = document.getElementById('login-email') || document.querySelector('input[type="email"]');
-    const passInput  = document.getElementById('login-password') || document.querySelector('input[type="password"]');
-    if (!emailInput || !passInput) return;
-
-    if (role === 'admin') {
-      emailInput.value = 'admin@derechoual.es';
-      passInput.value = 'admin123';
-    } else {
-      emailInput.value = 'marta.gil@ual.es';
-      passInput.value = 'cliente123';
-    }
-    TunaValidator.clearAllErrors(document);
-    TunaApp.showToast(`Credenciales de ${role === 'admin' ? 'Administrador' : 'Cliente'} cargadas.`);
-  },
-
   bindAccountPages() {
     const page = window.location.pathname.split('/').pop();
     const user = TunaDB.auth.getCurrentUser();
@@ -460,6 +444,22 @@ const TunaForms = {
 
   bindStaticVisitorForms() {
     const page = window.location.pathname.split('/').pop();
+
+    if (page === 'Acceso.html') {
+      const notice = document.getElementById('login-switch-notice');
+      const current = TunaDB.auth.getCurrentUser();
+      const wantsAdmin = new URLSearchParams(window.location.search).get('switch') === 'admin';
+      if (notice && (wantsAdmin || current)) {
+        notice.style.display = 'block';
+        if (current && wantsAdmin) {
+          notice.innerHTML = `Tienes sesión abierta como cliente (<strong>${TunaApp.format.esc(current.email)}</strong>). Introduce tus credenciales de <strong>Administrador</strong> para cambiar al Panel de Administración.`;
+        } else if (wantsAdmin) {
+          notice.innerHTML = `Esta zona requiere permisos de <strong>Administrador</strong>. Inicia sesión con tu cuenta de administrador.`;
+        } else if (current) {
+          notice.innerHTML = `Sesión activa como <strong>${TunaApp.format.esc(current.email)}</strong> (${TunaApp.format.esc(current.rol)}). Puedes iniciar sesión debajo con otra cuenta si deseas cambiar.`;
+        }
+      }
+    }
 
     if (page === 'Registro.html') {
       const card = document.querySelector('main section');
