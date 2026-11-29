@@ -1,0 +1,199 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Core;
+
+use App\Config\Database;
+use PDO;
+
+/**
+ * Núcleo de Seguridad Web (8 medidas de seguridad en codificación y explotación):
+ *  1. Sentencias preparadas PDO estrictas (en Database.php y todos los Modelos).
+ *  2. Hashing criptográfico de contraseñas con Bcrypt (password_hash / password_verify).
+ *  3. Sanitización de entradas y escape anti-XSS (htmlspecialchars UTF-8).
+ *  4. Protección Anti-CSRF con token criptográfico por sesión y hash_equals().
+ *  5. Sesiones seguras (HttpOnly, SameSite=Lax, strict_mode, regeneración anti-fixation e inactividad 15 min).
+ *  6. Control de Acceso Basado en Roles (RBAC) en el servidor (cliente vs admin).
+ *  7. Protección contra Fuerza Bruta (Rate Limiting en tabla MySQL `intentos_login`).
+ *  8. Cabeceras HTTP de seguridad (CSP, X-Frame-Options, nosniff) + Registro de Auditoría en MySQL.
+ */
+class Security
+{
+    public const MAX_LOGIN_ATTEMPTS = 5;
+    public const LOCKOUT_WINDOW_MINUTES = 5;
+    public const SESSION_TIMEOUT_SECONDS = 900; // 15 minutos
+
+    public static function startSecureSession(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            return;
+        }
+
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.cookie_httponly', '1');
+
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path'     => '/',
+            'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+
+        session_name('TUNA_SESSID');
+        session_start();
+
+        // Expiración por inactividad (15 min)
+        if (!empty($_SESSION['user']) && isset($_SESSION['last_activity'])) {
+            if ((time() - (int)$_SESSION['last_activity']) > self::SESSION_TIMEOUT_SECONDS) {
+                $expiredEmail = $_SESSION['user']['email'] ?? 'desconocido';
+                unset($_SESSION['user']);
+                $_SESSION['session_expired'] = true;
+                self::audit(null, 'SESSION_EXPIRED', 'usuarios', null, "Sesión expirada por inactividad ({$expiredEmail})");
+            }
+        }
+        $_SESSION['last_activity'] = time();
+
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+    }
+
+    public static function sendSecurityHeaders(): void
+    {
+        if (headers_sent()) {
+            return;
+        }
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: SAMEORIGIN');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('X-XSS-Protection: 1; mode=block');
+        header(
+            "Content-Security-Policy: default-src 'self'; "
+            . "script-src 'self' 'unsafe-inline'; "
+            . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            . "font-src 'self' https://fonts.gstatic.com data:; "
+            . "img-src 'self' data: https:; "
+            . "connect-src 'self'; "
+            . "frame-ancestors 'self';"
+        );
+    }
+
+    public static function getCsrfToken(): string
+    {
+        self::startSecureSession();
+        return (string)$_SESSION['csrf_token'];
+    }
+
+    public static function verifyCsrf(?string $providedToken = null): bool
+    {
+        self::startSecureSession();
+        $expected = $_SESSION['csrf_token'] ?? '';
+        $token = $providedToken
+            ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)
+            ?? ($_POST['_csrf'] ?? null)
+            ?? '';
+
+        return $expected !== '' && $token !== '' && hash_equals((string)$expected, (string)$token);
+    }
+
+    public static function hashPassword(string $plain): string
+    {
+        return password_hash($plain, PASSWORD_BCRYPT, ['cost' => 10]);
+    }
+
+    public static function verifyPassword(string $plain, string $hash): bool
+    {
+        return password_verify($plain, $hash);
+    }
+
+    public static function clean(mixed $value): string
+    {
+        $str = trim((string)($value ?? ''));
+        // Eliminar etiquetas <script>, atributos de eventos inline y esquemas javascript:
+        $str = (string)preg_replace('/<\s*script[^>]*>[\s\S]*?<\s*\/\s*script\s*>/i', '', $str);
+        $str = (string)preg_replace('/on\w+\s*=\s*(["\']).*?\1/i', '', $str);
+        $str = (string)preg_replace('/javascript\s*:/i', '', $str);
+        return $str;
+    }
+
+    public static function esc(mixed $value): string
+    {
+        return htmlspecialchars((string)($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    public static function clientIp(): string
+    {
+        return substr((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'), 0, 45);
+    }
+
+    /**
+     * Comprueba si un email o IP ha superado los intentos máximos de login en la ventana activa.
+     */
+    public static function checkLoginLockout(string $email): array
+    {
+        try {
+            $pdo = Database::getConnection();
+            $stmt = $pdo->prepare("
+                SELECT COUNT(*) AS fallos,
+                       TIMESTAMPDIFF(SECOND, MAX(creado_en), NOW()) AS seg_desde_ultimo
+                  FROM intentos_login
+                 WHERE (LOWER(email) = LOWER(:email) OR ip_address = :ip)
+                   AND exitoso = 0
+                   AND creado_en >= (NOW() - INTERVAL :mins MINUTE)
+            ");
+            $stmt->execute([
+                ':email' => trim($email),
+                ':ip'    => self::clientIp(),
+                ':mins'  => self::LOCKOUT_WINDOW_MINUTES,
+            ]);
+            $row = $stmt->fetch() ?: ['fallos' => 0, 'seg_desde_ultimo' => 0];
+            $fallos = (int)$row['fallos'];
+            if ($fallos >= self::MAX_LOGIN_ATTEMPTS) {
+                $wait = max(5, (self::LOCKOUT_WINDOW_MINUTES * 60) - (int)$row['seg_desde_ultimo']);
+                return ['locked' => true, 'attempts' => $fallos, 'retryAfterSec' => $wait];
+            }
+            return ['locked' => false, 'attempts' => $fallos, 'retryAfterSec' => 0];
+        } catch (\Throwable) {
+            return ['locked' => false, 'attempts' => 0, 'retryAfterSec' => 0];
+        }
+    }
+
+    public static function recordLoginAttempt(string $email, bool $success): void
+    {
+        try {
+            $pdo = Database::getConnection();
+            if ($success) {
+                $del = $pdo->prepare("DELETE FROM intentos_login WHERE LOWER(email) = LOWER(:email) AND exitoso = 0");
+                $del->execute([':email' => trim($email)]);
+            }
+            $ins = $pdo->prepare("INSERT INTO intentos_login (email, ip_address, exitoso) VALUES (:email, :ip, :ok)");
+            $ins->execute([
+                ':email' => trim($email),
+                ':ip'    => self::clientIp(),
+                ':ok'    => $success ? 1 : 0,
+            ]);
+        } catch (\Throwable) {
+        }
+    }
+
+    public static function audit(?int $userId, string $action, ?string $entity, ?string $entityId, string $detail): void
+    {
+        try {
+            $pdo = Database::getConnection();
+            $stmt = $pdo->prepare("
+                INSERT INTO auditoria_seguridad (usuario_id, accion, entidad, entidad_id, detalle, ip_address)
+                VALUES (:uid, :accion, :entidad, :eid, :detalle, :ip)
+            ");
+            $stmt->execute([
+                ':uid'     => $userId,
+                ':accion'  => substr($action, 0, 60),
+                ':entidad' => $entity ? substr($entity, 0, 60) : null,
+                ':eid'     => $entityId ? substr($entityId, 0, 40) : null,
+                ':detalle' => substr(self::clean($detail), 0, 500),
+                ':ip'      => self::clientIp(),
+            ]);
+        } catch (\Throwable) {
+        }
+    }
+}

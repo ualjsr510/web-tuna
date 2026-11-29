@@ -1713,3 +1713,260 @@ img {
     display: flex;
   }
 }
+
+
+/* ==========================================================================
+   EVALUACIÓN FINAL: VALIDACIÓN, COOKIES RGPD, MULTI-IDIOMA Y RESPONSIVE TOTAL
+   ========================================================================== */
+
+.input-invalid {
+  border-color: #c92a2a !important;
+  background-color: #fff5f5 !important;
+  box-shadow: 0 0 0 2px rgba(201, 42, 42, 0.14);
+}
+
+.field-error-hint {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #b02a37;
+  line-height: 1.35;
+}
+
+/* Selector Multi-idioma (ES | EN | FR) */
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--soft-2);
+  flex: none;
+}
+
+.lang-switcher button {
+  border: none;
+  background: transparent;
+  color: var(--muted-2);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 8px;
+  cursor: pointer;
+  font-family: var(--sans);
+  transition: background .15s ease, color .15s ease;
+}
+
+.lang-switcher button:hover {
+  background: var(--soft);
+}
+
+.lang-switcher button.active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Botón hamburguesa móvil */
+.mobile-menu-toggle {
+  display: none;
+  background: var(--soft-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
+  color: var(--ink);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+}
+
+/* Banner y Modal de Cookies RGPD */
+.cookie-consent-banner {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9990;
+  max-width: 1080px;
+  margin: 0 auto;
+  background: #1d0e13;
+  color: #f9f3e6;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  padding: 16px 22px;
+  box-shadow: var(--shadow-xl);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.cookie-banner-text {
+  flex: 1 1 420px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.cookie-banner-text strong {
+  display: block;
+  color: var(--gold-light);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.cookie-banner-text p {
+  margin: 0;
+  color: #e9dfd1;
+}
+
+.cookie-banner-text a {
+  color: var(--gold-light);
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.cookie-banner-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.cookie-banner-actions .btn-outline {
+  color: #f9f3e6 !important;
+  border-color: rgba(244, 229, 189, 0.45) !important;
+  background: transparent !important;
+}
+
+.cookie-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 6, 9, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.cookie-modal-card {
+  background: var(--card);
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  padding: 24px;
+  max-width: 560px;
+  width: 100%;
+  box-shadow: var(--shadow-xl);
+}
+
+.cookie-opt-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  background: var(--soft-2);
+  cursor: pointer;
+}
+
+.cookie-opt-row strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.cookie-opt-row span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.table-responsive-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Adaptabilidad Responsive Integral (Tablet y Móvil) */
+@media (max-width: 980px) {
+  .site-header {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 66px;
+    padding: 10px 16px;
+    gap: 10px;
+  }
+
+  .mobile-menu-toggle {
+    display: inline-flex;
+  }
+
+  .site-header .site-nav {
+    display: none;
+    order: 4;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  .site-header.nav-open .site-nav {
+    display: flex;
+  }
+
+  .site-header .nav-dropdown {
+    width: 100%;
+  }
+
+  .site-header .header-actions {
+    margin-left: 0;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Apilar paneles maestro-detalle de Admin, Miembros y Certámenes */
+  main > div[style*="display: flex"][style*="gap: 24px"] {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  main section[style*="width: 380px"],
+  main section[style*="width: 340px"] {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 680px) {
+  main[style*="padding: 24px 48px"],
+  main[style*="padding: 24px 32px"] {
+    padding: 16px !important;
+  }
+
+  /* Convertir rejillas inline de 2 y 3 columnas a 1 columna en pantallas móviles */
+  section[style*="grid-template-columns: repeat(2"],
+  section[style*="grid-template-columns: repeat(3"],
+  .responsive-grid-2,
+  .responsive-grid-3 {
+    grid-template-columns: 1fr !important;
+  }
+
+  section[style*="grid-template-columns: repeat(2"] > label[style*="span 2"] {
+    grid-column: span 1 !important;
+  }
+
+  .cookie-consent-banner {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 14px;
+  }
+}

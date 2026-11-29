@@ -1,13 +1,503 @@
 /**
  * TUNA DE LA FACULTAD DE DERECHO DE ALMERÍA
- * Módulo Principal (main.js)
- * Control de cabecera dinámica, protección de rutas y notificaciones
+ * Controlador Principal Global (main.js)
+ * Gestiona: Cabecera, Rutas RBAC, Multi-idioma (ES/EN/FR), Cookies/RGPD, AJAX XML/JSON y Menú Móvil Responsive.
  */
 
+const TunaI18n = {
+  current: 'es',
+  dict: {
+    en: {
+      'Conoce la tuna': 'About Us',
+      'Contratación': 'Book Us',
+      'Multimedia': 'Media',
+      'Tienda': 'Official Shop',
+      'Cancionero': 'Songbook',
+      'Únete': 'Join Us',
+      'Iniciar sesión': 'Sign In',
+      'Cerrar sesión': 'Sign Out',
+      'Panel Admin': 'Admin Panel',
+      'Portal Público': 'Public Site',
+      'Inicio': 'Home',
+      'Mis Contratos': 'My Bookings',
+      'Mis Pedidos': 'My Orders',
+      'Mi Cuenta': 'My Account',
+      'Historia': 'History',
+      'Miembros': 'Members',
+      'Contratar': 'Book Performance',
+      'Escúchanos en Spotify': 'Listen on Spotify',
+      'Vídeos': 'Videos',
+      'Fotos': 'Photo Gallery',
+      'Certámenes': 'Contests & Awards',
+      'Catálogo': 'Product Catalog',
+      'Cesta de la compra': 'Shopping Cart',
+      'Nuestro repertorio de canciones': 'Our Song Repertoire',
+      'Formulario para unirse': 'Join Application',
+      'Local de ensayo': 'Rehearsal Hall',
+      'Navegación': 'Navigation',
+      'Área Privada': 'Private Area',
+      'Contacto Oficial': 'Official Contact',
+      'Política de Privacidad': 'Privacy Policy',
+      'Configurar Cookies': 'Cookie Settings',
+      'Aviso Legal': 'Legal Notice',
+      'Contacta a la tuna': 'Contact the Tuna',
+      'Panel de estadísticas': 'Analytics Dashboard',
+      'Contratos': 'Bookings',
+      'Cartera de clientes': 'Client Directory',
+      'Pedidos de la tienda': 'Shop Orders',
+      'Productos de la tienda': 'Shop Products',
+      'Lista de miembros': 'Members Roster',
+      'Cuenta': 'Account',
+      'Buscar': 'Search',
+      'Guardar': 'Save',
+      'Guardar cambios': 'Save changes',
+      'Cancelar': 'Cancel',
+      'Eliminar': 'Delete'
+    },
+    fr: {
+      'Conoce la tuna': 'Découvrir',
+      'Contratación': 'Réserver',
+      'Multimedia': 'Multimédia',
+      'Tienda': 'Boutique',
+      'Cancionero': 'Chansonnier',
+      'Únete': 'Nous rejoindre',
+      'Iniciar sesión': 'Connexion',
+      'Cerrar sesión': 'Déconnexion',
+      'Panel Admin': 'Admin',
+      'Portal Público': 'Portail Public',
+      'Inicio': 'Accueil',
+      'Mis Contratos': 'Mes Contrats',
+      'Mis Pedidos': 'Mes Commandes',
+      'Mi Cuenta': 'Mon Compte',
+      'Historia': 'Histoire',
+      'Miembros': 'Membres',
+      'Contratar': 'Engager la Tuna',
+      'Escúchanos en Spotify': 'Écouter sur Spotify',
+      'Vídeos': 'Vidéos',
+      'Fotos': 'Photos',
+      'Certámenes': 'Concours & Prix',
+      'Catálogo': 'Catalogue',
+      'Cesta de la compra': 'Panier',
+      'Nuestro repertorio de canciones': 'Notre répertoire',
+      'Formulario para unirse': 'Formulaire d’adhésion',
+      'Local de ensayo': 'Salle de répétition',
+      'Navegación': 'Navigation',
+      'Área Privada': 'Espace Privé',
+      'Contacto Oficial': 'Contact Officiel',
+      'Política de Privacidad': 'Politique de Confidentialité',
+      'Configurar Cookies': 'Gérer les Cookies',
+      'Aviso Legal': 'Mentions Légales',
+      'Contacta a la tuna': 'Contacter la Tuna',
+      'Panel de estadísticas': 'Tableau de bord',
+      'Contratos': 'Contrats',
+      'Cartera de clientes': 'Clients',
+      'Pedidos de la tienda': 'Commandes',
+      'Productos de la tienda': 'Produits',
+      'Lista de miembros': 'Membres',
+      'Cuenta': 'Compte',
+      'Buscar': 'Rechercher',
+      'Guardar': 'Enregistrer',
+      'Guardar cambios': 'Enregistrer',
+      'Cancelar': 'Annuler',
+      'Eliminar': 'Supprimer'
+    }
+  },
+
+  getCookieLang() {
+    const m = document.cookie.match(/(?:^|;\s*)tuna_lang=(es|en|fr)/);
+    return m ? m[1] : null;
+  },
+
+  init() {
+    this.current = this.getCookieLang() || TunaDB.state.lang || localStorage.getItem('tuna_lang') || 'es';
+    if (!['es', 'en', 'fr'].includes(this.current)) this.current = 'es';
+    document.documentElement.lang = this.current;
+    this.renderSwitcher();
+    if (this.current !== 'es') {
+      this.applyTranslations(this.current);
+    }
+  },
+
+  async setLang(lang) {
+    if (!['es', 'en', 'fr'].includes(lang)) return;
+    this.current = lang;
+    document.documentElement.lang = lang;
+    document.cookie = `tuna_lang=${lang}; max-age=31536000; path=/; SameSite=Lax`;
+    await TunaDB.privacy.setLangAsync(lang);
+
+    if (lang === 'es') {
+      this.restoreOriginals();
+    } else {
+      this.restoreOriginals();
+      this.applyTranslations(lang);
+    }
+    document.querySelectorAll('.lang-switcher button').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-lang') === lang);
+    });
+  },
+
+  applyTranslations(lang) {
+    const map = this.dict[lang] || {};
+    const targets = document.querySelectorAll(
+      '.site-nav a, .nav-dropdown-menu a, .header-actions a, .header-actions button, ' +
+      '.footer-col h4, .footer-bottom a, .admin-menu a, .admin-menu summary, ' +
+      'main button, .contact-badge-label .sub, [data-i18n]'
+    );
+
+    targets.forEach(el => {
+      // Si tiene icono hijo (ej. en .site-nav), traducir solo el nodo de texto
+      const textNodes = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim() !== '');
+      if (textNodes.length > 0) {
+        const tn = textNodes[textNodes.length - 1];
+        const orig = el.getAttribute('data-orig-text') || tn.nodeValue.trim();
+        if (!el.hasAttribute('data-orig-text')) el.setAttribute('data-orig-text', orig);
+        if (map[orig]) {
+          tn.nodeValue = (tn.nodeValue.startsWith(' ') ? ' ' : '') + map[orig];
+        }
+      }
+    });
+  },
+
+  restoreOriginals() {
+    document.querySelectorAll('[data-orig-text]').forEach(el => {
+      const orig = el.getAttribute('data-orig-text');
+      const textNodes = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim() !== '');
+      if (textNodes.length > 0 && orig) {
+        const tn = textNodes[textNodes.length - 1];
+        tn.nodeValue = (tn.nodeValue.startsWith(' ') ? ' ' : '') + orig;
+      }
+    });
+  },
+
+  renderSwitcher() {
+    const container = document.querySelector('.header-actions') || document.querySelector('.admin-sidebar-top');
+    if (!container || document.querySelector('.lang-switcher')) return;
+
+    const sw = document.createElement('div');
+    sw.className = 'lang-switcher';
+    sw.setAttribute('role', 'group');
+    sw.setAttribute('aria-label', 'Selector de idioma');
+    sw.innerHTML = ['es', 'en', 'fr'].map(code => `
+      <button type="button" data-lang="${code}" class="${this.current === code ? 'active' : ''}" title="Cambiar idioma a ${code.toUpperCase()}">
+        ${code.toUpperCase()}
+      </button>
+    `).join('');
+
+    sw.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => this.setLang(btn.getAttribute('data-lang')));
+    });
+
+    container.prepend(sw);
+  }
+};
+
+const TunaCookieUI = {
+  privacyHref() {
+    const p = window.location.pathname.replace(/\\/g, '/').toLowerCase();
+    if (p.includes('/visitante/')) return 'PoliticaPrivacidad.html';
+    if (p.includes('/cliente/') || p.includes('/admin/')) return '../visitante/PoliticaPrivacidad.html';
+    if (p.includes('/prototipo/')) return 'visitante/PoliticaPrivacidad.html';
+    return 'prototipo/visitante/PoliticaPrivacidad.html';
+  },
+
+  getSavedConsent() {
+    if (TunaDB.state.cookieConsent) return TunaDB.state.cookieConsent;
+    const m = document.cookie.match(/(?:^|;\s*)tuna_cookie_consent=([^;]+)/);
+    if (m) {
+      try { return JSON.parse(decodeURIComponent(m[1])); } catch (_) {}
+    }
+    const ls = localStorage.getItem('tuna_cookie_consent');
+    if (ls) {
+      try { return JSON.parse(ls); } catch (_) {}
+    }
+    return null;
+  },
+
+  async applyConsent(prefs) {
+    const payload = {
+      necessary: true,
+      preferences: Boolean(prefs.preferences),
+      analytics: Boolean(prefs.analytics),
+      lang: TunaI18n.current || 'es'
+    };
+    document.cookie = `tuna_cookie_consent=${encodeURIComponent(JSON.stringify(payload))}; max-age=31536000; path=/; SameSite=Lax`;
+    localStorage.setItem('tuna_cookie_consent', JSON.stringify(payload));
+    await TunaDB.privacy.saveConsentAsync(payload);
+
+    document.getElementById('tuna-cookie-banner')?.remove();
+    document.getElementById('tuna-cookie-modal')?.remove();
+    TunaApp.showToast('Preferencias de cookies y privacidad guardadas.', 'success');
+  },
+
+  renderBannerIfNeeded() {
+    this.upgradeFooterLinks();
+    if (this.getSavedConsent() || document.getElementById('tuna-cookie-banner')) return;
+
+    const banner = document.createElement('aside');
+    banner.id = 'tuna-cookie-banner';
+    banner.className = 'cookie-consent-banner';
+    banner.setAttribute('aria-label', 'Aviso de cookies y privacidad');
+    banner.innerHTML = `
+      <div class="cookie-banner-text">
+        <strong>🍪 Uso de Cookies y Protección de Datos (RGPD)</strong>
+        <p>
+          Utilizamos cookies técnicas propias para gestionar tu sesión, la cesta de compra y el idioma, así como cookies opcionales de preferencias y analítica.
+          Consulta todos los detalles en nuestra <a href="${this.privacyHref()}">Política de Privacidad y Cookies</a>.
+        </p>
+      </div>
+      <div class="cookie-banner-actions">
+        <button type="button" id="cookie-btn-config" class="btn btn-outline" style="font-size:12px; padding:8px 12px;">Configurar</button>
+        <button type="button" id="cookie-btn-essential" class="btn btn-outline" style="font-size:12px; padding:8px 12px;">Solo necesarias</button>
+        <button type="button" id="cookie-btn-accept" class="btn btn-gold" style="font-size:12.5px; padding:8px 16px; font-weight:700;">Aceptar todas</button>
+      </div>
+    `;
+    document.body.appendChild(banner);
+
+    document.getElementById('cookie-btn-accept')?.addEventListener('click', () => this.applyConsent({ preferences: true, analytics: true }));
+    document.getElementById('cookie-btn-essential')?.addEventListener('click', () => this.applyConsent({ preferences: false, analytics: false }));
+    document.getElementById('cookie-btn-config')?.addEventListener('click', () => this.openPreferencesModal());
+  },
+
+  openPreferencesModal() {
+    document.getElementById('tuna-cookie-modal')?.remove();
+    const current = this.getSavedConsent() || { preferences: true, analytics: false };
+
+    const modal = document.createElement('div');
+    modal.id = 'tuna-cookie-modal';
+    modal.className = 'cookie-modal-backdrop';
+    modal.innerHTML = `
+      <div class="cookie-modal-card" role="dialog" aria-modal="true" aria-labelledby="cookie-modal-title">
+        <h3 id="cookie-modal-title" style="margin:0 0 8px; font-size:18px;">Preferencias de Cookies y Privacidad</h3>
+        <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">
+          Tu elección se guarda mediante cookie HTTP y se registra de forma anonimizada en MySQL (tabla <code>consentimientos_cookies</code>).
+        </p>
+        <label class="cookie-opt-row">
+          <input type="checkbox" checked disabled>
+          <div>
+            <strong>Cookies técnicas y de seguridad (Obligatorias)</strong>
+            <span>Imprescindibles para la sesión segura (<code>TUNA_SESSID</code>), protección anti-CSRF y cesta de la compra.</span>
+          </div>
+        </label>
+        <label class="cookie-opt-row">
+          <input type="checkbox" id="chk-cookie-pref" ${current.preferences ? 'checked' : ''}>
+          <div>
+            <strong>Cookies de personalización e idioma (<code>tuna_lang</code>)</strong>
+            <span>Recuerdan el idioma seleccionado (ES / EN / FR) y preferencias visuales.</span>
+          </div>
+        </label>
+        <label class="cookie-opt-row">
+          <input type="checkbox" id="chk-cookie-ana" ${current.analytics ? 'checked' : ''}>
+          <div>
+            <strong>Cookies estadísticas anónimas</strong>
+            <span>Nos ayudan a conocer las secciones musicales y de tienda más visitadas sin identificarte.</span>
+          </div>
+        </label>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px; flex-wrap:wrap;">
+          <a href="${this.privacyHref()}" class="btn btn-outline" style="font-size:12px; padding:8px 12px; margin-right:auto;">Leer Política de Privacidad</a>
+          <button type="button" id="cookie-modal-cancel" class="btn btn-outline" style="font-size:12px; padding:8px 14px;">Cancelar</button>
+          <button type="button" id="cookie-modal-save" class="btn btn-primary" style="font-size:12.5px; padding:8px 16px;">Guardar preferencias</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    document.getElementById('cookie-modal-cancel')?.addEventListener('click', () => modal.remove());
+    document.getElementById('cookie-modal-save')?.addEventListener('click', () => {
+      this.applyConsent({
+        preferences: document.getElementById('chk-cookie-pref')?.checked,
+        analytics: document.getElementById('chk-cookie-ana')?.checked
+      });
+    });
+  },
+
+  upgradeFooterLinks() {
+    const href = this.privacyHref();
+    document.querySelectorAll('.footer-bottom span').forEach(sp => {
+      const txt = sp.textContent.trim();
+      if (txt === 'Política de Privacidad') {
+        const a = document.createElement('a');
+        a.href = href;
+        a.style.color = '#eed793';
+        a.style.textDecoration = 'underline';
+        a.textContent = 'Política de Privacidad';
+        sp.replaceWith(a);
+
+        const cfgBtn = document.createElement('a');
+        cfgBtn.href = '#cookies';
+        cfgBtn.style.color = '#eed793';
+        cfgBtn.style.textDecoration = 'underline';
+        cfgBtn.textContent = 'Configurar Cookies';
+        cfgBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          this.openPreferencesModal();
+        });
+        a.insertAdjacentElement('afterend', cfgBtn);
+      }
+    });
+  }
+};
+
+window.TunaCookieUI = TunaCookieUI;
+
+const TunaAjaxFeatures = {
+  /**
+   * Carga asíncrona del Cancionero desde MySQL en formato XML (`api.php?controller=song&action=xml`)
+   * usando fetch() + DOMParser en `Repertorio.html`.
+   */
+  initXmlRepertoirePage() {
+    const page = window.location.pathname.split('/').pop();
+    if (page !== 'Repertorio.html') return;
+
+    const searchInput = document.querySelector('main input[type="search"]');
+    const genreSel = document.querySelector('main select');
+    const searchBtn = searchInput?.parentElement?.querySelector('button');
+    const tbody = document.querySelector('main table tbody');
+    const countP = document.querySelector('main table')?.nextElementSibling;
+    if (!tbody) return;
+
+    if (genreSel) {
+      genreSel.innerHTML = `
+        <option value="all">Todos los géneros</option>
+        <option value="Tradicional">Tradicional</option>
+        <option value="Pasodoble">Pasodoble</option>
+        <option value="Balada">Balada</option>
+        <option value="Popular">Popular</option>
+      `;
+    }
+
+    if (searchInput?.parentElement && !document.getElementById('btn-xml-download')) {
+      searchInput.parentElement.style.flexWrap = 'wrap';
+      searchInput.parentElement.insertAdjacentHTML('beforeend', `
+        <a id="btn-xml-download" href="${TunaDB.apiUrl('song', 'xml', { download: 1 })}" class="btn btn-outline" style="height:38px; padding:0 12px; font-size:12px; display:inline-flex; align-items:center;">
+          Descargar XML
+        </a>
+      `);
+    }
+
+    const loadSongsViaXmlAjax = async () => {
+      try {
+        const songs = await TunaDB.songs.fetchXmlSongsAsync({
+          search: searchInput?.value.trim() || '',
+          genero: genreSel?.value || 'all'
+        });
+        const esc = TunaApp.format.esc;
+        tbody.innerHTML = songs.map(s => `
+          <tr>
+            <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:13px;">
+              <strong>${esc(s.titulo)}</strong>
+              ${s.duracion ? `<span style="color:var(--muted); font-size:11px; margin-left:6px;">(${esc(s.duracion)})</span>` : ''}
+            </td>
+            <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px; color:var(--ink-2);">${esc(s.autor)}</td>
+            <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;"><span class="badge badge-info">${esc(s.genero)}</span></td>
+          </tr>
+        `).join('') || TunaApp.format.emptyRow(3, 'No hay canciones en el XML para esa búsqueda.');
+
+        if (countP) {
+          countP.textContent = `Cargadas ${songs.length} canciones dinámicamente vía AJAX + XML desde MySQL`;
+        }
+      } catch (_) {}
+    };
+
+    searchBtn?.addEventListener('click', loadSongsViaXmlAjax);
+    searchInput?.addEventListener('input', loadSongsViaXmlAjax);
+    genreSel?.addEventListener('change', loadSongsViaXmlAjax);
+    loadSongsViaXmlAjax();
+  },
+
+  initPublicMembersAndContests() {
+    const path = window.location.pathname.replace(/\\/g, '/').toLowerCase();
+    if (!path.includes('/visitante/')) return;
+    const page = window.location.pathname.split('/').pop();
+    const esc = TunaApp.format.esc;
+
+    if (page === 'Miembros.html') {
+      const members = TunaDB.members.getAll();
+      const layout = document.querySelector('main > div:nth-of-type(2)');
+      const grid = layout?.querySelector('section');
+      const detailBox = layout?.querySelectorAll('section')[members.length > 0 ? members.length : 1] || layout?.lastElementChild?.querySelector('section');
+      if (!grid || members.length === 0) return;
+
+      const renderMemberCard = (m) => {
+        if (!detailBox) return;
+        const img = detailBox.querySelector('img');
+        const strong = detailBox.querySelector('strong');
+        const ps = detailBox.querySelectorAll('p');
+        if (img) img.src = m.foto_url || '../assets/img/galeria_catedral_nocturna.jpg';
+        if (strong) strong.textContent = m.nombre;
+        if (ps[0]) ps[0].textContent = `Instrumento: ${m.instrumento} · En la tuna desde ${m.anio_ingreso}`;
+        if (ps[1]) ps[1].textContent = m.biografia || 'Integrante activo de la Tuna de la Facultad de Derecho de Almería.';
+      };
+
+      grid.innerHTML = members.map((m, idx) => `
+        <section style="border: 1px solid var(--line); background: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <div class="tuna-photo-frame" style="width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--gold); flex: none; box-shadow: var(--shadow-sm);">
+              <img src="${esc(m.foto_url || '../assets/img/galeria_catedral_nocturna.jpg')}" alt="${esc(m.nombre)}" loading="lazy" style="border-radius: 50%;">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <strong style="font-size: 14px">${esc(m.nombre)}</strong>
+              <p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5;">${esc(m.instrumento)} (${esc(m.anio_ingreso)})</p>
+              <a href="#ficha" data-mem-idx="${idx}" style="font-size: 12px; font-weight:600;">Ver ficha</a>
+            </div>
+          </div>
+        </section>
+      `).join('');
+
+      grid.querySelectorAll('[data-mem-idx]').forEach(link => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const m = members[Number(link.getAttribute('data-mem-idx'))];
+          if (m) renderMemberCard(m);
+        });
+      });
+      renderMemberCard(members[0]);
+    }
+
+    if (page === 'Certamenes.html') {
+      const contests = TunaDB.contests.getAll();
+      const layout = document.querySelector('main > div:nth-of-type(2)');
+      const listCol = layout?.firstElementChild;
+      const detailBox = layout?.lastElementChild?.querySelector('section');
+      if (!listCol || contests.length === 0) return;
+
+      const renderContestCard = (c) => {
+        if (!detailBox) return;
+        const strong = detailBox.querySelector('strong');
+        const ps = detailBox.querySelectorAll('p');
+        if (strong) strong.textContent = c.nombre;
+        if (ps[0]) ps[0].textContent = `${TunaApp.format.date(c.fecha)} · ${c.lugar}`;
+        if (ps[1]) ps[1].textContent = c.premios ? `Premios obtenidos: ${c.premios}` : 'Participación oficial de la Tuna de Derecho UAL.';
+      };
+
+      listCol.innerHTML = contests.map((c, idx) => `
+        <section style="border: 1px solid var(--line); background: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
+          <div style="display: flex; gap: 14px; align-items: center;">
+            <div class="tuna-photo-frame" style="width: 100px; height: 70px; border-radius: 4px; border: 1px solid var(--line); flex: none;">
+              <img src="${esc(c.cartel_url || '../assets/img/galeria_auditorio.jpg')}" alt="${esc(c.nombre)}" loading="lazy">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <strong style="font-size: 14px">${esc(c.nombre)}</strong>
+              <p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5;">${esc(TunaApp.format.date(c.fecha))} · ${esc(c.lugar)}</p>
+              <a href="#detalle" data-cert-idx="${idx}" style="font-size: 12px; font-weight:600;">Ver detalle</a>
+            </div>
+          </div>
+        </section>
+      `).join('');
+
+      listCol.querySelectorAll('[data-cert-idx]').forEach(link => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const c = contests[Number(link.getAttribute('data-cert-idx'))];
+          if (c) renderContestCard(c);
+        });
+      });
+      renderContestCard(contests[0]);
+    }
+  }
+};
+
 const TunaApp = {
-  // Utilidades para pintar datos en las áreas de cliente y administración
   format: {
-    // Los datos vienen de formularios: se escapan antes de insertarlos en la página
     esc(value) {
       return String(value ?? '').replace(/[&<>"']/g, (c) => (
         { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -71,7 +561,6 @@ const TunaApp = {
       const shipping = order.shipping ? `<tr><td>Gastos de envío</td><td></td><td></td><td>${this.money(order.shipping)}</td></tr>` : '';
       return `${items}${shipping}<tr><td><strong>Total</strong></td><td></td><td></td><td><strong>${this.money(order.total)}</strong></td></tr>`;
     },
-    // Sustituye la página por un aviso cuando el registro de la URL no existe o no es accesible
     notFound(title, message, backHref, backLabel) {
       document.querySelector('main').innerHTML = `
         <div>
@@ -83,39 +572,32 @@ const TunaApp = {
     }
   },
 
-  // Sincronizar estado de sesión en la cabecera
   updateHeaderAuth() {
     const user = TunaDB.auth.getCurrentUser();
     const loginBtn = document.querySelector('.btn-header-login');
     const headerActions = document.querySelector('.header-actions');
-
     if (!headerActions) return;
 
-    // Determinar ruta relativa según la carpeta actual
-    const isRoot = !window.location.pathname.includes('/visitante/') && 
-                   !window.location.pathname.includes('/cliente/') && 
+    const isRoot = !window.location.pathname.includes('/visitante/') &&
+                   !window.location.pathname.includes('/cliente/') &&
                    !window.location.pathname.includes('/admin/');
     const pathPrefix = isRoot ? '' : '../';
 
     if (user) {
-      // Eliminar botón de inicio de sesión si existe
       if (loginBtn) loginBtn.remove();
-
-      // Comprobar si ya existe el contenedor de usuario
       let userBox = document.getElementById('header-user-status');
       if (!userBox) {
         userBox = document.createElement('div');
         userBox.id = 'header-user-status';
-        userBox.style.cssText = 'display: flex; align-items: center; gap: 10px;';
+        userBox.style.cssText = 'display: flex; align-items: center; gap: 8px; flex-wrap: wrap;';
         headerActions.appendChild(userBox);
       }
 
-      // Las páginas de cliente ya traen su propio "Cerrar sesión" en la cabecera
       const hasOwnLogout = headerActions.querySelector('[onclick="TunaApp.logout()"]');
       const logoutButton = hasOwnLogout ? '' : `
-          <button type="button" onclick="TunaDB.auth.logout()" class="btn btn-outline" style="font-size: 12px; padding: 6px 10px; color: var(--muted);" title="Cerrar sesión">
-            Cerrar sesión
-          </button>
+        <button type="button" onclick="TunaDB.auth.logout()" class="btn btn-outline" style="font-size: 12px; padding: 6px 10px; color: var(--muted);">
+          Cerrar sesión
+        </button>
       `;
 
       if (user.rol === 'admin') {
@@ -127,8 +609,8 @@ const TunaApp = {
         `;
       } else {
         userBox.innerHTML = `
-          <a href="${pathPrefix}cliente/index.html" class="btn btn-outline" style="font-size: 12.5px; padding: 6px 12px; font-weight: 600;" title="Ver mi cuenta">
-            Hola, ${user.nombre}
+          <a href="${pathPrefix}cliente/index.html" class="btn btn-outline" style="font-size: 12.5px; padding: 6px 12px; font-weight: 600;">
+            Hola, ${this.format.esc(user.nombre)}
           </a>
           ${logoutButton}
         `;
@@ -136,27 +618,26 @@ const TunaApp = {
     }
   },
 
-  // Enlaces "Cerrar sesión" de cliente y admin: borra la sesión y el propio enlace navega a la portada
   logout() {
-    localStorage.removeItem('tuna_db_session');
+    TunaDB.auth.logout();
   },
 
-  // Protección de rutas: comprueba si la página exige autenticación y rol adecuado
   enforceRouteGuard() {
     const path = window.location.pathname.replace(/\\/g, '/').toLowerCase();
     const user = TunaDB.auth.getCurrentUser();
-    
+
+    if (window.__TUNA_SERVER_STATE__?.sessionExpired) {
+      this.showToast('Tu sesión se cerró automáticamente tras 15 minutos de inactividad.', 'info');
+    }
+
     if (path.includes('/cliente/')) {
       if (!user) {
-        alert('Esta sección es privada. Por favor, inicia sesión con tu cuenta de cliente.');
         window.location.href = '../visitante/Acceso.html';
       }
     } else if (path.includes('/admin/')) {
       if (!user) {
-        alert('Acceso restringido: Esta sección requiere una cuenta de Administrador. Por favor, inicia sesión.');
         window.location.href = '../visitante/Acceso.html';
       } else if (user.rol !== 'admin') {
-        alert(`Acceso denegado: Tu cuenta actual (${user.email}) tiene rol de "cliente". El panel de administración está reservado exclusivamente para administradores.`);
         window.location.href = '../cliente/index.html';
       }
     }
@@ -172,14 +653,14 @@ const TunaApp = {
     const toast = document.createElement('div');
     toast.className = 'toast-message';
     const icon = type === 'success' ? '✓' : (type === 'error' ? '!' : 'ℹ');
-    toast.innerHTML = `<span style="color:var(--gold); font-size:18px; font-weight:bold;">${icon}</span> <span>${message}</span>`;
+    toast.innerHTML = `<span style="color:var(--gold); font-size:18px; font-weight:bold;">${icon}</span> <span>${this.format.esc(message)}</span>`;
     container.appendChild(toast);
     setTimeout(() => {
       toast.style.opacity = '0';
       toast.style.transform = 'translateY(10px)';
       toast.style.transition = 'all 0.3s ease';
       setTimeout(() => toast.remove(), 300);
-    }, 3500);
+    }, 3600);
   },
 
   goBack(fallbackUrl) {
@@ -190,7 +671,25 @@ const TunaApp = {
     }
   },
 
-  // Desplegables del menú de la cabecera (visitante y cliente). En pantallas táctiles los enlaces siguen llevando a su sección
+  renderMobileHeaderMenu() {
+    const header = document.querySelector('.site-header');
+    const nav = header?.querySelector('.site-nav');
+    if (!header || !nav || header.querySelector('.mobile-menu-toggle')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mobile-menu-toggle';
+    btn.setAttribute('aria-label', 'Abrir menú de navegación');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = '☰';
+    btn.addEventListener('click', () => {
+      const open = header.classList.toggle('nav-open');
+      btn.setAttribute('aria-expanded', String(open));
+      btn.innerHTML = open ? '✕' : '☰';
+    });
+    header.insertBefore(btn, nav);
+  },
+
   renderNavDropdowns() {
     const SUBMENUS = {
       'Cuenta.html': [['Modificar información personal', 'CuentaDatos.html'], ['Cambiar contraseña', 'CuentaPassword.html']],
@@ -208,7 +707,7 @@ const TunaApp = {
       const options = SUBMENUS[file];
       if (!options) return;
 
-      const base = href.slice(0, -file.length); // en la portada raíz los enlaces llevan "visitante/"
+      const base = href.slice(0, -file.length);
       const wrapper = document.createElement('div');
       wrapper.className = 'nav-dropdown';
       link.replaceWith(wrapper);
@@ -219,7 +718,6 @@ const TunaApp = {
     });
   },
 
-  // Menú lateral de administración: única navegación del panel
   renderAdminSidebar() {
     const sidebar = document.querySelector('.admin-sidebar');
     if (!sidebar) return;
@@ -285,10 +783,8 @@ const TunaApp = {
     });
   },
 
-  // Botón flotante interactivo de máxima elegancia (Contacta a la tuna)
   renderFloatingContact() {
     if (document.querySelector('.floating-tuna-contact')) return;
-
     const path = window.location.pathname.replace(/\\/g, '/').toLowerCase();
     const isRoot = !path.includes('/visitante/') && !path.includes('/cliente/') && !path.includes('/admin/');
     const spotifyUrl = isRoot ? 'visitante/Spotify.html' : (path.includes('/visitante/') ? 'Spotify.html' : '../visitante/Spotify.html');
@@ -311,17 +807,12 @@ const TunaApp = {
       <div class="floating-icons-group">
         <a href="https://wa.me/34685995510" target="_blank" rel="noopener noreferrer" class="floating-btn-icon floating-wa" title="Escribir por WhatsApp al 685 99 55 10">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true" style="display:block;">
-            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.66c-.25.7-.99 1.27-1.74 1.43-.51.11-1.18.2-3.41-.72-2.85-1.18-4.68-4.08-4.82-4.27-.14-.19-1.16-1.54-1.16-2.94 0-1.4.73-2.09 1-2.37.26-.28.57-.35.76-.35.19 0 .38 0 .55.01.18.01.42-.07.66.5.25.59.85 2.07.92 2.22.08.15.13.33.03.53-.1.2-.15.33-.3.51-.15.18-.32.39-.45.53-.15.15-.31.32-.13.63.17.31.78 1.28 1.67 2.08 1.15 1.02 2.11 1.34 2.41 1.49.3.15.48.13.66-.08.18-.21.76-.89.97-1.19.2-.3.41-.25.68-.15.28.1 1.77.88 1.77.88.21.1.35.15.4.24.06.09.06.51-.19 1.21z"/>
+            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
           </svg>
         </a>
         <a href="${spotifyUrl}" class="floating-btn-icon floating-spotify" title="Escuchar a la Tuna en Spotify">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true" style="display:block;">
-            <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424c-.18.295-.563.387-.857.207-2.348-1.435-5.304-1.76-8.785-.963-.335.077-.67-.133-.746-.469-.077-.334.132-.67.467-.746 3.809-.871 7.077-.496 9.714 1.115.294.18.386.563.207.856zm1.223-2.724c-.227.369-.714.484-1.083.257-2.688-1.652-6.785-2.131-9.965-1.166-.413.126-.849-.108-.975-.521-.126-.413.108-.849.521-.975 3.632-1.102 8.147-.568 11.246 1.339.368.226.483.713.256 1.082zm.106-2.835C14.692 8.95 8.082 8.73 4.247 9.894c-.494.15-1.02-.133-1.17-.627-.15-.494.133-1.02.627-1.17 4.403-1.336 11.69-1.08 16.082 1.528.444.263.589.84.326 1.284-.263.444-.84.59-1.284.326z"/>
-          </svg>
-        </a>
-        <a href="https://instagram.com/tunaderechoalmeria" target="_blank" rel="noopener noreferrer" class="floating-btn-icon floating-ig" title="Ver Instagram oficial @tunaderechoalmeria">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true" style="display:block;">
-            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+            <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2z"/>
           </svg>
         </a>
       </div>
@@ -329,7 +820,6 @@ const TunaApp = {
     `;
     document.body.appendChild(widget);
 
-    // En pantallas táctiles no hay hover: se abre y se cierra con un toque
     const toggle = widget.querySelector('.floating-contact-toggle');
     const setOpen = (open) => {
       widget.classList.toggle('is-open', open);
@@ -344,9 +834,7 @@ const TunaApp = {
   }
 };
 
-// Inicialización de la aplicación
 document.addEventListener('DOMContentLoaded', () => {
-  // 0. Barra "Volver" fija justo debajo de la cabecera (altura real, también en móvil)
   const siteHeader = document.querySelector('.site-header');
   if (siteHeader) {
     const syncHeaderHeight = () =>
@@ -355,26 +843,36 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', syncHeaderHeight);
   }
 
-  // 1. Verificar seguridad de rutas
   TunaApp.enforceRouteGuard();
-
-  // 2. Actualizar estado de autenticación en cabecera
   TunaApp.updateHeaderAuth();
   TunaApp.renderNavDropdowns();
+  TunaApp.renderMobileHeaderMenu();
   TunaApp.renderAdminSidebar();
-
-  // 3. Renderizar botón flotante elegante de contacto (Contacta a la tuna)
   TunaApp.renderFloatingContact();
-  
-  // 4. Actualizar contador del carrito
+
+  // Inicializar Multi-idioma, Cookies RGPD y funciones AJAX XML / MySQL dinámico
+  TunaAjaxFeatures.initPublicMembersAndContests();
+  TunaAjaxFeatures.initXmlRepertoirePage();
+  TunaI18n.init();
+  TunaCookieUI.renderBannerIfNeeded();
+
+  // Envolver tablas en contenedores desplazables para móviles pequeños
+  document.querySelectorAll('main > table, main div > table').forEach(tbl => {
+    if (!tbl.parentElement.classList.contains('table-responsive-wrap') && tbl.parentElement.style.overflowX !== 'auto') {
+      const wrap = document.createElement('div');
+      wrap.className = 'table-responsive-wrap';
+      tbl.replaceWith(wrap);
+      wrap.appendChild(tbl);
+    }
+  });
+
   const cart = JSON.parse(localStorage.getItem('tuna_cart') || '[]');
   const totalCount = cart.reduce((acc, item) => acc + (item.qty || 1), 0);
   document.querySelectorAll('.cart-counter-val').forEach(el => {
     el.textContent = totalCount;
     el.classList.toggle('is-empty', totalCount === 0);
   });
-  
-  // 5. Soporte para modales de imágenes (Lightbox)
+
   document.querySelectorAll('.lightbox-trigger').forEach(imgEl => {
     imgEl.style.cursor = 'pointer';
     imgEl.addEventListener('click', () => {

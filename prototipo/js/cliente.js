@@ -1,7 +1,6 @@
 /**
  * TUNA DE LA FACULTAD DE DERECHO DE ALMERÍA
- * Módulo Área de Cliente (cliente.js)
- * Cada cliente solo ve y modifica sus propios contratos y pedidos
+ * Módulo Área de Cliente (cliente.js) — Conectado a PHP MVC y MySQL
  */
 
 const TunaCliente = {
@@ -11,12 +10,12 @@ const TunaCliente = {
 
   getOwnContract(user) {
     const contract = TunaDB.contracts.getById(TunaApp.format.queryId());
-    return contract && contract.userId === user.id ? contract : null;
+    return contract && Number(contract.userId) === Number(user.id) ? contract : null;
   },
 
   getOwnOrder(user) {
     const order = TunaDB.orders.getById(TunaApp.format.queryId());
-    return order && order.userId === user.id ? order : null;
+    return order && Number(order.userId) === Number(user.id) ? order : null;
   },
 
   renderEmptyCard(card, title, text, href, cta) {
@@ -27,7 +26,6 @@ const TunaCliente = {
     `;
   },
 
-  // Inicio: próxima actuación (o la última, si no hay ninguna por venir)
   renderNextEvent(card, user) {
     const f = TunaApp.format;
     const today = new Date();
@@ -67,7 +65,6 @@ const TunaCliente = {
     `;
   },
 
-  // Inicio: seguimiento del último pedido (los pedidos nuevos se guardan al principio de la lista)
   renderLastOrder(card, user) {
     const f = TunaApp.format;
     const order = TunaDB.orders.getByUser(user.id)[0];
@@ -78,7 +75,6 @@ const TunaCliente = {
     }
 
     const step = this.ORDER_STEP_BY_STATUS[order.status];
-    // Estados fuera del recorrido normal (devoluciones): solo se muestra la etiqueta
     const tracking = step === undefined
       ? `<p class="client-card-text">Estado actual: ${f.orderBadge(order.status)}</p>`
       : `<ol class="order-tracker">${this.ORDER_STEPS.map((label, i) => `
@@ -144,7 +140,8 @@ const TunaCliente = {
       notes: contract.notes || 'Sin observaciones',
       price: contract.price
     });
-    document.querySelector('[data-field="status"]').innerHTML = f.contractBadge(contract.status);
+    const st = document.querySelector('[data-field="status"]');
+    if (st) st.innerHTML = f.contractBadge(contract.status);
   },
 
   renderOrderDetail(user) {
@@ -155,13 +152,22 @@ const TunaCliente = {
       return;
     }
     f.fill({ title: `Pedido ${order.id}`, date: f.date(order.date), address: order.address });
-    document.querySelector('[data-field="status"]').innerHTML = f.orderBadge(order.status);
+    const st = document.querySelector('[data-field="status"]');
+    if (st) st.innerHTML = f.orderBadge(order.status);
     document.getElementById('detail-items').innerHTML = f.orderItemRows(order);
 
-    // Cada acción solo aparece cuando el estado del pedido la permite
+    if (order.payment || order.invoice) {
+      const extraBox = document.createElement('p');
+      extraBox.className = 'client-card-text';
+      extraBox.style.marginTop = '8px';
+      extraBox.innerHTML = `<strong>Pago:</strong> ${f.esc(order.payment?.method || order.paymentMethod || 'Tarjeta')} (${f.esc(order.payment?.reference || '-')}) · <strong>Factura:</strong> ${f.esc(order.invoice?.invoiceNumber || '-')}`;
+      document.getElementById('detail-items').closest('table')?.insertAdjacentElement('afterend', extraBox);
+    }
+
     const query = `?id=${encodeURIComponent(order.id)}`;
     const setAction = (page, allowed) => {
       const link = document.querySelector(`main a[href="${page}"]`);
+      if (!link) return;
       link.href = page + query;
       link.parentElement.style.display = allowed ? '' : 'none';
     };
@@ -169,7 +175,6 @@ const TunaCliente = {
     setAction('PedidoDevolucion.html', order.status === 'Entregado');
   },
 
-  // Los enlaces fijos a "PedidoDetalle.html" (barra de retorno, migas, cancelar) deben llevar al pedido actual
   linkOrderDetail(order) {
     const detailUrl = `PedidoDetalle.html?id=${encodeURIComponent(order.id)}`;
     document.querySelectorAll('a[href="PedidoDetalle.html"]').forEach((link) => {
@@ -180,7 +185,6 @@ const TunaCliente = {
     });
   },
 
-  // Formularios de pedido: mensaje común si el pedido ya no admite la acción
   blockOrderForm(title, order, message) {
     TunaApp.format.notFound(title, message, `PedidoDetalle.html?id=${encodeURIComponent(order.id)}`, 'Volver al pedido');
   },
@@ -201,30 +205,41 @@ const TunaCliente = {
     const detailUrl = `PedidoDetalle.html?id=${encodeURIComponent(order.id)}`;
     f.fill({ title: `Pedido ${order.id}` });
 
-    // La dirección se guarda como un solo texto: "calle, 04001 Ciudad"
     const parts = /^(.*),\s*(\d{5})\s+(.+)$/.exec(order.address || '');
     const field = (id) => document.getElementById(id);
-    field('edit-name').value = order.recipient || `${user.nombre} ${user.apellidos || ''}`.trim();
-    field('edit-address').value = parts ? parts[1] : order.address || '';
-    field('edit-postcode').value = parts ? parts[2] : '';
-    field('edit-city').value = parts ? parts[3] : '';
-    field('edit-phone').value = order.phone || user.telefono || '';
+    field('edit-name').value = order.envio_destinatario || `${user.nombre} ${user.apellidos || ''}`.trim();
+    field('edit-address').value = order.envio_direccion || (parts ? parts[1] : order.address || '');
+    field('edit-postcode').value = order.envio_cp || (parts ? parts[2] : '');
+    field('edit-city').value = order.envio_ciudad || (parts ? parts[3] : '');
+    field('edit-phone').value = order.envio_telefono || user.telefono || '';
 
-    field('edit-save').addEventListener('click', () => {
-      const address = field('edit-address').value.trim();
-      const city = field('edit-city').value.trim();
-      const postcode = field('edit-postcode').value.trim();
-      if (!address || !city || !/^\d{5}$/.test(postcode)) {
-        TunaApp.showToast('Indica la dirección, la ciudad y un código postal de 5 cifras.', 'error');
+    field('edit-save').addEventListener('click', async () => {
+      if (window.TunaValidator) TunaValidator.clearAllErrors(document);
+      let ok = true;
+      if (field('edit-address').value.trim().length < 5) {
+        if (window.TunaValidator) TunaValidator.setFieldError(field('edit-address'), 'Indica calle, número y piso (mínimo 5 caracteres).');
+        ok = false;
+      }
+      if (window.TunaValidator && !TunaValidator.validatePostalCode(field('edit-postcode'))) ok = false;
+      if (field('edit-city').value.trim().length < 2) {
+        if (window.TunaValidator) TunaValidator.setFieldError(field('edit-city'), 'Indica el municipio o ciudad.');
+        ok = false;
+      }
+      if (!ok) return;
+
+      const res = await TunaDB.orders.updateAddressAsync({
+        id: order.id,
+        destinatario: field('edit-name').value.trim(),
+        direccion: field('edit-address').value.trim(),
+        cp: field('edit-postcode').value.trim(),
+        ciudad: field('edit-city').value.trim()
+      });
+      if (!res.success) {
+        TunaApp.showToast(res.error || 'No se pudo actualizar la dirección.', 'error');
         return;
       }
-      TunaDB.orders.update(order.id, {
-        recipient: field('edit-name').value.trim(),
-        phone: field('edit-phone').value.trim(),
-        address: `${address}, ${postcode} ${city}`
-      });
-      TunaApp.showToast('Datos del pedido actualizados', 'success');
-      setTimeout(() => { window.location.href = detailUrl; }, 600);
+      TunaApp.showToast('Dirección actualizada en MySQL', 'success');
+      setTimeout(() => { window.location.href = detailUrl; }, 550);
     });
   },
 
@@ -247,26 +262,32 @@ const TunaCliente = {
       <label class="return-item"><input type="checkbox" value="${i}"> ${f.esc(item.name)} × ${f.esc(item.qty)}</label>
     `).join('');
 
-    document.getElementById('return-submit').addEventListener('click', () => {
+    document.getElementById('return-submit').addEventListener('click', async () => {
       const selected = [...document.querySelectorAll('#return-items input:checked')].map((box) => order.items[Number(box.value)].name);
       const reason = document.getElementById('return-reason').value;
       if (selected.length === 0 || !reason) {
-        TunaApp.showToast('Selecciona al menos un producto y el motivo.', 'error');
+        TunaApp.showToast('Selecciona al menos un producto y el motivo de la devolución.', 'error');
         return;
       }
-      TunaDB.orders.update(order.id, {
-        status: 'Devolución solicitada',
-        returnRequest: { items: selected, reason, comments: document.getElementById('return-comments').value.trim() }
+      const res = await TunaDB.orders.requestReturnAsync({
+        id: order.id,
+        reason,
+        comments: document.getElementById('return-comments').value.trim(),
+        items: selected
       });
-      TunaApp.showToast('Devolución solicitada', 'success');
-      setTimeout(() => { window.location.href = detailUrl; }, 600);
+      if (!res.success) {
+        TunaApp.showToast(res.error || 'Error al registrar la devolución.', 'error');
+        return;
+      }
+      TunaApp.showToast('Devolución registrada en MySQL', 'success');
+      setTimeout(() => { window.location.href = detailUrl; }, 550);
     });
   }
 };
 
 document.addEventListener('DOMContentLoaded', () => {
   const user = TunaDB.auth.getCurrentUser();
-  if (!user) return; // la protección de rutas ya redirige al acceso
+  if (!user) return;
 
   const el = (id) => document.getElementById(id);
   const page = window.location.pathname.split('/').pop();

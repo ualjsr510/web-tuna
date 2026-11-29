@@ -1,0 +1,26 @@
+# ==============================================================================
+# TUNA DE DERECHO DE ALMERÍA · SEGURIDAD EN EXPLOTACIÓN APACHE (XAMPP)
+# ==============================================================================
+
+# 1. Deshabilitar listado de directorios (evita exposición de archivos internos)
+Options -Indexes
+
+# 2. Priorizar index.php en el directorio raíz
+DirectoryIndex index.php index.html
+
+# 3. Bloquear acceso HTTP directo a ficheros SQL, bases de datos y configuración
+<FilesMatch "\.(sql|db|sqlite|ini|log|sh|py)$">
+    Require all denied
+</FilesMatch>
+
+<Files "db.local.php">
+    Require all denied
+</Files>
+
+# 4. Cabeceras HTTP de seguridad en respuestas servidas por Apache
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-XSS-Protection "1; mode=block"
+</IfModule>

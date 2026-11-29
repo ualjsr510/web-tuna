@@ -1,440 +1,488 @@
 /**
  * TUNA DE LA FACULTAD DE DERECHO DE ALMERÍA
- * Capa de Base de Datos y Persistencia Relacional (db.js)
- * Sincronizada con el esquema SQL de la base de datos oficial
+ * Adaptador Cliente-Servidor MVC (db.js) -> PHP 8 + PDO MySQL (XAMPP)
+ * Sincroniza estado inicial desde `api.php?controller=bootstrap&action=state`
+ * y ejecuta todas las operaciones de escritura/consulta mediante AJAX (fetch JSON/XML) contra MySQL.
  */
 
 const TunaDB = {
-  // Inicialización de la base de datos local
+  state: {
+    connectedMysql: false,
+    csrfToken: '',
+    lang: 'es',
+    cookieConsent: null,
+    currentUser: null,
+    users: [],
+    products: [],
+    members: [],
+    contests: [],
+    songs: [],
+    contracts: [],
+    orders: [],
+    auditLogs: []
+  },
+
+  apiBasePath() {
+    const p = window.location.pathname.replace(/\\/g, '/').toLowerCase();
+    if (p.includes('/visitante/') || p.includes('/cliente/') || p.includes('/admin/')) {
+      return '../api.php';
+    }
+    if (p.includes('/prototipo/')) {
+      return 'api.php';
+    }
+    return 'prototipo/api.php';
+  },
+
+  apiUrl(controller, action, queryParams = {}) {
+    const params = new URLSearchParams({ controller, action });
+    Object.entries(queryParams).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        params.set(k, String(v));
+      }
+    });
+    return `${this.apiBasePath()}?${params.toString()}`;
+  },
+
   init() {
-    if (!localStorage.getItem('tuna_db_initialized')) {
-      this.seedDefaultData();
-      localStorage.setItem('tuna_db_initialized', 'true');
+    const srv = window.__TUNA_SERVER_STATE__;
+    if (srv && srv.connectedMysql) {
+      this.hydrateFromServer(srv);
+      return;
+    }
+    // Respaldo local únicamente si el archivo se abre con file:// fuera de XAMPP
+    this.initLocalFallback();
+  },
+
+  hydrateFromServer(srv) {
+    this.state.connectedMysql = true;
+    this.state.csrfToken = srv.csrfToken || this.state.csrfToken;
+    this.state.lang = srv.lang || 'es';
+    this.state.cookieConsent = srv.cookieConsent || null;
+    this.state.currentUser = srv.currentUser || null;
+    if (Array.isArray(srv.users)) this.state.users = srv.users;
+    if (Array.isArray(srv.products)) this.state.products = srv.products;
+    if (Array.isArray(srv.members)) this.state.members = srv.members;
+    if (Array.isArray(srv.contests)) this.state.contests = srv.contests;
+    if (Array.isArray(srv.songs)) this.state.songs = srv.songs;
+    if (Array.isArray(srv.contracts)) this.state.contracts = srv.contracts;
+    if (Array.isArray(srv.orders)) this.state.orders = srv.orders;
+    if (Array.isArray(srv.auditLogs)) this.state.auditLogs = srv.auditLogs;
+
+    if (this.state.currentUser) {
+      localStorage.setItem('tuna_db_session', JSON.stringify(this.state.currentUser));
+    } else {
+      localStorage.removeItem('tuna_db_session');
     }
   },
 
-  seedDefaultData() {
-    // 1. Usuarios del sistema
-    const users = [
-      {
-        id: 1,
-        email: 'marta.gil@ual.es',
-        password: 'cliente123',
-        rol: 'cliente',
-        nombre: 'Marta',
-        apellidos: 'Gil Navarro',
-        telefono: '600 123 456',
-        direccion: 'Calle de la Reina, 14, 2ºA',
-        ciudad: 'Almería',
-        cp: '04001',
-        fechaRegistro: '2026-01-15'
-      },
-      {
-        id: 2,
-        email: 'admin@derechoual.es',
-        password: 'admin123',
-        rol: 'admin',
-        nombre: 'Maese',
-        apellidos: 'Tuno Mayor',
-        telefono: '685 99 55 10',
-        direccion: 'Edificio CAE, Campus UAL',
-        ciudad: 'Almería',
-        cp: '04120',
-        fechaRegistro: '2024-09-01'
-      },
-      {
-        id: 3,
-        email: 'carlos.ruiz@ual.es',
-        password: 'cliente123',
-        rol: 'cliente',
-        nombre: 'Carlos',
-        apellidos: 'Ruiz Sánchez',
-        telefono: '600 234 567',
-        direccion: 'Avenida de la Estación, 8',
-        ciudad: 'Almería',
-        cp: '04005',
-        fechaRegistro: '2026-02-03'
-      },
-      {
-        id: 4,
-        email: 'lucia.fernandez@ual.es',
-        password: 'cliente123',
-        rol: 'cliente',
-        nombre: 'Lucía',
-        apellidos: 'Fernández Mora',
-        telefono: '600 345 678',
-        direccion: 'Calle Murcia, 21',
-        ciudad: 'Almería',
-        cp: '04004',
-        fechaRegistro: '2026-03-20'
+  async refreshFromMysql() {
+    if (window.location.protocol === 'file:') return this.state;
+    try {
+      const res = await this.request('bootstrap', 'jsonState', {}, 'GET');
+      if (res.success && res.state) {
+        this.hydrateFromServer(res.state);
       }
-    ];
-    localStorage.setItem('tuna_db_users', JSON.stringify(users));
+    } catch (_) {}
+    return this.state;
+  },
 
-    // 2. Contratos iniciales
-    const contracts = [
-      {
-        id: 'CTR-2026-01',
-        userId: 1,
-        clientName: 'Marta Gil Navarro',
-        email: 'marta.gil@ual.es',
-        phone: '600 123 456',
-        service: 'Boda y Serenata',
-        date: '2026-05-18',
-        time: '21:00',
-        location: 'Hotel Catedral Almería',
-        guests: 120,
-        hours: 2,
-        musicians: 8,
-        price: 'A convenir',
-        status: 'Realizado',
-        notes: 'Recepción en cóctel y serenata bajo balcón.'
-      },
-      {
-        id: 'CTR-2026-02',
-        userId: 1,
-        clientName: 'Marta Gil Navarro',
-        email: 'marta.gil@ual.es',
-        phone: '600 123 456',
-        service: 'Serenata Aniversario',
-        date: '2027-03-20',
-        time: '22:30',
-        location: 'Casco Histórico Almería',
-        guests: 30,
-        hours: 1,
-        musicians: 6,
-        price: 'A convenir',
-        status: 'Pendiente',
-        notes: 'Ronda sorpresa.'
-      },
-      {
-        id: 'CTR-2026-03',
-        userId: 3,
-        clientName: 'Carlos Ruiz Sánchez',
-        email: 'carlos.ruiz@ual.es',
-        phone: '600 234 567',
-        service: 'Cumpleaños',
-        date: '2027-01-16',
-        time: '20:00',
-        location: 'Finca Los Olivos, Viator',
-        guests: 60,
-        hours: 1,
-        musicians: 6,
-        price: 'A convenir',
-        status: 'Confirmado',
-        notes: 'Entrada por sorpresa durante la cena.'
-      },
-      {
-        id: 'CTR-2026-04',
-        userId: 4,
-        clientName: 'Lucía Fernández Mora',
-        email: 'lucia.fernandez@ual.es',
-        phone: '600 345 678',
-        service: 'Evento de empresa',
-        date: '2027-02-12',
-        time: '19:00',
-        location: 'Auditorio Maestro Padilla, Almería',
-        guests: 150,
-        hours: 2,
-        musicians: 10,
-        price: 'A convenir',
-        status: 'Pendiente',
-        notes: ''
-      }
-    ];
-    localStorage.setItem('tuna_db_contracts', JSON.stringify(contracts));
+  async request(controller, action, payload = {}, method = 'POST') {
+    const isGet = method.toUpperCase() === 'GET';
+    const url = this.apiUrl(controller, action, isGet ? payload : {});
+    const headers = { Accept: 'application/json' };
+    const fetchOpts = { method: method.toUpperCase(), credentials: 'same-origin', headers };
 
-    // 3. Pedidos iniciales
-    const orders = [
-      {
-        id: 'PED-2026-081',
-        userId: 1,
-        date: '2026-04-10',
-        subtotal: 37.00,
-        shipping: 4.50,
-        total: 41.50,
-        status: 'En preparación',
-        address: 'Calle de la Reina, 14, 2ºA, 04001 Almería',
-        items: [
-          { name: 'Capa tradicional de paño', price: 25.00, qty: 1, size: 'M' },
-          { name: 'CD XXV Aniversario', price: 12.00, qty: 1, size: 'Estándar' }
-        ]
-      },
-      {
-        id: 'PED-2026-074',
-        userId: 3,
-        date: '2026-10-22',
-        subtotal: 28.00,
-        shipping: 4.50,
-        total: 32.50,
-        status: 'Enviado',
-        address: 'Avenida de la Estación, 8, 04005 Almería',
-        items: [
-          { name: "Sudadera 'Derecho Almería'", price: 28.00, qty: 1, size: 'L' }
-        ]
-      },
-      {
-        id: 'PED-2026-052',
-        userId: 4,
-        date: '2026-09-02',
-        subtotal: 25.00,
-        shipping: 0,
-        total: 25.00,
-        status: 'Entregado',
-        address: 'Calle Murcia, 21, 04004 Almería',
-        items: [
-          { name: 'Capa tradicional de paño', price: 25.00, qty: 1, size: 'S' }
-        ]
+    if (!isGet) {
+      headers['Content-Type'] = 'application/json';
+      if (this.state.csrfToken) {
+        headers['X-CSRF-Token'] = this.state.csrfToken;
       }
-    ];
-    localStorage.setItem('tuna_db_orders', JSON.stringify(orders));
+      fetchOpts.body = JSON.stringify({ ...payload, _csrf: this.state.csrfToken });
+    }
+
+    const response = await fetch(url, fetchOpts);
+    const data = await response.json();
+    if (data && data.csrfToken) {
+      this.state.csrfToken = data.csrfToken;
+    }
+    return data;
+  },
+
+  initLocalFallback() {
+    if (!localStorage.getItem('tuna_db_initialized_v2')) {
+      const products = [
+        { id: 1, codigo: 'prod-1', nombre: 'Capa tradicional de paño', categoria: 'indumentaria', categoria_nombre: 'Indumentaria & Capas', precio: 25.00, stock: 18, opciones: 'S|M|L|XL', imagen_url: '../assets/img/prod_capa.jpg', descripcion: 'Confeccionada en paño negro de máxima calidad con forro interior rojo púrpura.' },
+        { id: 2, codigo: 'prod-2', nombre: 'CD XXV Aniversario', categoria: 'musica', categoria_nombre: 'Música & Discos', precio: 12.00, stock: 35, opciones: 'CD Físico|Edición Digipack', imagen_url: '../assets/img/prod_cd_vinilo.jpg', descripcion: 'Grabación oficial conmemorativa del XXV Aniversario con 16 temas.' },
+        { id: 3, codigo: 'prod-3', nombre: 'Sudadera Derecho Almería', categoria: 'indumentaria', categoria_nombre: 'Indumentaria & Capas', precio: 28.00, stock: 29, opciones: 'S|M|L|XL|XXL', imagen_url: '../assets/img/prod_sudadera.jpg', descripcion: 'Algodón orgánico granate institucional con escudo bordado en hilo dorado.' },
+        { id: 4, codigo: 'prod-4', nombre: 'Pandero decorado con cintas', categoria: 'instrumentos', categoria_nombre: 'Instrumentos & Cintas', precio: 18.00, stock: 19, opciones: '20 cm|25 cm (Estándar)|28 cm', imagen_url: '../assets/img/prod_pandero.jpg', descripcion: 'Pandereta de madera de haya con piel tensada a mano y cintas.' },
+        { id: 5, codigo: 'prod-5', nombre: 'Parche oficial bordado UAL', categoria: 'recuerdos', categoria_nombre: 'Recuerdos & Souvenirs', precio: 6.00, stock: 70, opciones: '8 cm redondo|10 cm escudo', imagen_url: '../assets/img/prod_parche.jpg', descripcion: 'Emblema oficial bordado con hilo de oro y seda.' },
+        { id: 6, codigo: 'prod-6', nombre: 'Camiseta de la tuna', categoria: 'indumentaria', categoria_nombre: 'Indumentaria & Capas', precio: 15.00, stock: 31, opciones: 'S|M|L|XL', imagen_url: '../assets/img/prod_camiseta_escudo.jpg', descripcion: 'Camiseta 100% algodón con escudo de Derecho y lema en espalda.' },
+        { id: 7, codigo: 'prod-7', nombre: 'Cinta de colores', categoria: 'instrumentos', categoria_nombre: 'Instrumentos & Cintas', precio: 4.00, stock: 170, opciones: 'Rojo Derecho|Blanco Almería|Oro Gala', imagen_url: '../assets/img/prod_taza_cintas.jpg', descripcion: 'Cinta de raso de 1 metro con orla dorada.' },
+        { id: 8, codigo: 'prod-8', nombre: 'Cancionero impreso ilustrado', categoria: 'musica', categoria_nombre: 'Música & Discos', precio: 12.00, stock: 28, opciones: 'Edición Rústica|Edición Tapa Dura', imagen_url: '../assets/img/prod_cancionero.jpg', descripcion: 'Libro de 140 páginas con acordes y letras históricas.' }
+      ];
+      const members = [
+        { id: 1, nombre: 'Álvaro Ramos', instrumento: 'Guitarra', anio_ingreso: 2019, foto_url: '../assets/img/galeria_barco_almeria.jpg', biografia: 'Toca desde los 12 años y se unió en primero de carrera.' },
+        { id: 2, nombre: 'Daniel Cortés', instrumento: 'Bandurria', anio_ingreso: 2021, foto_url: '../assets/img/galeria_catedral_nocturna.jpg', biografia: 'Primera bandurria solista en certámenes nacionales.' },
+        { id: 3, nombre: 'Irene Vega', instrumento: 'Laúd', anio_ingreso: 2022, foto_url: '../assets/img/galeria_estandarte_valencia.jpg', biografia: 'Arreglista de boleros y pasacalles.' },
+        { id: 4, nombre: 'Hugo Santos', instrumento: 'Pandero', anio_ingreso: 2023, foto_url: '../assets/img/galeria_grupo_plaza.jpg', biografia: 'Especialista en baile de pandero acrobático.' },
+        { id: 5, nombre: 'Nuria Lara', instrumento: 'Acordeón', anio_ingreso: 2024, foto_url: '../assets/img/galeria_puente_nocturno.jpg', biografia: 'Aporta armonía tradicional en rondas nocturnas.' },
+        { id: 6, nombre: 'Diego Marín', instrumento: 'Voz', anio_ingreso: 2020, foto_url: '../assets/img/galeria_ronda_nocturna.jpg', biografia: 'Solista vocal de serenatas y actos académicos.' }
+      ];
+      const contests = [
+        { id: 1, nombre: 'Certamen Nacional de Tunas', fecha: '2025-03-12', lugar: 'Almería', premios: 'Mejor pandero y mejor tuna del certamen' },
+        { id: 2, nombre: 'Festival de Primavera', fecha: '2024-04-20', lugar: 'Granada', premios: 'Premio a la mejor ronda nocturna' },
+        { id: 3, nombre: 'Certamen Ciudad Universitaria', fecha: '2023-05-13', lugar: 'Murcia', premios: 'Mejor solista y pasacalles' },
+        { id: 4, nombre: 'Encuentro Internacional', fecha: '2022-12-03', lugar: 'Madrid', premios: 'Tuna más simpática' }
+      ];
+      localStorage.setItem('tuna_db_products', JSON.stringify(products));
+      localStorage.setItem('tuna_db_members', JSON.stringify(members));
+      localStorage.setItem('tuna_db_contests', JSON.stringify(contests));
+      localStorage.setItem('tuna_db_initialized_v2', 'true');
+    }
+    this.state.products = JSON.parse(localStorage.getItem('tuna_db_products') || '[]');
+    this.state.members = JSON.parse(localStorage.getItem('tuna_db_members') || '[]');
+    this.state.contests = JSON.parse(localStorage.getItem('tuna_db_contests') || '[]');
+    try {
+      this.state.currentUser = JSON.parse(localStorage.getItem('tuna_db_session') || 'null');
+    } catch (_) {
+      this.state.currentUser = null;
+    }
   },
 
   // -------------------------------------------------------------
-  // MÓDULO DE AUTENTICACIÓN Y SESIÓN
+  // AUTENTICACIÓN Y SESIÓN (conectada a AuthController.php)
   // -------------------------------------------------------------
   auth: {
     getCurrentUser() {
-      const raw = localStorage.getItem('tuna_db_session');
-      if (raw) {
-        try { return JSON.parse(raw); } catch (e) {}
+      if (TunaDB.state.connectedMysql) {
+        return TunaDB.state.currentUser;
       }
-      return null;
+      try {
+        return JSON.parse(localStorage.getItem('tuna_db_session') || 'null');
+      } catch (_) {
+        return null;
+      }
     },
 
-    login(email, password) {
-      TunaDB.init();
-      const users = JSON.parse(localStorage.getItem('tuna_db_users') || '[]');
-      const user = users.find(u => u.email.toLowerCase() === email.toLowerCase().trim() && u.password === password);
-      
-      if (user) {
-        const sessionData = {
-          id: user.id,
-          email: user.email,
-          nombre: user.nombre,
-          apellidos: user.apellidos,
-          rol: user.rol,
-          telefono: user.telefono,
-          direccion: user.direccion,
-          ciudad: user.ciudad,
-          cp: user.cp
-        };
-        localStorage.setItem('tuna_db_session', JSON.stringify(sessionData));
-        return { success: true, user: sessionData };
+    async loginAsync(email, password) {
+      const res = await TunaDB.request('auth', 'login', { email, password }, 'POST');
+      if (res.success && res.user) {
+        TunaDB.state.currentUser = res.user;
+        localStorage.setItem('tuna_db_session', JSON.stringify(res.user));
       }
-      return { success: false, error: 'Credenciales incorrectas. Verifica el correo y la contraseña.' };
+      return res;
+    },
+
+    async registerAsync(data) {
+      const res = await TunaDB.request('auth', 'register', data, 'POST');
+      if (res.success && res.user) {
+        TunaDB.state.currentUser = res.user;
+        localStorage.setItem('tuna_db_session', JSON.stringify(res.user));
+      }
+      return res;
     },
 
     logout() {
       localStorage.removeItem('tuna_db_session');
-      TunaApp.showToast('Sesión cerrada con éxito');
-      setTimeout(() => {
-        // Redirigir siempre a la portada pública
-        const inSubfolder = /\/(visitante|cliente|admin)\//i.test(window.location.pathname);
-        window.location.href = (inSubfolder ? '../' : '') + 'visitante/index.html';
-      }, 400);
+      TunaDB.state.currentUser = null;
+      fetch(TunaDB.apiUrl('auth', 'logout'), { method: 'POST', credentials: 'same-origin' }).finally(() => {
+        if (window.TunaApp) TunaApp.showToast('Sesión cerrada con éxito');
+        setTimeout(() => {
+          const inSubfolder = /\/(visitante|cliente|admin)\//i.test(window.location.pathname);
+          window.location.href = (inSubfolder ? '../' : '') + 'visitante/index.html';
+        }, 300);
+      });
     },
 
-    // Control de acceso a páginas protegidas
     checkRouteGuard(requiredRole) {
       const current = this.getCurrentUser();
-      
       if (!current) {
-        // No hay sesión iniciada: expulsar a la pantalla de acceso
-        alert('Acceso restringido: Debes iniciar sesión con tu cuenta para acceder.');
         window.location.href = '../visitante/Acceso.html';
         return false;
       }
-
       if (requiredRole === 'admin' && current.rol !== 'admin') {
-        alert('Acceso denegado: Esta zona requiere privilegios de Administrador.');
         window.location.href = '../visitante/index.html';
         return false;
       }
-
       return true;
     }
   },
 
   // -------------------------------------------------------------
-  // MÓDULO DE USUARIOS
+  // USUARIOS Y PERFIL
   // -------------------------------------------------------------
   users: {
     getAll() {
-      TunaDB.init();
-      return JSON.parse(localStorage.getItem('tuna_db_users') || '[]');
+      return TunaDB.state.users;
     },
-
     getById(id) {
-      return this.getAll().find(u => u.id === id);
+      return TunaDB.state.users.find(u => Number(u.id) === Number(id)) || null;
     },
-
-    create(userData) {
-      TunaDB.init();
-      const users = this.getAll();
-      if (users.some(u => u.email.toLowerCase() === userData.email.toLowerCase().trim())) {
-        return { success: false, error: 'Ya existe una cuenta registrada con este correo electrónico.' };
+    async updateProfileAsync(data) {
+      const res = await TunaDB.request('auth', 'updateProfile', data, 'POST');
+      if (res.success && res.user) {
+        TunaDB.state.currentUser = res.user;
+        localStorage.setItem('tuna_db_session', JSON.stringify(res.user));
       }
-
-      const newUser = {
-        id: Date.now(),
-        email: userData.email.trim(),
-        password: userData.password,
-        rol: userData.rol || 'cliente',
-        nombre: userData.nombre.trim(),
-        apellidos: userData.apellidos ? userData.apellidos.trim() : '',
-        telefono: userData.telefono ? userData.telefono.trim() : '',
-        direccion: userData.direccion || '',
-        ciudad: userData.ciudad || 'Almería',
-        cp: userData.cp || '04001',
-        fechaRegistro: new Date().toISOString().split('T')[0]
-      };
-
-      users.push(newUser);
-      localStorage.setItem('tuna_db_users', JSON.stringify(users));
-      
-      // Iniciar sesión automáticamente con la nueva cuenta
-      localStorage.setItem('tuna_db_session', JSON.stringify(newUser));
-      return { success: true, user: newUser };
+      return res;
     },
-
-    update(id, updates) {
-      const users = this.getAll();
-      const idx = users.findIndex(u => u.id === id);
-      if (idx !== -1) {
-        users[idx] = { ...users[idx], ...updates };
-        localStorage.setItem('tuna_db_users', JSON.stringify(users));
-        
-        // Si es el usuario activo, actualizar sesión
-        const current = TunaDB.auth.getCurrentUser();
-        if (current && current.id === id) {
-          localStorage.setItem('tuna_db_session', JSON.stringify(users[idx]));
-        }
-        return true;
-      }
-      return false;
+    async changePasswordAsync(data) {
+      return TunaDB.request('auth', 'changePassword', data, 'POST');
     }
   },
 
   // -------------------------------------------------------------
-  // MÓDULO DE CONTRATOS
+  // PRODUCTOS (Tienda + CRUD Admin multicriterio)
+  // -------------------------------------------------------------
+  products: {
+    getAll() {
+      return TunaDB.state.products;
+    },
+    getById(id) {
+      return TunaDB.state.products.find(p => Number(p.id) === Number(id) || p.codigo === id) || null;
+    },
+    async filterAsync(filters = {}) {
+      const res = await TunaDB.request('product', 'list', filters, 'GET');
+      if (res.success && Array.isArray(res.products)) {
+        return res.products;
+      }
+      return this.getAll();
+    },
+    async createAsync(data) {
+      const res = await TunaDB.request('product', 'create', data, 'POST');
+      if (res.success && Array.isArray(res.products)) {
+        TunaDB.state.products = res.products;
+      }
+      return res;
+    },
+    async updateAsync(data) {
+      const res = await TunaDB.request('product', 'update', data, 'POST');
+      if (res.success && Array.isArray(res.products)) {
+        TunaDB.state.products = res.products;
+      }
+      return res;
+    },
+    async deleteAsync(id) {
+      const res = await TunaDB.request('product', 'delete', { id }, 'POST');
+      if (res.success && Array.isArray(res.products)) {
+        TunaDB.state.products = res.products;
+      }
+      return res;
+    }
+  },
+
+  // -------------------------------------------------------------
+  // MIEMBROS Y CAPTACIÓN (CRUD Admin + Formulario Únete)
+  // -------------------------------------------------------------
+  members: {
+    getAll() {
+      return TunaDB.state.members;
+    },
+    getById(id) {
+      return TunaDB.state.members.find(m => Number(m.id) === Number(id)) || null;
+    },
+    async filterAsync(filters = {}) {
+      const res = await TunaDB.request('member', 'list', filters, 'GET');
+      return res.success && Array.isArray(res.members) ? res.members : this.getAll();
+    },
+    async createAsync(data) {
+      const res = await TunaDB.request('member', 'create', data, 'POST');
+      if (res.success && Array.isArray(res.members)) TunaDB.state.members = res.members;
+      return res;
+    },
+    async updateAsync(data) {
+      const res = await TunaDB.request('member', 'update', data, 'POST');
+      if (res.success && Array.isArray(res.members)) TunaDB.state.members = res.members;
+      return res;
+    },
+    async deleteAsync(id) {
+      const res = await TunaDB.request('member', 'delete', { id }, 'POST');
+      if (res.success && Array.isArray(res.members)) TunaDB.state.members = res.members;
+      return res;
+    },
+    async applyJoinAsync(data) {
+      return TunaDB.request('member', 'applyJoin', data, 'POST');
+    }
+  },
+
+  // -------------------------------------------------------------
+  // CERTÁMENES (Multimedia + CRUD Admin multicriterio)
+  // -------------------------------------------------------------
+  contests: {
+    getAll() {
+      return TunaDB.state.contests;
+    },
+    getById(id) {
+      return TunaDB.state.contests.find(c => Number(c.id) === Number(id)) || null;
+    },
+    async filterAsync(filters = {}) {
+      const res = await TunaDB.request('contest', 'list', filters, 'GET');
+      return res.success && Array.isArray(res.contests) ? res.contests : this.getAll();
+    },
+    async createAsync(data) {
+      const res = await TunaDB.request('contest', 'create', data, 'POST');
+      if (res.success && Array.isArray(res.contests)) TunaDB.state.contests = res.contests;
+      return res;
+    },
+    async updateAsync(data) {
+      const res = await TunaDB.request('contest', 'update', data, 'POST');
+      if (res.success && Array.isArray(res.contests)) TunaDB.state.contests = res.contests;
+      return res;
+    },
+    async deleteAsync(id) {
+      const res = await TunaDB.request('contest', 'delete', { id }, 'POST');
+      if (res.success && Array.isArray(res.contests)) TunaDB.state.contests = res.contests;
+      return res;
+    }
+  },
+
+  // -------------------------------------------------------------
+  // CONTRATOS
   // -------------------------------------------------------------
   contracts: {
     getAll() {
-      TunaDB.init();
-      return JSON.parse(localStorage.getItem('tuna_db_contracts') || '[]');
+      return TunaDB.state.contracts;
     },
-
     getByUser(userId) {
-      return this.getAll().filter(c => c.userId === userId);
+      return this.getAll().filter(c => Number(c.userId) === Number(userId));
     },
-
     getById(id) {
       return this.getAll().find(c => c.id === id) || null;
     },
-
-    create(data) {
-      TunaDB.init();
-      const list = this.getAll();
-      const currentUser = TunaDB.auth.getCurrentUser() || { id: null, nombre: 'Cliente web', apellidos: '' };
-      
-      const newContract = {
-        id: 'CTR-2026-' + Math.floor(10 + Math.random() * 90),
-        userId: currentUser.id,
-        clientName: `${currentUser.nombre} ${currentUser.apellidos || ''}`.trim(),
-        email: currentUser.email || 'cliente@ual.es',
-        phone: currentUser.telefono || '600 000 000',
-        service: data.service,
-        date: data.date,
-        time: data.time || '20:00',
-        location: data.location,
-        guests: data.guests || 50,
-        hours: data.hours || 1,
-        musicians: data.musicians || 6,
-        price: data.price || 'A convenir',
-        status: 'Pendiente',
-        notes: data.notes || '',
-        created: new Date().toLocaleDateString('es-ES')
-      };
-
-      list.unshift(newContract);
-      localStorage.setItem('tuna_db_contracts', JSON.stringify(list));
-      return newContract;
+    async filterAsync(filters = {}) {
+      const res = await TunaDB.request('contract', 'list', filters, 'GET');
+      return res.success && Array.isArray(res.contracts) ? res.contracts : this.getAll();
     },
-
-    updateStatus(id, newStatus) {
-      const list = this.getAll();
-      const item = list.find(c => c.id === id);
-      if (item) {
-        item.status = newStatus;
-        localStorage.setItem('tuna_db_contracts', JSON.stringify(list));
-        return true;
+    async createAsync(data) {
+      const res = await TunaDB.request('contract', 'create', data, 'POST');
+      if (res.success && res.contract) {
+        TunaDB.state.contracts.unshift(res.contract);
       }
-      return false;
+      return res;
+    },
+    async updateStatusAsync(id, status) {
+      const res = await TunaDB.request('contract', 'updateStatus', { id, status }, 'POST');
+      if (res.success && Array.isArray(res.contracts)) {
+        TunaDB.state.contracts = res.contracts;
+      }
+      return res;
+    },
+    async deleteAsync(id) {
+      const res = await TunaDB.request('contract', 'delete', { id }, 'POST');
+      if (res.success && Array.isArray(res.contracts)) {
+        TunaDB.state.contracts = res.contracts;
+      }
+      return res;
     }
   },
 
   // -------------------------------------------------------------
-  // MÓDULO DE PEDIDOS
+  // PEDIDOS, LÍNEAS, PAGOS Y FACTURAS (Transacción Multi-tabla MySQL)
   // -------------------------------------------------------------
   orders: {
     getAll() {
-      TunaDB.init();
-      return JSON.parse(localStorage.getItem('tuna_db_orders') || '[]');
+      return TunaDB.state.orders;
     },
-
     getByUser(userId) {
-      return this.getAll().filter(o => o.userId === userId);
+      return this.getAll().filter(o => Number(o.userId) === Number(userId));
     },
-
     getById(id) {
       return this.getAll().find(o => o.id === id) || null;
     },
-
-    update(id, updates) {
-      const list = this.getAll();
-      const order = list.find(o => o.id === id);
-      if (!order) return false;
-      Object.assign(order, updates);
-      localStorage.setItem('tuna_db_orders', JSON.stringify(list));
-      return true;
+    async filterAsync(filters = {}) {
+      const res = await TunaDB.request('order', 'list', filters, 'GET');
+      return res.success && Array.isArray(res.orders) ? res.orders : this.getAll();
     },
-
-    create(orderData) {
-      TunaDB.init();
-      const list = this.getAll();
-      const currentUser = TunaDB.auth.getCurrentUser() || { id: null };
-
-      const newOrder = {
-        id: 'PED-2026-' + Math.floor(100 + Math.random() * 900),
-        userId: currentUser.id,
-        date: new Date().toISOString().split('T')[0],
-        subtotal: orderData.subtotal,
-        shipping: orderData.shipping,
-        total: orderData.total,
-        status: 'En preparación',
-        address: orderData.address,
-        items: orderData.items || []
-      };
-
-      list.unshift(newOrder);
-      localStorage.setItem('tuna_db_orders', JSON.stringify(list));
-      return newOrder;
-    },
-
-    updateStatus(id, newStatus) {
-      const list = this.getAll();
-      const order = list.find(o => o.id === id);
-      if (order) {
-        order.status = newStatus;
-        localStorage.setItem('tuna_db_orders', JSON.stringify(list));
-        return true;
+    async checkoutAsync(checkoutPayload) {
+      const res = await TunaDB.request('order', 'checkout', checkoutPayload, 'POST');
+      if (res.success && res.order) {
+        TunaDB.state.orders.unshift(res.order);
+        if (Array.isArray(res.products)) {
+          TunaDB.state.products = res.products;
+        }
       }
-      return false;
+      return res;
+    },
+    async updateStatusAsync(id, status) {
+      const res = await TunaDB.request('order', 'updateStatus', { id, status }, 'POST');
+      if (res.success && Array.isArray(res.orders)) {
+        TunaDB.state.orders = res.orders;
+        if (Array.isArray(res.products)) TunaDB.state.products = res.products;
+      }
+      return res;
+    },
+    async updateAddressAsync(data) {
+      const res = await TunaDB.request('order', 'updateAddress', data, 'POST');
+      if (res.success && res.order) {
+        const idx = TunaDB.state.orders.findIndex(o => o.id === res.order.id);
+        if (idx !== -1) TunaDB.state.orders[idx] = res.order;
+      }
+      return res;
+    },
+    async requestReturnAsync(data) {
+      const res = await TunaDB.request('order', 'requestReturn', data, 'POST');
+      if (res.success && res.order) {
+        const idx = TunaDB.state.orders.findIndex(o => o.id === res.order.id);
+        if (idx !== -1) TunaDB.state.orders[idx] = res.order;
+      }
+      return res;
+    },
+    async deleteAsync(id) {
+      const res = await TunaDB.request('order', 'delete', { id }, 'POST');
+      if (res.success && Array.isArray(res.orders)) {
+        TunaDB.state.orders = res.orders;
+      }
+      return res;
+    }
+  },
+
+  // -------------------------------------------------------------
+  // CANCIONERO AJAX (XML + JSON)
+  // -------------------------------------------------------------
+  songs: {
+    getAll() {
+      return TunaDB.state.songs;
+    },
+    async fetchXmlSongsAsync(filters = {}) {
+      const url = TunaDB.apiUrl('song', 'xml', filters);
+      const response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/xml' } });
+      const xmlText = await response.text();
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+      const nodes = [...xmlDoc.querySelectorAll('cancion')];
+      return nodes.map(node => ({
+        id: Number(node.getAttribute('id') || 0),
+        genero: node.getAttribute('genero') || 'Tradicional',
+        duracion: node.getAttribute('duracion') || '3:15',
+        destacada: node.getAttribute('destacada') === 'true',
+        titulo: node.querySelector('titulo')?.textContent || '',
+        autor: node.querySelector('autor')?.textContent || 'Tradicional',
+        album: node.querySelector('album')?.textContent || '',
+        letra: node.querySelector('letra')?.textContent || ''
+      }));
+    }
+  },
+
+  // -------------------------------------------------------------
+  // COOKIES, IDIOMA Y AUDITORÍA RGPD
+  // -------------------------------------------------------------
+  privacy: {
+    async saveConsentAsync(prefs) {
+      const res = await TunaDB.request('privacy', 'saveConsent', prefs, 'POST');
+      if (res.success && res.consent) {
+        TunaDB.state.cookieConsent = res.consent;
+        localStorage.setItem('tuna_cookie_consent', JSON.stringify(res.consent));
+      }
+      return res;
+    },
+    async setLangAsync(lang) {
+      TunaDB.state.lang = lang;
+      localStorage.setItem('tuna_lang', lang);
+      try {
+        await TunaDB.request('privacy', 'setLang', { lang }, 'POST');
+      } catch (_) {}
     }
   }
 };
 
-// Inicializar base de datos de inmediato
 TunaDB.init();
-

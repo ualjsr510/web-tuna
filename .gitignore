@@ -17,3 +17,6 @@ desktop.ini
 
 # Paquete local del prototipo
 prototipo.zip
+
+# Credenciales locales MySQL XAMPP
+app/Config/db.local.php
