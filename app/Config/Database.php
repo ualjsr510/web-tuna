@@ -39,8 +39,13 @@ class Database
                 self::ensureExtendedTables(self::$pdo);
                 return self::$pdo;
             } catch (PDOException $e) {
-                // Código 1049 = Unknown database 'tuna' -> autoinstalar esquema automáticamente
-                if ((int)($e->errorInfo[1] ?? 0) === 1049 || str_contains($e->getMessage(), 'Unknown database')) {
+                // Código 1049 = Base de datos 'tuna' aún no existe -> autoinstalar esquema automáticamente
+                $isUnknownDb = (int)$e->getCode() === 1049
+                    || (int)($e->errorInfo[1] ?? 0) === 1049
+                    || str_contains($e->getMessage(), '[1049]')
+                    || str_contains($e->getMessage(), 'Unknown database');
+
+                if ($isUnknownDb) {
                     $dsnServer = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $cfg['host'], $cfg['port']);
                     $serverPdo = new PDO($dsnServer, $cfg['user'], $cfg['pass'], self::pdoOptions());
                     self::installSchemaFromSql($serverPdo);
