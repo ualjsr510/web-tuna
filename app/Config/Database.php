@@ -41,19 +41,14 @@ class Database
             } catch (PDOException $e) {
                 // Código 1049 = Unknown database 'tuna' -> autoinstalar esquema automáticamente
                 if ((int)($e->errorInfo[1] ?? 0) === 1049 || str_contains($e->getMessage(), 'Unknown database')) {
-                    try {
-                        $dsnServer = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $cfg['host'], $cfg['port']);
-                        $serverPdo = new PDO($dsnServer, $cfg['user'], $cfg['pass'], self::pdoOptions());
-                        self::installSchemaFromSql($serverPdo);
-                        self::$pdo = new PDO($dsnWithDb, $cfg['user'], $cfg['pass'], self::pdoOptions());
-                        self::$activeConfig = $cfg;
-                        return self::$pdo;
-                    } catch (PDOException $installEx) {
-                        $lastError = $installEx;
-                    }
-                } else {
-                    $lastError = $e;
+                    $dsnServer = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $cfg['host'], $cfg['port']);
+                    $serverPdo = new PDO($dsnServer, $cfg['user'], $cfg['pass'], self::pdoOptions());
+                    self::installSchemaFromSql($serverPdo);
+                    self::$pdo = new PDO($dsnWithDb, $cfg['user'], $cfg['pass'], self::pdoOptions());
+                    self::$activeConfig = $cfg;
+                    return self::$pdo;
                 }
+                $lastError = $e;
             }
         }
 
@@ -137,8 +132,13 @@ class Database
                 continue;
             }
 
-            // Quitar comentarios inline "-- ..." fuera de comillas simples si aplica en cabecera
-            $buffer .= $line . "\n";
+            // Eliminar comentarios inline "-- ..." que estén fuera de literales de texto '...'
+            $cleanLine = self::stripSqlLineComment($line);
+            if (trim($cleanLine) === '') {
+                continue;
+            }
+
+            $buffer .= $cleanLine . "\n";
             $rtrimmed = rtrim($buffer);
             if (str_ends_with($rtrimmed, $delimiter)) {
                 $stmt = trim(substr($rtrimmed, 0, -strlen($delimiter)));
@@ -148,6 +148,21 @@ class Database
                 }
             }
         }
+    }
+
+    private static function stripSqlLineComment(string $line): string
+    {
+        $inQuote = false;
+        $len = strlen($line);
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $line[$i];
+            if ($ch === "'" && ($i === 0 || $line[$i - 1] !== '\\')) {
+                $inQuote = !$inQuote;
+            } elseif (!$inQuote && $ch === '-' && ($i + 1 < $len) && $line[$i + 1] === '-') {
+                return substr($line, 0, $i);
+            }
+        }
+        return $line;
     }
 
     /**
