@@ -4,103 +4,68 @@
  * Gestiona: Cabecera, Rutas RBAC, Multi-idioma (ES/EN/FR), Cookies/RGPD, AJAX XML/JSON y Menú Móvil Responsive.
  */
 
+// Carpeta de este script: el diccionario (i18n.js) está a su lado y solo se descarga si se elige EN o FR
+const TUNA_JS_BASE = (document.currentScript?.src || '').replace(/[^/]*$/, '');
+
+/**
+ * Multi-idioma ES / EN / FR.
+ * El español es el texto escrito en las páginas. Para EN/FR se recorre la página entera
+ * (nodos de texto y atributos placeholder, title, alt, aria-label) y se sustituye cada texto
+ * que esté en el diccionario de js/i18n.js. Lo que el JS pinta después (toasts, tablas,
+ * banner de cookies...) se traduce al vuelo con un MutationObserver.
+ */
 const TunaI18n = {
+  LANGS: ['es', 'en', 'fr'],
+  ATTRS: ['placeholder', 'title', 'alt', 'aria-label'],
+  SKIP: 'script, style, code, [translate="no"], .lang-switcher',
   current: 'es',
-  dict: {
-    en: {
-      'Conoce la tuna': 'About Us',
-      'Contratación': 'Book Us',
-      'Multimedia': 'Media',
-      'Tienda': 'Official Shop',
-      'Cancionero': 'Songbook',
-      'Únete': 'Join Us',
-      'Iniciar sesión': 'Sign In',
-      'Cerrar sesión': 'Sign Out',
-      'Panel Admin': 'Admin Panel',
-      'Portal Público': 'Public Site',
-      'Inicio': 'Home',
-      'Mis Contratos': 'My Bookings',
-      'Mis Pedidos': 'My Orders',
-      'Mi Cuenta': 'My Account',
-      'Historia': 'History',
-      'Miembros': 'Members',
-      'Contratar': 'Book Performance',
-      'Escúchanos en Spotify': 'Listen on Spotify',
-      'Vídeos': 'Videos',
-      'Fotos': 'Photo Gallery',
-      'Certámenes': 'Contests & Awards',
-      'Catálogo': 'Product Catalog',
-      'Cesta de la compra': 'Shopping Cart',
-      'Nuestro repertorio de canciones': 'Our Song Repertoire',
-      'Formulario para unirse': 'Join Application',
-      'Local de ensayo': 'Rehearsal Hall',
-      'Navegación': 'Navigation',
-      'Área Privada': 'Private Area',
-      'Contacto Oficial': 'Official Contact',
-      'Política de Privacidad': 'Privacy Policy',
-      'Configurar Cookies': 'Cookie Settings',
-      'Aviso Legal': 'Legal Notice',
-      'Contacta a la tuna': 'Contact the Tuna',
-      'Panel de estadísticas': 'Analytics Dashboard',
-      'Contratos': 'Bookings',
-      'Cartera de clientes': 'Client Directory',
-      'Pedidos de la tienda': 'Shop Orders',
-      'Productos de la tienda': 'Shop Products',
-      'Lista de miembros': 'Members Roster',
-      'Cuenta': 'Account',
-      'Buscar': 'Search',
-      'Guardar': 'Save',
-      'Guardar cambios': 'Save changes',
-      'Cancelar': 'Cancel',
-      'Eliminar': 'Delete'
-    },
-    fr: {
-      'Conoce la tuna': 'Découvrir',
-      'Contratación': 'Réserver',
-      'Multimedia': 'Multimédia',
-      'Tienda': 'Boutique',
-      'Cancionero': 'Chansonnier',
-      'Únete': 'Nous rejoindre',
-      'Iniciar sesión': 'Connexion',
-      'Cerrar sesión': 'Déconnexion',
-      'Panel Admin': 'Admin',
-      'Portal Público': 'Portail Public',
-      'Inicio': 'Accueil',
-      'Mis Contratos': 'Mes Contrats',
-      'Mis Pedidos': 'Mes Commandes',
-      'Mi Cuenta': 'Mon Compte',
-      'Historia': 'Histoire',
-      'Miembros': 'Membres',
-      'Contratar': 'Engager la Tuna',
-      'Escúchanos en Spotify': 'Écouter sur Spotify',
-      'Vídeos': 'Vidéos',
-      'Fotos': 'Photos',
-      'Certámenes': 'Concours & Prix',
-      'Catálogo': 'Catalogue',
-      'Cesta de la compra': 'Panier',
-      'Nuestro repertorio de canciones': 'Notre répertoire',
-      'Formulario para unirse': 'Formulaire d’adhésion',
-      'Local de ensayo': 'Salle de répétition',
-      'Navegación': 'Navigation',
-      'Área Privada': 'Espace Privé',
-      'Contacto Oficial': 'Contact Officiel',
-      'Política de Privacidad': 'Politique de Confidentialité',
-      'Configurar Cookies': 'Gérer les Cookies',
-      'Aviso Legal': 'Mentions Légales',
-      'Contacta a la tuna': 'Contacter la Tuna',
-      'Panel de estadísticas': 'Tableau de bord',
-      'Contratos': 'Contrats',
-      'Cartera de clientes': 'Clients',
-      'Pedidos de la tienda': 'Commandes',
-      'Productos de la tienda': 'Produits',
-      'Lista de miembros': 'Membres',
-      'Cuenta': 'Compte',
-      'Buscar': 'Rechercher',
-      'Guardar': 'Enregistrer',
-      'Guardar cambios': 'Enregistrer',
-      'Cancelar': 'Annuler',
-      'Eliminar': 'Supprimer'
+  exact: { en: {}, fr: {} },   // texto español exacto -> traducción
+  patterns: [],                // textos con partes variables: «Hola, {0}»
+  dictPromise: null,
+  textOriginals: new Map(),    // nodo de texto -> texto original en español
+  applied: new WeakMap(),      // nodo de texto -> traducción que le pusimos
+  originalTitle: null,
+
+  // Llamado desde js/i18n.js con filas [español, inglés, francés]
+  addRows(rows) {
+    rows.forEach(([es, en, fr]) => {
+      const key = this.norm(es);
+      if (key.includes('{0}')) {
+        const parts = key.split(/\{\d\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        this.patterns.push({ re: new RegExp(`^${parts.join('(.+?)')}$`), en, fr });
+      } else {
+        this.exact.en[key] = en;
+        this.exact.fr[key] = fr;
+      }
+    });
+  },
+
+  norm(text) {
+    return String(text).replace(/\s+/g, ' ').trim();
+  },
+
+  // Traducción de un texto (sin espacios de los extremos) o null si no está en el diccionario
+  lookup(text, lang = this.current) {
+    if (lang === 'es') return null;
+    const key = this.norm(text);
+    if (!key) return null;
+    if (this.exact[lang][key] !== undefined) return this.exact[lang][key];
+    for (const p of this.patterns) {
+      const m = key.match(p.re);
+      if (m) {
+        // Las partes variables también se traducen si están en el diccionario (p. ej. el nombre de un campo)
+        return p[lang].replace(/\{(\d)\}/g, (_, i) => {
+          const value = m[Number(i) + 1] ?? '';
+          return this.lookup(value, lang) ?? value;
+        });
+      }
     }
+    return null;
+  },
+
+  // Para mensajes que no pasan por la página (alert, confirm)
+  t(text) {
+    return this.lookup(text) ?? text;
   },
 
   getCookieLang() {
@@ -108,65 +73,122 @@ const TunaI18n = {
     return m ? m[1] : null;
   },
 
+  loadDict() {
+    if (!this.dictPromise) {
+      this.dictPromise = new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = `${TUNA_JS_BASE}i18n.js`;
+        s.onload = resolve;
+        s.onerror = () => { console.warn('No se pudo cargar js/i18n.js'); resolve(); };
+        document.head.appendChild(s);
+      });
+    }
+    return this.dictPromise;
+  },
+
   init() {
     this.current = this.getCookieLang() || TunaDB.state.lang || localStorage.getItem('tuna_lang') || 'es';
-    if (!['es', 'en', 'fr'].includes(this.current)) this.current = 'es';
+    if (!this.LANGS.includes(this.current)) this.current = 'es';
     document.documentElement.lang = this.current;
     this.renderSwitcher();
-    if (this.current !== 'es') {
-      this.applyTranslations(this.current);
-    }
+    this.patchDialogs();
+    this.observe();
+    if (this.current !== 'es') this.loadDict().then(() => this.translateTree(document.body));
   },
 
   async setLang(lang) {
-    if (!['es', 'en', 'fr'].includes(lang)) return;
+    if (!this.LANGS.includes(lang)) return;
     this.current = lang;
     document.documentElement.lang = lang;
     document.cookie = `tuna_lang=${lang}; max-age=31536000; path=/; SameSite=Lax`;
-    await TunaDB.privacy.setLangAsync(lang);
-
-    if (lang === 'es') {
-      this.restoreOriginals();
-    } else {
-      this.restoreOriginals();
-      this.applyTranslations(lang);
-    }
-    document.querySelectorAll('.lang-switcher button').forEach(b => {
+    document.querySelectorAll('.lang-switcher button').forEach((b) => {
       b.classList.toggle('active', b.getAttribute('data-lang') === lang);
     });
+    if (lang !== 'es') await this.loadDict();
+    this.translateTree(document.body);
+    Promise.resolve(TunaDB.privacy.setLangAsync(lang)).catch(() => {});
   },
 
-  applyTranslations(lang) {
-    const map = this.dict[lang] || {};
-    const targets = document.querySelectorAll(
-      '.site-nav a, .nav-dropdown-menu a, .header-actions a, .header-actions button, ' +
-      '.footer-col h4, .footer-bottom a, .admin-menu a, .admin-menu summary, ' +
-      'main button, .contact-badge-label .sub, [data-i18n]'
-    );
+  // El texto de un <textarea> es lo que escribe el usuario: solo se traducen sus atributos
+  skipped(el, isText = false) {
+    return !el || el.closest(this.SKIP) !== null || (isText && el.tagName === 'TEXTAREA');
+  },
 
-    targets.forEach(el => {
-      // Si tiene icono hijo (ej. en .site-nav), traducir solo el nodo de texto
-      const textNodes = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim() !== '');
-      if (textNodes.length > 0) {
-        const tn = textNodes[textNodes.length - 1];
-        const orig = el.getAttribute('data-orig-text') || tn.nodeValue.trim();
-        if (!el.hasAttribute('data-orig-text')) el.setAttribute('data-orig-text', orig);
-        if (map[orig]) {
-          tn.nodeValue = (tn.nodeValue.startsWith(' ') ? ' ' : '') + map[orig];
-        }
+  translateTextNode(node) {
+    if (this.skipped(node.parentElement, true)) return;
+    // Si el JS cambió el texto después de traducirlo, el nuevo valor pasa a ser el original
+    if (this.textOriginals.has(node) && node.nodeValue !== this.applied.get(node)) {
+      this.textOriginals.delete(node);
+    }
+    const original = this.textOriginals.get(node) ?? node.nodeValue;
+    const tr = this.lookup(original);
+    if (tr === null) {
+      if (this.textOriginals.has(node)) {
+        node.nodeValue = original;
+        this.textOriginals.delete(node);
       }
+      return;
+    }
+    // Un <option> sin value envía su texto: se fija el español para que el formulario no cambie
+    const opt = node.parentElement;
+    if (opt.tagName === 'OPTION' && !opt.hasAttribute('value')) opt.setAttribute('value', this.norm(original));
+    const lead = original.match(/^\s*/)[0];
+    const trail = original.match(/\s*$/)[0];
+    const value = lead + tr + trail;
+    this.textOriginals.set(node, original);
+    this.applied.set(node, value);
+    if (node.nodeValue !== value) node.nodeValue = value;
+  },
+
+  translateAttrs(el) {
+    if (this.skipped(el)) return;
+    this.ATTRS.forEach((attr) => {
+      const store = `data-i18n-${attr}`;
+      if (!el.hasAttribute(attr) && !el.hasAttribute(store)) return;
+      const original = el.getAttribute(store) ?? el.getAttribute(attr);
+      const tr = this.lookup(original);
+      if (tr === null) {
+        if (el.hasAttribute(store)) { el.setAttribute(attr, original); el.removeAttribute(store); }
+        return;
+      }
+      el.setAttribute(store, original);
+      el.setAttribute(attr, tr);
     });
   },
 
-  restoreOriginals() {
-    document.querySelectorAll('[data-orig-text]').forEach(el => {
-      const orig = el.getAttribute('data-orig-text');
-      const textNodes = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim() !== '');
-      if (textNodes.length > 0 && orig) {
-        const tn = textNodes[textNodes.length - 1];
-        tn.nodeValue = (tn.nodeValue.startsWith(' ') ? ' ' : '') + orig;
-      }
-    });
+  translateTree(root) {
+    if (!root) return;
+    if (root.nodeType === Node.TEXT_NODE) { this.translateTextNode(root); return; }
+    if (root.nodeType !== Node.ELEMENT_NODE) return;
+    this.translateAttrs(root);
+    root.querySelectorAll('[placeholder], [title], [alt], [aria-label], [data-i18n-placeholder], [data-i18n-title], [data-i18n-alt], [data-i18n-aria-label]')
+      .forEach((el) => this.translateAttrs(el));
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((n) => this.translateTextNode(n));
+    if (root === document.body) {
+      this.textOriginals.forEach((_, n) => { if (!n.isConnected) this.textOriginals.delete(n); });
+      if (this.originalTitle === null) this.originalTitle = document.title;
+      document.title = this.lookup(this.originalTitle) ?? this.originalTitle;
+    }
+  },
+
+  observe() {
+    new MutationObserver((mutations) => {
+      if (this.current === 'es') return;
+      mutations.forEach((m) => {
+        if (m.type === 'childList') m.addedNodes.forEach((n) => this.translateTree(n));
+        else if (m.type === 'characterData' && m.target.nodeValue !== this.applied.get(m.target)) this.translateTextNode(m.target);
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  },
+
+  patchDialogs() {
+    const nativeAlert = window.alert.bind(window);
+    const nativeConfirm = window.confirm.bind(window);
+    window.alert = (msg) => nativeAlert(this.t(String(msg ?? '')));
+    window.confirm = (msg) => nativeConfirm(this.t(String(msg ?? '')));
   },
 
   renderSwitcher() {
@@ -176,14 +198,14 @@ const TunaI18n = {
     const sw = document.createElement('div');
     sw.className = 'lang-switcher';
     sw.setAttribute('role', 'group');
-    sw.setAttribute('aria-label', 'Selector de idioma');
-    sw.innerHTML = ['es', 'en', 'fr'].map(code => `
-      <button type="button" data-lang="${code}" class="${this.current === code ? 'active' : ''}" title="Cambiar idioma a ${code.toUpperCase()}">
+    sw.setAttribute('aria-label', 'Idioma / Language / Langue');
+    sw.innerHTML = this.LANGS.map((code) => `
+      <button type="button" data-lang="${code}" class="${this.current === code ? 'active' : ''}" title="${{ es: 'Español', en: 'English', fr: 'Français' }[code]}">
         ${code.toUpperCase()}
       </button>
     `).join('');
 
-    sw.querySelectorAll('button').forEach(btn => {
+    sw.querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => this.setLang(btn.getAttribute('data-lang')));
     });
 
@@ -239,7 +261,7 @@ const TunaCookieUI = {
     banner.setAttribute('aria-label', 'Aviso de cookies y privacidad');
     banner.innerHTML = `
       <div class="cookie-banner-text">
-        <strong>🍪 Uso de Cookies y Protección de Datos (RGPD)</strong>
+        <strong>Cookies y protección de datos</strong>
         <p>
           Utilizamos cookies técnicas propias para gestionar tu sesión, la cesta de compra y el idioma, así como cookies opcionales de preferencias y analítica.
           Consulta todos los detalles en nuestra <a href="${this.privacyHref()}">Política de Privacidad y Cookies</a>.
@@ -317,14 +339,14 @@ const TunaCookieUI = {
       if (txt === 'Política de Privacidad') {
         const a = document.createElement('a');
         a.href = href;
-        a.style.color = '#eed793';
+        a.style.color = '#efe4d0';
         a.style.textDecoration = 'underline';
         a.textContent = 'Política de Privacidad';
         sp.replaceWith(a);
 
         const cfgBtn = document.createElement('a');
         cfgBtn.href = '#cookies';
-        cfgBtn.style.color = '#eed793';
+        cfgBtn.style.color = '#efe4d0';
         cfgBtn.style.textDecoration = 'underline';
         cfgBtn.textContent = 'Configurar Cookies';
         cfgBtn.addEventListener('click', (e) => {
@@ -801,7 +823,7 @@ const TunaApp = {
       <div class="floating-contact-panel"><div class="floating-contact-panel-inner">
       <div class="contact-badge-label">
         <span class="sub">Contacta a la tuna</span>
-        <a href="tel:685995510" class="phone-num" title="Llamar directamente a la Tuna">📞 685 99 55 10</a>
+        <a href="tel:685995510" class="phone-num" title="Llamar directamente a la Tuna">685 99 55 10</a>
       </div>
       <div class="floating-sep"></div>
       <div class="floating-icons-group">
@@ -892,7 +914,7 @@ function openLightbox(src, caption) {
       <div style="position:relative;max-width:92vw;max-height:88vh;cursor:default;" onclick="event.stopPropagation()">
         <button type="button" style="position:absolute;top:-42px;right:0;background:none;border:none;color:#fff;font-size:32px;cursor:pointer;" onclick="closeLightbox()">✕</button>
         <img id="lightbox-img" src="" style="max-width:100%;max-height:82vh;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,0.6);border:2px solid var(--gold);">
-        <p id="lightbox-caption" style="color:#eed793;text-align:center;margin-top:12px;font-family:var(--serif);font-size:15px;"></p>
+        <p id="lightbox-caption" style="color:#efe4d0;text-align:center;margin-top:12px;font-family:var(--serif);font-size:15px;"></p>
       </div>
     `;
     modal.addEventListener('click', closeLightbox);

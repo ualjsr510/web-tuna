@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tuna de la Facultad de Derecho de Almería — Catalogo</title>
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/logo_corporativo.svg">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
   <!-- CABECERA PRINCIPAL CON LOGO CORPORATIVO -->
@@ -77,12 +77,12 @@
       <!-- BARRA DE FILTROS DE BÚSQUEDA Y ORDENACIÓN -->
       <section class="tuna-card cat-filter-bar" style="padding: 16px 20px; background: var(--soft-2); display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;">
         <label style="display: flex; flex-direction: column; gap: 6px; flex: 2; min-width: 220px;">
-          <span style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--muted-2);">Buscar por palabra clave</span>
-          <input type="search" id="cat-search" placeholder="Buscar por nombre, disco, instrumento..." oninput="filterCatalog()" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; width: 100%; background: var(--card); color: var(--ink);">
+          <span style="font-size: 11.5px; font-weight: 500;color: var(--muted-2);">Buscar por palabra clave</span>
+          <input type="search" id="cat-search" placeholder="Buscar por nombre, disco, instrumento..." oninput="filterCatalog()" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; width: 100%; background: var(--card); color: var(--ink); border-radius: 8px;">
         </label>
         <label style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 170px;">
-          <span style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--muted-2);">Categoría</span>
-          <select id="cat-select" onchange="filterCatalog()" style="height: 38px; border: 1px solid var(--line); padding: 0 10px; font-size: 13px; font-family: inherit; width: 100%; background: var(--card); color: var(--ink);">
+          <span style="font-size: 11.5px; font-weight: 500;color: var(--muted-2);">Categoría</span>
+          <select id="cat-select" onchange="filterCatalog()" style="height: 38px; border: 1px solid var(--line); padding: 0 10px; font-size: 13px; font-family: inherit; width: 100%; background: var(--card); color: var(--ink); border-radius: 8px;">
             <option value="all">Todas las categorías</option>
             <option value="indumentaria">Indumentaria & Capas</option>
             <option value="musica">Música & Discos</option>
@@ -91,8 +91,8 @@
           </select>
         </label>
         <label style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 150px;">
-          <span style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--muted-2);">Precio</span>
-          <select id="price-select" onchange="filterCatalog()" style="height: 38px; border: 1px solid var(--line); padding: 0 10px; font-size: 13px; font-family: inherit; width: 100%; background: var(--card); color: var(--ink);">
+          <span style="font-size: 11.5px; font-weight: 500;color: var(--muted-2);">Precio</span>
+          <select id="price-select" onchange="filterCatalog()" style="height: 38px; border: 1px solid var(--line); padding: 0 10px; font-size: 13px; font-family: inherit; width: 100%; background: var(--card); color: var(--ink); border-radius: 8px;">
             <option value="all">Cualquier precio</option>
             <option value="under-10">Menos de 10 €</option>
             <option value="10-20">De 10 € a 20 €</option>
@@ -115,17 +115,17 @@
             <article class="catalog-card" data-cat="indumentaria" data-name="Capa tradicional de paño" data-price="25">
               <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
                 <img src="../assets/img/prod_capa.jpg" alt="Capa tradicional" loading="lazy">
-                <span class="badge-gold" style="position: absolute; top: 6px; left: 6px;">TOP VENTAS</span>
+                <span class="badge-gold" style="position: absolute; top: 6px; left: 6px;">Más vendido</span>
               </div>
               <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
-                <span style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Indumentaria</span>
+                <span style="font-size: 11px; color: var(--muted);font-weight: 600;">Indumentaria</span>
                 <strong style="font-size: 14px; color: var(--ink);">Capa tradicional de paño</strong>
                 <span style="font-size: 11.5px; color: var(--gold-dark);">★★★★★ 4.9 (42)</span>
-                <span style="font-size: 16px; font-weight: 700; color: var(--accent); font-family: var(--serif); margin-top: 4px;">25,00 €</span>
+                <span style="font-size: 16px; font-weight: 500; color: var(--accent); font-family: var(--serif); margin-top: 4px;">25,00 €</span>
               </div>
               <div style="display: flex; gap: 8px; margin-top: auto;">
                 <button type="button" onclick="selectCatalogProduct('prod-1', 'Capa tradicional de paño', 25.00, '../assets/img/prod_capa.jpg', 'Confeccionada en paño negro de máxima calidad con forro interior rojo púrpura de la Facultad de Derecho. Incluye tirantes de sujeción reforzados y espacio preparado para cintas.', 'S|M|L|XL|A medida')" style="flex: 1; font-size: 12px; font-weight: 600; background: var(--soft); border: 1px solid var(--line); color: var(--ink); padding: 7px;">Ver detalle</button>
-                <button type="button" onclick="addToCart('Capa tradicional de paño', 25.00)" style="font-size: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
+                <button type="button" onclick="addToCart('Capa tradicional de paño', 25.00)" style="font-size: 12px; font-weight: 500; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
               </div>
             </article>
 
@@ -133,17 +133,17 @@
             <article class="catalog-card" data-cat="musica" data-name="CD 'Veinticinco Años de Ronda'" data-price="12">
               <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
                 <img src="../assets/img/prod_cd_vinilo.jpg" alt="CD XXV Aniversario" loading="lazy">
-                <span class="badge-accent" style="position: absolute; top: 6px; left: 6px;">NUEVO</span>
+                <span class="badge-accent" style="position: absolute; top: 6px; left: 6px;">Nuevo</span>
               </div>
               <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
-                <span style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Música</span>
+                <span style="font-size: 11px; color: var(--muted);font-weight: 600;">Música</span>
                 <strong style="font-size: 14px; color: var(--ink);">CD 'XXV Aniversario'</strong>
                 <span style="font-size: 11.5px; color: var(--gold-dark);">★★★★★ 5.0 (28)</span>
-                <span style="font-size: 16px; font-weight: 700; color: var(--accent); font-family: var(--serif); margin-top: 4px;">12,00 €</span>
+                <span style="font-size: 16px; font-weight: 500; color: var(--accent); font-family: var(--serif); margin-top: 4px;">12,00 €</span>
               </div>
               <div style="display: flex; gap: 8px; margin-top: auto;">
                 <button type="button" onclick="selectCatalogProduct('prod-2', 'CD XXV Aniversario', 12.00, '../assets/img/prod_cd_vinilo.jpg', 'Grabación oficial conmemorativa del XXV Aniversario. 16 temas clásicos y piezas galardonadas en certámenes nacionales con libreto ilustrado de 20 páginas.', 'CD Físico|Edición Digipack|Descarga Digital FLAC')" style="flex: 1; font-size: 12px; font-weight: 600; background: var(--soft); border: 1px solid var(--line); color: var(--ink); padding: 7px;">Ver detalle</button>
-                <button type="button" onclick="addToCart('CD XXV Aniversario', 12.00)" style="font-size: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
+                <button type="button" onclick="addToCart('CD XXV Aniversario', 12.00)" style="font-size: 12px; font-weight: 500; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
               </div>
             </article>
 
@@ -151,17 +151,17 @@
             <article class="catalog-card" data-cat="indumentaria" data-name="Sudadera 'Derecho Almería'" data-price="28">
               <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
                 <img src="../assets/img/prod_sudadera.jpg" alt="Sudadera Derecho" loading="lazy">
-                <span class="badge-gold" style="position: absolute; top: 6px; left: 6px;">POPULAR</span>
+                <span class="badge-gold" style="position: absolute; top: 6px; left: 6px;">Popular</span>
               </div>
               <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
-                <span style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Indumentaria</span>
+                <span style="font-size: 11px; color: var(--muted);font-weight: 600;">Indumentaria</span>
                 <strong style="font-size: 14px; color: var(--ink);">Sudadera 'Derecho Almería'</strong>
                 <span style="font-size: 11.5px; color: var(--gold-dark);">★★★★★ 4.8 (35)</span>
-                <span style="font-size: 16px; font-weight: 700; color: var(--accent); font-family: var(--serif); margin-top: 4px;">28,00 €</span>
+                <span style="font-size: 16px; font-weight: 500; color: var(--accent); font-family: var(--serif); margin-top: 4px;">28,00 €</span>
               </div>
               <div style="display: flex; gap: 8px; margin-top: auto;">
                 <button type="button" onclick="selectCatalogProduct('prod-3', 'Sudadera Derecho Almería', 28.00, '../assets/img/prod_sudadera.jpg', 'Algodón orgánico 320g color granate institucional con el escudo bordado en hilo dorado y tipografía universitaria. Corte unisex con capucha ajustable.', 'XS|S|M|L|XL|XXL')" style="flex: 1; font-size: 12px; font-weight: 600; background: var(--soft); border: 1px solid var(--line); color: var(--ink); padding: 7px;">Ver detalle</button>
-                <button type="button" onclick="addToCart('Sudadera Derecho Almería', 28.00)" style="font-size: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
+                <button type="button" onclick="addToCart('Sudadera Derecho Almería', 28.00)" style="font-size: 12px; font-weight: 500; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
               </div>
             </article>
 
@@ -171,14 +171,14 @@
                 <img src="../assets/img/prod_pandero.jpg" alt="Pandero decorado" loading="lazy">
               </div>
               <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
-                <span style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Instrumentos</span>
+                <span style="font-size: 11px; color: var(--muted);font-weight: 600;">Instrumentos</span>
                 <strong style="font-size: 14px; color: var(--ink);">Pandero decorado</strong>
                 <span style="font-size: 11.5px; color: var(--gold-dark);">★★★★☆ 4.7 (19)</span>
-                <span style="font-size: 16px; font-weight: 700; color: var(--accent); font-family: var(--serif); margin-top: 4px;">18,00 €</span>
+                <span style="font-size: 16px; font-weight: 500; color: var(--accent); font-family: var(--serif); margin-top: 4px;">18,00 €</span>
               </div>
               <div style="display: flex; gap: 8px; margin-top: auto;">
                 <button type="button" onclick="selectCatalogProduct('prod-4', 'Pandero decorado con cintas', 18.00, '../assets/img/prod_pandero.jpg', 'Pandereta de madera de haya con sonajas de latón y piel de cabra tensada a mano, decorada con cintas bicolores roja y amarilla de 80 cm.', '20 cm|25 cm (Estándar)|28 cm')" style="flex: 1; font-size: 12px; font-weight: 600; background: var(--soft); border: 1px solid var(--line); color: var(--ink); padding: 7px;">Ver detalle</button>
-                <button type="button" onclick="addToCart('Pandero decorado', 18.00)" style="font-size: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
+                <button type="button" onclick="addToCart('Pandero decorado', 18.00)" style="font-size: 12px; font-weight: 500; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
               </div>
             </article>
 
@@ -188,14 +188,14 @@
                 <img src="../assets/img/prod_parche.jpg" alt="Parche bordado" loading="lazy">
               </div>
               <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
-                <span style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Recuerdos</span>
+                <span style="font-size: 11px; color: var(--muted);font-weight: 600;">Recuerdos</span>
                 <strong style="font-size: 14px; color: var(--ink);">Parche oficial bordado</strong>
                 <span style="font-size: 11.5px; color: var(--gold-dark);">★★★★★ 4.9 (53)</span>
-                <span style="font-size: 16px; font-weight: 700; color: var(--accent); font-family: var(--serif); margin-top: 4px;">6,00 €</span>
+                <span style="font-size: 16px; font-weight: 500; color: var(--accent); font-family: var(--serif); margin-top: 4px;">6,00 €</span>
               </div>
               <div style="display: flex; gap: 8px; margin-top: auto;">
                 <button type="button" onclick="selectCatalogProduct('prod-5', 'Parche oficial bordado UAL', 6.00, '../assets/img/prod_parche.jpg', 'Emblema oficial de la Tuna de Derecho de Almería con hilo de oro y seda sobre fondo negro. Apto para coser en capa, jubón o mochila.', '8 cm redondo|10 cm escudo')" style="flex: 1; font-size: 12px; font-weight: 600; background: var(--soft); border: 1px solid var(--line); color: var(--ink); padding: 7px;">Ver detalle</button>
-                <button type="button" onclick="addToCart('Parche bordado', 6.00)" style="font-size: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
+                <button type="button" onclick="addToCart('Parche bordado', 6.00)" style="font-size: 12px; font-weight: 500; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
               </div>
             </article>
 
@@ -205,14 +205,14 @@
                 <img src="../assets/img/prod_camiseta_escudo.jpg" alt="Camiseta de la tuna" loading="lazy">
               </div>
               <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
-                <span style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Indumentaria</span>
+                <span style="font-size: 11px; color: var(--muted);font-weight: 600;">Indumentaria</span>
                 <strong style="font-size: 14px; color: var(--ink);">Camiseta de la tuna</strong>
                 <span style="font-size: 11.5px; color: var(--gold-dark);">★★★★☆ 4.6 (22)</span>
-                <span style="font-size: 16px; font-weight: 700; color: var(--accent); font-family: var(--serif); margin-top: 4px;">15,00 €</span>
+                <span style="font-size: 16px; font-weight: 500; color: var(--accent); font-family: var(--serif); margin-top: 4px;">15,00 €</span>
               </div>
               <div style="display: flex; gap: 8px; margin-top: auto;">
                 <button type="button" onclick="selectCatalogProduct('prod-6', 'Camiseta de la tuna', 15.00, '../assets/img/prod_camiseta_escudo.jpg', 'Camiseta 100% algodón suave de alta densidad con serigrafía del escudo de Derecho en el pecho y lema de la tuna en la espalda.', 'S|M|L|XL')" style="flex: 1; font-size: 12px; font-weight: 600; background: var(--soft); border: 1px solid var(--line); color: var(--ink); padding: 7px;">Ver detalle</button>
-                <button type="button" onclick="addToCart('Camiseta de la tuna', 15.00)" style="font-size: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
+                <button type="button" onclick="addToCart('Camiseta de la tuna', 15.00)" style="font-size: 12px; font-weight: 500; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
               </div>
             </article>
 
@@ -222,14 +222,14 @@
                 <img src="../assets/img/prod_taza_cintas.jpg" alt="Cinta de colores" loading="lazy">
               </div>
               <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
-                <span style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Instrumentos</span>
+                <span style="font-size: 11px; color: var(--muted);font-weight: 600;">Instrumentos</span>
                 <strong style="font-size: 14px; color: var(--ink);">Cinta de colores</strong>
                 <span style="font-size: 11.5px; color: var(--gold-dark);">★★★★★ 4.9 (64)</span>
-                <span style="font-size: 16px; font-weight: 700; color: var(--accent); font-family: var(--serif); margin-top: 4px;">4,00 €</span>
+                <span style="font-size: 16px; font-weight: 500; color: var(--accent); font-family: var(--serif); margin-top: 4px;">4,00 €</span>
               </div>
               <div style="display: flex; gap: 8px; margin-top: auto;">
                 <button type="button" onclick="selectCatalogProduct('prod-7', 'Cinta de colores', 4.00, '../assets/img/prod_taza_cintas.jpg', 'Cinta de raso de 1 metro de longitud con orla dorada. Posibilidad de incluir dedicatoria personalizada bordada o estampada.', 'Rojo Derecho|Blanco Almería|Oro Gala|Multicolor')" style="flex: 1; font-size: 12px; font-weight: 600; background: var(--soft); border: 1px solid var(--line); color: var(--ink); padding: 7px;">Ver detalle</button>
-                <button type="button" onclick="addToCart('Cinta de colores', 4.00)" style="font-size: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
+                <button type="button" onclick="addToCart('Cinta de colores', 4.00)" style="font-size: 12px; font-weight: 500; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
               </div>
             </article>
 
@@ -239,14 +239,14 @@
                 <img src="../assets/img/prod_cancionero.jpg" alt="Cancionero impreso" loading="lazy">
               </div>
               <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
-                <span style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Música</span>
+                <span style="font-size: 11px; color: var(--muted);font-weight: 600;">Música</span>
                 <strong style="font-size: 14px; color: var(--ink);">Cancionero impreso</strong>
                 <span style="font-size: 11.5px; color: var(--gold-dark);">★★★★☆ 4.8 (17)</span>
-                <span style="font-size: 16px; font-weight: 700; color: var(--accent); font-family: var(--serif); margin-top: 4px;">12,00 €</span>
+                <span style="font-size: 16px; font-weight: 500; color: var(--accent); font-family: var(--serif); margin-top: 4px;">12,00 €</span>
               </div>
               <div style="display: flex; gap: 8px; margin-top: auto;">
                 <button type="button" onclick="selectCatalogProduct('prod-8', 'Cancionero impreso ilustrado', 12.00, '../assets/img/prod_cancionero.jpg', 'Libro encuadernado de 140 páginas con acordes, tablaturas y letras de más de 80 canciones tradicionales de tuna, boleros y pasodobles.', 'Edición Rústica|Edición Tapa Dura')" style="flex: 1; font-size: 12px; font-weight: 600; background: var(--soft); border: 1px solid var(--line); color: var(--ink); padding: 7px;">Ver detalle</button>
-                <button type="button" onclick="addToCart('Cancionero impreso', 12.00)" style="font-size: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
+                <button type="button" onclick="addToCart('Cancionero impreso', 12.00)" style="font-size: 12px; font-weight: 500; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 7px 12px;">+ Cesta</button>
               </div>
             </article>
 
@@ -256,8 +256,8 @@
         <!-- PANEL LATERAL DE FICHA DETALLADA DEL PRODUCTO (INTERACTIVO) -->
         <aside id="catalog-detail-panel" class="tuna-card cat-detail-panel" style="width: 360px; flex: none; padding: 20px; gap: 14px; border: 2px solid var(--line); position: sticky; top: 90px;">
           <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 8px;">
-            <span class="badge-gold">FICHA DEL PRODUCTO</span>
-            <span style="font-size: 11px; color: #16a34a; font-weight: 700;">● En Stock</span>
+            <span class="badge-gold">Ficha del producto</span>
+            <span style="font-size: 11px; color: #16a34a; font-weight: 500;">● En Stock</span>
           </div>
 
           <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
@@ -267,7 +267,7 @@
           <div>
             <h2 id="cat-detail-title" style="margin: 0; font-size: 18px; color: var(--ink);">Capa tradicional de paño</h2>
             <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px;">
-              <span id="cat-detail-price" style="font-size: 22px; font-weight: 800; color: var(--accent); font-family: var(--serif);">25,00 €</span>
+              <span id="cat-detail-price" style="font-size: 22px; font-weight: 500; color: var(--accent); font-family: var(--serif);">25,00 €</span>
               <span style="font-size: 12px; color: var(--gold-dark); font-weight: 600;">★★★★★ (42 valoraciones)</span>
             </div>
           </div>
@@ -278,8 +278,8 @@
 
           <div style="display: flex; gap: 12px; align-items: flex-end;">
             <label style="display: flex; flex-direction: column; gap: 6px; flex: 1;">
-              <span style="font-size: 11.5px; font-weight: 700; color: var(--ink-2); text-transform: uppercase;">Talla / Formato</span>
-              <select id="cat-detail-size" style="height: 38px; border: 1px solid var(--line); padding: 0 10px; font-size: 13px; font-family: inherit; width: 100%; background: var(--card); color: var(--ink);">
+              <span style="font-size: 11.5px; font-weight: 500; color: var(--ink-2);">Talla / Formato</span>
+              <select id="cat-detail-size" style="height: 38px; border: 1px solid var(--line); padding: 0 10px; font-size: 13px; font-family: inherit; width: 100%; background: var(--card); color: var(--ink); border-radius: 8px;">
                 <option value="S">Talla S</option>
                 <option value="M" selected>Talla M</option>
                 <option value="L">Talla L</option>
@@ -288,17 +288,17 @@
               </select>
             </label>
             <label style="display: flex; flex-direction: column; gap: 6px; width: 90px;">
-              <span style="font-size: 11.5px; font-weight: 700; color: var(--ink-2); text-transform: uppercase;">Cantidad</span>
-              <input type="number" id="cat-detail-qty" min="1" max="10" value="1" style="height: 38px; border: 1px solid var(--line); padding: 0 10px; font-size: 13px; font-family: inherit; width: 100%; background: var(--card); color: var(--ink); text-align: center;">
+              <span style="font-size: 11.5px; font-weight: 500; color: var(--ink-2);">Cantidad</span>
+              <input type="number" id="cat-detail-qty" min="1" max="10" value="1" style="height: 38px; border: 1px solid var(--line); padding: 0 10px; font-size: 13px; font-family: inherit; width: 100%; background: var(--card); color: var(--ink); text-align: center; border-radius: 8px;">
             </label>
           </div>
 
-          <button type="button" onclick="addToCart(document.getElementById('cat-detail-title').textContent, parseFloat(document.getElementById('cat-detail-price').textContent))" style="font-size: 14px; font-weight: 700; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 12px 20px; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 2px 8px rgba(122,31,43,.25);">
+          <button type="button" onclick="addToCart(document.getElementById('cat-detail-title').textContent, parseFloat(document.getElementById('cat-detail-price').textContent))" style="font-size: 14px; font-weight: 500; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 12px 20px; display: flex; align-items: center; justify-content: center; gap: 8px;">
             Añadir a la cesta
           </button>
 
           <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line-soft); padding-top: 8px;">
-            <a href="Cesta.html" style="font-size: 12.5px; font-weight: 600;">Ir a la cesta (4.2) →</a>
+            <a href="Cesta.html" style="font-size: 12.5px; font-weight: 600;">Ir a la cesta →</a>
             <span style="font-size: 11.5px; color: var(--muted);">Envío en 24-48h</span>
           </div>
         </aside>
@@ -349,9 +349,9 @@
           <h4>Contacto Oficial</h4>
           <p>
             <strong>Teléfono:</strong> <a href="tel:685995510" style="color:#fff;">685 99 55 10</a><br>
-            <strong>Email:</strong> <a href="mailto:tunaderechoalmeria@hotmail.es" style="color:#eed793;">tunaderechoalmeria@hotmail.es</a><br>
-            <strong>Instagram:</strong> <a href="https://instagram.com/tunaderechoalmeria" target="_blank" style="color:#eed793;">@tunaderechoalmeria</a><br>
-            <strong>YouTube:</strong> <a href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank" style="color:#eed793;">Tuna Derecho Almería</a>
+            <strong>Email:</strong> <a href="mailto:tunaderechoalmeria@hotmail.es" style="color:#efe4d0;">tunaderechoalmeria@hotmail.es</a><br>
+            <strong>Instagram:</strong> <a href="https://instagram.com/tunaderechoalmeria" target="_blank" style="color:#efe4d0;">@tunaderechoalmeria</a><br>
+            <strong>YouTube:</strong> <a href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank" style="color:#efe4d0;">Tuna Derecho Almería</a>
           </p>
         </div>
       </div>

@@ -176,7 +176,7 @@ const TunaAudioPlayer = {
     if (!list) return;
 
     list.innerHTML = this.tracks.map((t, idx) => `
-      <li class="playlist-item ${idx === this.currentIndex ? 'active' : ''}" onclick="TunaAudioPlayer.selectTrack(${idx})" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:6px; cursor:pointer; margin-bottom:6px; transition:background 0.15s; background:${idx === this.currentIndex ? 'rgba(197,155,63,0.18)' : 'var(--soft)'}; border:1px solid ${idx === this.currentIndex ? 'var(--gold)' : 'var(--line)'};">
+      <li class="playlist-item ${idx === this.currentIndex ? 'active' : ''}" onclick="TunaAudioPlayer.selectTrack(${idx})" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:6px; cursor:pointer; margin-bottom:6px; transition:background 0.15s; background:${idx === this.currentIndex ? 'rgba(205, 187, 156,0.18)' : 'var(--soft)'}; border:1px solid ${idx === this.currentIndex ? 'var(--gold)' : 'var(--line)'};">
         <div style="display:flex; align-items:center; gap:10px;">
           <span style="color:var(--gold); font-weight:bold;">${idx + 1}.</span>
           <div>
@@ -192,7 +192,7 @@ const TunaAudioPlayer = {
   highlightPlaylist() {
     document.querySelectorAll('.playlist-item').forEach((item, idx) => {
       if (idx === this.currentIndex) {
-        item.style.background = 'rgba(197,155,63,0.18)';
+        item.style.background = 'rgba(205, 187, 156,0.18)';
         item.style.borderColor = 'var(--gold)';
       } else {
         item.style.background = 'var(--soft)';

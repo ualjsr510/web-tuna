@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Paso 4: Confirmación del Pedido — Tuna de la Facultad de Derecho de Almería</title>
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/logo_corporativo.svg">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
 
@@ -58,7 +58,7 @@
       <!-- COLUMNA PRINCIPAL (IZQUIERDA) -->
       <main class="checkout-main-col">
         <div>
-          <span class="badge-gold">PASO 4 DE 5</span>
+          <span class="badge-gold">Paso 4 de 5</span>
           <h1 style="margin: 6px 0 4px; font-size: clamp(22px, 3vw, 28px); color: var(--ink); font-family: var(--serif);">
             Revisión y confirmación del pedido
           </h1>
@@ -122,7 +122,7 @@
               <a href="MetodoPago.html" style="font-size: 12px; color: var(--accent); text-decoration: underline;">Modificar</a>
             </div>
             <div style="font-size: 13px; line-height: 1.6; color: var(--ink);">
-              <span id="review-payment-text" style="font-weight: 700; color: var(--accent);">
+              <span id="review-payment-text" style="font-weight: 500; color: var(--accent);">
                 Tarjeta de crédito / débito (Visa / Mastercard)
               </span>
               <p style="margin: 6px 0 0; font-size: 12px; color: var(--muted);">
@@ -147,7 +147,7 @@
               ← Modificar método de pago
             </a>
 
-            <button type="button" id="btn-confirm-order" onclick="processOrderCheckout()" class="btn btn-gold" style="font-size: 15.5px; padding: 14px 28px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,0.25);">
+            <button type="button" id="btn-confirm-order" onclick="processOrderCheckout()" class="btn btn-gold" style="font-size: 15.5px; padding: 14px 28px; font-weight: 500; ">
               Formalizar y Pagar Pedido
             </button>
           </div>
@@ -162,7 +162,7 @@
         <div class="checkout-stepper-card">
           <div class="stepper-header">
             <span>Proceso de compra</span>
-            <span style="font-size: 12px; color: var(--accent); font-weight: 700;">Paso 4 de 5</span>
+            <span style="font-size: 12px; color: var(--accent); font-weight: 500;">Paso 4 de 5</span>
           </div>
           <ul class="stepper-list">
             <!-- 1. Identificación (COMPLETADO) -->
@@ -224,7 +224,7 @@
             <span>Envío</span>
             <span id="review-shipping-val" style="font-weight: 600; color: var(--ink);">4.50 €</span>
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; border-top: 1px solid var(--line); padding-top: 10px; color: var(--accent);">
+          <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 500; border-top: 1px solid var(--line); padding-top: 10px; color: var(--accent);">
             <span>Total a pagar</span>
             <span id="review-total-val">0.00 €</span>
           </div>
@@ -276,9 +276,9 @@
         <h4>Contacto Oficial</h4>
         <p>
           <strong>Teléfono:</strong> <a href="tel:685995510" style="color:#fff;">685 99 55 10</a><br>
-          <strong>Email:</strong> <a href="mailto:tunaderechoalmeria@hotmail.es" style="color:#eed793;">tunaderechoalmeria@hotmail.es</a><br>
-          <strong>Instagram:</strong> <a href="https://instagram.com/tunaderechoalmeria" target="_blank" style="color:#eed793;">@tunaderechoalmeria</a><br>
-          <strong>YouTube:</strong> <a href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank" style="color:#eed793;">Tuna Derecho Almería</a>
+          <strong>Email:</strong> <a href="mailto:tunaderechoalmeria@hotmail.es" style="color:#efe4d0;">tunaderechoalmeria@hotmail.es</a><br>
+          <strong>Instagram:</strong> <a href="https://instagram.com/tunaderechoalmeria" target="_blank" style="color:#efe4d0;">@tunaderechoalmeria</a><br>
+          <strong>YouTube:</strong> <a href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank" style="color:#efe4d0;">Tuna Derecho Almería</a>
         </p>
       </div>
     </div>
@@ -317,7 +317,7 @@
       setTimeout(() => {
         const order = TunaCart.submitCheckoutOrder();
         if (order) {
-          TunaApp.showToast(`¡Pedido ${order.id} procesado con éxito!`, 'success');
+          TunaApp.showToast(`Pedido ${order.id} procesado`, 'success');
           setTimeout(() => {
             window.location.href = 'ReciboPedido.html';
           }, 600);

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 0 108 108">
+  <!-- Favicon: solo el escudo del logo corporativo, a tamaño completo y con trazos gruesos
+       para que se distinga a 16-32 px tanto en pestañas claras como oscuras -->
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F4DE9C"/>
+      <stop offset="100%" stop-color="#C59B3F"/>
+    </linearGradient>
+    <linearGradient id="b" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9E2A3A"/>
+      <stop offset="100%" stop-color="#6A1622"/>
+    </linearGradient>
+  </defs>
+  <path d="M 50 3 C 77 3 97 17 97 48 C 97 80 50 105 50 105 C 50 105 3 80 3 48 C 3 17 23 3 50 3 Z"
+        fill="url(#b)" stroke="url(#g)" stroke-width="6"/>
+  <!-- Balanza -->
+  <line x1="50" y1="22" x2="50" y2="80" stroke="#FAF0D6" stroke-width="6" stroke-linecap="round"/>
+  <line x1="24" y1="36" x2="76" y2="36" stroke="#FAF0D6" stroke-width="6" stroke-linecap="round"/>
+  <path d="M 24 36 L 16 54 L 32 54 Z M 76 36 L 68 54 L 84 54 Z" fill="url(#g)"/>
+  <!-- Laúd -->
+  <path d="M 50 48 Q 61 58 58 71 Q 50 83 42 71 Q 39 58 50 48 Z" fill="url(#g)"/>
+</svg>

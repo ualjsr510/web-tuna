@@ -216,7 +216,7 @@ const TunaForms = {
       return;
     }
 
-    TunaApp.showToast(`¡Solicitud registrada en MySQL! Código: ${res.contract.id}`, 'success');
+    TunaApp.showToast(`Solicitud registrada en MySQL. Código: ${res.contract.id}`, 'success');
     setTimeout(() => {
       if (TunaDB.auth.getCurrentUser()) {
         window.location.href = '../cliente/Contratos.html';
@@ -266,7 +266,7 @@ const TunaForms = {
       return;
     }
 
-    TunaApp.showToast(`¡Solicitud guardada en MySQL (#${res.applicationId})! Te esperamos en el Edificio CAE.`, 'success');
+    TunaApp.showToast(`Solicitud guardada en MySQL (#${res.applicationId}). Te esperamos en el Edificio CAE`, 'success');
     const successBox = document.getElementById('join-success-banner');
     if (successBox) successBox.style.display = 'block';
     if (nameEl) nameEl.value = '';
@@ -292,7 +292,7 @@ const TunaForms = {
 
     const res = await TunaDB.auth.loginAsync(emailInput.value.trim(), passInput.value);
     if (res.success) {
-      TunaApp.showToast(`¡Bienvenido de nuevo, ${res.user.nombre}!`, 'success');
+      TunaApp.showToast(`Sesión iniciada como ${res.user.nombre}`, 'success');
       const currentPage = window.location.pathname.split('/').pop();
       setTimeout(() => {
         if (res.user.rol === 'admin') {
@@ -357,7 +357,7 @@ const TunaForms = {
     });
 
     if (res.success) {
-      TunaApp.showToast(`¡Cuenta creada en MySQL! Bienvenido, ${res.user.nombre}`, 'success');
+      TunaApp.showToast(`Cuenta creada en MySQL para ${res.user.nombre}`, 'success');
       setTimeout(() => { window.location.href = '../cliente/index.html'; }, 550);
     } else {
       if (res.errors?.email) TunaValidator.setFieldError(emailEl, res.errors.email);
