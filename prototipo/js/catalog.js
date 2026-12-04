@@ -35,7 +35,7 @@ function syncDynamicCatalogFromMySQL() {
           <img src="${esc(img)}" alt="${esc(p.nombre)}" loading="lazy">
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-          <span style="font-size:11px; text-transform:uppercase; color:var(--muted); font-weight:700;">${esc(p.categoria_nombre || p.categoria)}</span>
+          <span style="font-size:11px;color:var(--muted); font-weight:700;">${esc(p.categoria_nombre || p.categoria)}</span>
           ${stockBadge}
         </div>
         <h3 style="margin:0; font-size:15px; color:var(--ink);">${esc(p.nombre)}</h3>

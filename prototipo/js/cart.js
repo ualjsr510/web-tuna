@@ -500,7 +500,7 @@ window.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      TunaApp.showToast(`¡Pago completado! Pedido ${res.order.id} registrado en MySQL.`, 'success');
+      TunaApp.showToast(`Pago completado. Pedido ${res.order.id} registrado en MySQL`, 'success');
       setTimeout(() => { window.location.href = 'ReciboPedido.html'; }, 500);
     };
   }

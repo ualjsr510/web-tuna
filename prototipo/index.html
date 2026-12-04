@@ -5,43 +5,138 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tuna de la Facultad de Derecho de Almería — Portal Oficial</title>
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="icon" type="image/svg+xml" href="assets/img/logo_corporativo.svg">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <style>
-    /* Estilos específicos para la portada de inicio */
-    .home-hero-card {
-      background: linear-gradient(135deg, rgba(12, 3, 5, 0.93) 0%, rgba(38, 8, 14, 0.88) 50%, rgba(12, 3, 5, 0.95) 100%),
-                  url('assets/img/tuna_oficial_grupo.jpg') center 22% / cover no-repeat;
-      color: #fff;
-      padding: 64px 32px;
-      border: 2px solid var(--gold);
-      border-radius: 12px;
+    /* Portada: una foto real de ronda nocturna lleva el color; el resto se queda tranquilo */
+    .home-hero {
       position: relative;
+      min-height: 520px;
+      border-radius: 16px;
       overflow: hidden;
+      background: var(--night) url('assets/img/galeria_ronda_nocturna.jpg') 70% 40% / cover no-repeat;
+      color: var(--on-night);
+      display: flex;
+      align-items: center;
+    }
+    /* Velo del mismo tono que la noche para que el texto se lea sobre la foto */
+    .home-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(29,10,13,.92) 0%, rgba(29,10,13,.78) 42%, rgba(29,10,13,.1) 78%);
+    }
+    .home-hero-body {
+      position: relative;
+      max-width: 680px;
+      padding: 64px 48px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 22px;
-      box-shadow: var(--shadow-xl);
-      margin-bottom: 28px;
+      gap: 20px;
     }
+    .home-hero-kicker { font-size: 13px; color: var(--on-night-2); }
+    .home-hero h1 {
+      color: var(--on-night);
+      font-size: clamp(36px, 4.6vw, 56px);
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+    }
+    .home-hero-lead { margin: 0; font-size: 18px; line-height: 28px; color: var(--on-night-2); }
+    .home-hero-facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 13px;
+      color: var(--on-night-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .home-hero-facts strong { color: var(--on-night); font-weight: 500; }
+    .home-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+    .home-hero-actions .btn { height: 44px; padding: 0 20px; }
+
+    .home-section { display: flex; flex-direction: column; gap: 20px; }
     .home-section-title {
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: baseline;
       flex-wrap: wrap;
-      gap: 10px;
-      border-bottom: 2px solid var(--line);
-      padding-bottom: 10px;
-      margin-bottom: 20px;
+      gap: 12px;
     }
-    .home-section-title h2 {
-      font-size: 22px;
-      color: var(--ink);
-      margin: 0;
+    .home-section-title h2 { font-size: 28px; line-height: 1.15; margin: 0; }
+    .home-section-title a { font-size: 14px; font-weight: 500; }
+
+    .news-card { gap: 12px; padding: 16px; }
+    .news-card time { font-size: 12px; color: var(--muted); }
+    .news-card h3 { margin: 0; font-size: 18px; line-height: 1.3; }
+    .news-card p { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted-2); }
+    .news-card a.more { margin-top: auto; padding-top: 4px; font-size: 14px; font-weight: 500; }
+
+    /* Agenda: la cinta de color de la tuna marca cada fecha */
+    .agenda { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .agenda-item {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 16px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .agenda-item::before {
+      content: "";
+      position: absolute;
+      left: 12px;
+      top: 16px;
+      bottom: 16px;
+      width: 4px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+    .agenda-item time { font-size: 13px; color: var(--accent); font-weight: 500; }
+    .agenda-item strong { font-size: 15px; font-weight: 500; color: var(--ink); }
+    .agenda-item span { font-size: 13px; color: var(--muted); }
+
+    .offer-card { gap: 12px; padding: 16px; }
+    .offer-card .offer-meta { font-size: 12px; color: var(--muted); }
+    .offer-card .offer-meta b { color: var(--accent); font-weight: 500; }
+    .offer-card h3 { margin: 0; font-size: 18px; line-height: 1.3; }
+    .offer-card .price { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+    .offer-card .price span:first-child { font-size: 20px; font-weight: 500; color: var(--ink); }
+    .offer-card .price s { font-size: 13px; color: var(--muted); }
+    .offer-card p { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted-2); }
+    .offer-card .offer-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; }
+    .offer-card .offer-actions .btn { height: 36px; padding: 0 16px; font-size: 13px; }
+
+    .home-contact {
+      background: var(--night);
+      color: var(--on-night);
+      border-radius: 16px;
+      padding: 40px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+    .home-contact h2 { color: var(--on-night); font-size: 28px; margin: 0 0 8px; }
+    .home-contact p { margin: 0; font-size: 15px; line-height: 22px; color: var(--on-night-2); max-width: 520px; }
+    .home-contact-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .home-contact-actions .btn { height: 44px; padding: 0 20px; }
+    .home-contact-links { display: flex; gap: 16px; margin-top: 16px; font-size: 14px; }
+    .home-contact-links a { color: var(--on-night-2); }
+    .home-contact-links a:hover { color: var(--on-night); }
+
+    @media (max-width: 900px) {
+      .agenda { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
-      .home-hero-card { padding: 28px 18px; }
+      .home-hero { min-height: 0; background-position: 75% 40%; }
+      .home-hero::before { background: rgba(29,10,13,.82); }
+      .home-hero-body { padding: 40px 24px; }
+      .home-contact { padding: 32px 24px; }
     }
   </style>
 </head>
@@ -62,7 +157,7 @@
     </nav>
     <div class="header-actions">
       <a href="visitante/Cesta.html" class="btn-header-cart" title="Cesta" aria-label="Cesta">
-        <img src="assets/img/iconos/icono_tienda.png" alt="" class="cart-icon">
+        <svg class="cart-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
         <span class="cart-counter-val is-empty">0</span>
       </a>
       <a href="visitante/Acceso.html" class="btn-header-login">
@@ -71,240 +166,164 @@
     </div>
   </header>
 
-  <!-- CONTENEDOR PRINCIPAL FLUIDO Y CENTRADO -->
-  <main class="main-content" style="display: flex; flex-direction: column; gap: 32px;">
+  <main class="main-content" style="display: flex; flex-direction: column; gap: 48px;">
 
-    <!-- 1. HERO INSTITUCIONAL DE LA TUNA -->
-    <section class="home-hero-card">
-      <div style="position: absolute; inset: 0; background-image: radial-gradient(rgba(197, 155, 63, 0.16) 1px, transparent 1px); background-size: 20px 20px; pointer-events: none;"></div>
-      
-      <div style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 18px; background: rgba(0,0,0,0.4); border: 1px solid var(--gold); border-radius: 99px; font-size: 11px; font-weight: 700; color: var(--gold-light); letter-spacing: 0.1em; text-transform: uppercase;">
-        FACULTAD DE DERECHO · UNIVERSIDAD DE ALMERÍA
-      </div>
-
-      <h1 style="margin: 0; font-size: clamp(28px, 4.2vw, 44px); color: #fbf3df; font-family: var(--serif); text-shadow: 0 3px 18px rgba(0,0,0,0.95), 0 1px 4px rgba(0,0,0,0.85); line-height: 1.2;">
-        Tuna de la Facultad de Derecho de Almería
-      </h1>
-
-      <p style="margin: 0; font-size: clamp(14px, 1.8vw, 17px); color: #eed793; max-width: 780px; line-height: 1.6; font-style: italic; text-shadow: 0 2px 10px rgba(0,0,0,0.9);">
-        «Música, tradición estudiantil, galantería y alegría en cada ronda desde 1993»
-      </p>
-
-      <!-- Insignias de Prestigio Oficiales -->
-      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 4px;">
-        <span style="display: flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(0,0,0,0.45); border-radius: 6px; font-size: 12px; color: #fdf5e2; border: 1px solid rgba(197,155,63,0.45);">
-          <strong>18 Galardones</strong> Oficiales
-        </span>
-        <span style="display: flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(0,0,0,0.45); border-radius: 6px; font-size: 12px; color: #fdf5e2; border: 1px solid rgba(197,155,63,0.45);">
-          <strong>Desde 1993</strong> (+30 Años)
-        </span>
-        <span style="display: flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(0,0,0,0.45); border-radius: 6px; font-size: 12px; color: #fdf5e2; border: 1px solid rgba(197,155,63,0.45);">
-          <strong>4 Álbumes</strong> Grabados
-        </span>
-        <span style="display: flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(0,0,0,0.45); border-radius: 6px; font-size: 12px; color: #fdf5e2; border: 1px solid rgba(197,155,63,0.45);">
-          <strong>+150 Rondas</strong> y Bodas
-        </span>
-      </div>
-
-      <!-- Botones CTA principales -->
-      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 8px; z-index: 2;">
-        <a href="visitante/Contratacion.html" class="btn btn-gold" style="font-size: 14px; padding: 13px 24px; box-shadow: 0 4px 14px rgba(0,0,0,0.3);">
-          Contratar para tu boda o evento
-        </a>
-        <a href="visitante/Tienda.html" class="btn btn-outline" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.3); font-size: 14px; padding: 13px 22px;">
-          Tienda oficial y recuerdos
-        </a>
-        <a href="visitante/Cancionero.html" class="btn btn-outline" style="background: rgba(0,0,0,0.38); color: var(--gold-light); border-color: rgba(197,155,63,0.5); font-size: 14px; padding: 13px 22px;">
-          Escuchar cancionero
-        </a>
+    <!-- 1. Hero: ronda nocturna real -->
+    <section class="home-hero">
+      <div class="home-hero-body">
+        <span class="home-hero-kicker">Facultad de Derecho · Universidad de Almería</span>
+        <h1>Tuna de la Facultad de Derecho de Almería</h1>
+        <p class="home-hero-lead">Rondas, serenatas y actuaciones para bodas y eventos en Almería desde 1993</p>
+        <ul class="home-hero-facts">
+          <li><strong>18</strong> galardones oficiales</li>
+          <li><strong>4</strong> álbumes grabados</li>
+          <li><strong>+150</strong> rondas y bodas</li>
+        </ul>
+        <div class="home-hero-actions">
+          <a href="visitante/Contratacion.html" class="btn btn-light">Contratar para tu boda o evento</a>
+          <a href="visitante/Cancionero.html" class="btn btn-ghost-dark">Escuchar cancionero</a>
+        </div>
       </div>
     </section>
 
-    <!-- 2. NOTICIAS Y NOVEDADES -->
-    <section style="display: flex; flex-direction: column; gap: 14px;">
+    <!-- 2. Noticias -->
+    <section class="home-section">
       <div class="home-section-title">
-        <div>
-          <span class="badge-accent">ACTUALIDAD</span>
-          <h2>Noticias y Novedades de la Tuna</h2>
-        </div>
-        <a href="visitante/Multimedia.html" class="btn btn-outline" style="font-size: 12.5px; padding: 6px 14px;">Ver archivo multimedia →</a>
+        <h2>Noticias de la tuna</h2>
+        <a href="visitante/Multimedia.html">Ver archivo multimedia →</a>
       </div>
-      
       <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px;" class="responsive-grid-3">
-        <article class="tuna-card tuna-card-hover" style="gap: 12px;">
-          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
-            <img src="assets/img/tuna_oficial_certamen.jpg" alt="Primer Premio Certamen Nacional" loading="lazy">
-            <span class="badge-gold" style="position: absolute; top: 10px; right: 10px;">CERTÁMENES</span>
+        <article class="tuna-card tuna-card-hover news-card">
+          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 8px;">
+            <img src="assets/img/galeria_actuacion_escenario.jpg" alt="La tuna actuando en el Certamen Nacional" loading="lazy">
+            <span class="badge-gold" style="position: absolute; top: 8px; left: 8px;">Certámenes</span>
           </div>
-          <span style="font-size: 11.5px; color: var(--gold-dark); font-weight: 700;">12 DE OCTUBRE DE 2026</span>
-          <h3 style="margin: 0; font-size: 15.5px; line-height: 1.35; color: var(--ink);">¡Primer Premio a la Mejor Tuna en el Certamen Nacional!</h3>
-          <p style="margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5;">La Tuna de Derecho de Almería se alzó con los galardones a Mejor Tuna y Mejor Bandurria en una noche mágica.</p>
-          <div style="margin-top: auto; padding-top: 8px;">
-            <a href="visitante/Certamenes.html" style="font-size: 12.5px; font-weight: 700;">Leer crónica del certamen →</a>
-          </div>
+          <time datetime="2026-10-12">12 de octubre de 2026</time>
+          <h3>Primer premio a la mejor tuna en el Certamen Nacional</h3>
+          <p>La Tuna de Derecho de Almería ganó los premios a mejor tuna y mejor bandurria.</p>
+          <a class="more" href="visitante/Certamenes.html">Leer crónica del certamen →</a>
         </article>
 
-        <article class="tuna-card tuna-card-hover" style="gap: 12px;">
-          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
-            <img src="assets/img/tuna_oficial_ensayo.jpg" alt="Convocatoria Aspirantes Pardillos" loading="lazy">
-            <span class="badge-accent" style="position: absolute; top: 10px; right: 10px;">CAPTACIÓN</span>
+        <article class="tuna-card tuna-card-hover news-card">
+          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 8px;">
+            <img src="assets/img/galeria_grupo_cesped.jpg" alt="La tuna con sus instrumentos en el césped" loading="lazy">
+            <span class="badge-gold" style="position: absolute; top: 8px; left: 8px;">Captación</span>
           </div>
-          <span style="font-size: 11.5px; color: var(--gold-dark); font-weight: 700;">28 DE SEPTIEMBRE DE 2026</span>
-          <h3 style="margin: 0; font-size: 15.5px; line-height: 1.35; color: var(--ink);">Abierta la convocatoria para nuevos aspirantes</h3>
-          <p style="margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5;">Si estudias en la Universidad de Almería y te apasiona la música, ven a nuestros ensayos en el Edificio CAE.</p>
-          <div style="margin-top: auto; padding-top: 8px;">
-            <a href="visitante/Unete.html" style="font-size: 12.5px; font-weight: 700;">Unirse a la tuna →</a>
-          </div>
+          <time datetime="2026-09-28">28 de septiembre de 2026</time>
+          <h3>Abierta la convocatoria para nuevos aspirantes</h3>
+          <p>Si estudias en la Universidad de Almería y te gusta la música, ven a nuestros ensayos en el Edificio CAE.</p>
+          <a class="more" href="visitante/Unete.html">Unirse a la tuna →</a>
         </article>
 
-        <article class="tuna-card tuna-card-hover" style="gap: 12px;">
-          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
-            <img src="assets/img/tuna_oficial_ronda.jpg" alt="Nuevo Disco de Ronda" loading="lazy">
-            <span class="badge-gold" style="position: absolute; top: 10px; right: 10px;">DISCOGRAFÍA</span>
+        <article class="tuna-card tuna-card-hover news-card">
+          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 8px;">
+            <img src="assets/img/prod_cd_vinilo.jpg" alt="CD y vinilo conmemorativos de la tuna" loading="lazy">
+            <span class="badge-gold" style="position: absolute; top: 8px; left: 8px;">Discografía</span>
           </div>
-          <span style="font-size: 11.5px; color: var(--gold-dark); font-weight: 700;">15 DE SEPTIEMBRE DE 2026</span>
-          <h3 style="margin: 0; font-size: 15.5px; line-height: 1.35; color: var(--ink);">Álbum conmemorativo disponible en la tienda</h3>
-          <p style="margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5;">Nuevo recopilatorio con las canciones más queridas de nuestra tuna, grabado en directo con sonido remasterizado.</p>
-          <div style="margin-top: auto; padding-top: 8px;">
-            <a href="visitante/Cancionero.html" style="font-size: 12.5px; font-weight: 700;">Escuchar repertorio →</a>
-          </div>
+          <time datetime="2026-09-15">15 de septiembre de 2026</time>
+          <h3>Álbum conmemorativo disponible en la tienda</h3>
+          <p>Un recopilatorio con las canciones más queridas de la tuna, grabado en directo.</p>
+          <a class="more" href="visitante/Cancionero.html">Escuchar repertorio →</a>
         </article>
       </div>
     </section>
 
-    <!-- 4. PRÓXIMAS ACTUACIONES Y RONDAS EN DIRECTO -->
-    <section class="tuna-card" style="background: var(--soft-2); border: 1px solid var(--line); padding: 24px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
-        <h3 style="margin: 0; font-size: 18px; color: var(--ink);">Próximas Actuaciones y Rondas en Directo</h3>
-        <a href="visitante/Contratacion.html" class="btn btn-primary" style="font-size: 12.5px; padding: 7px 14px;">Solicitar fecha para tu evento</a>
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;" class="responsive-grid-3">
-        <div style="background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 14px; border-radius: 6px;">
-          <strong style="color: var(--accent); font-size: 14px; display: block;">14 de Noviembre</strong>
-          <span style="font-size: 12px; color: var(--ink); font-weight: 600;">Ronda en el Casco Histórico de Almería</span>
-          <p style="margin: 4px 0 0; font-size: 11.5px; color: var(--muted);">Plaza de la Catedral · 21:30 h</p>
-        </div>
-        <div style="background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--gold); padding: 14px; border-radius: 6px;">
-          <strong style="color: var(--gold-dark); font-size: 14px; display: block;">22 de Noviembre</strong>
-          <span style="font-size: 12px; color: var(--ink); font-weight: 600;">Boda Privada Palacio de Congresos</span>
-          <p style="margin: 4px 0 0; font-size: 11.5px; color: var(--muted);">Cabo de Gata · 19:00 h</p>
-        </div>
-        <div style="background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 14px; border-radius: 6px;">
-          <strong style="color: var(--accent); font-size: 14px; display: block;">05 de Diciembre</strong>
-          <span style="font-size: 12px; color: var(--ink); font-weight: 600;">Certamen Internacional de Tunas</span>
-          <p style="margin: 4px 0 0; font-size: 11.5px; color: var(--muted);">Auditorio Maestro Padilla · 20:00 h</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. OFERTAS Y PROMOCIONES DE LA TIENDA -->
-    <section style="display: flex; flex-direction: column; gap: 14px;">
+    <!-- 3. Próximas actuaciones -->
+    <section class="home-section">
       <div class="home-section-title">
-        <div>
-          <span class="badge-gold">OFERTAS EXCLUSIVAS DE LA TIENDA</span>
-          <h2>Promociones y Descuentos Especiales</h2>
-        </div>
-        <a href="visitante/Catalogo.html" class="btn btn-outline" style="font-size: 12.5px; padding: 6px 14px;">Ver catálogo completo (8 productos) →</a>
+        <h2>Próximas actuaciones</h2>
+        <a href="visitante/Contratacion.html">Solicitar fecha para tu evento →</a>
       </div>
-      
+      <div class="agenda">
+        <div class="agenda-item">
+          <time datetime="2026-11-14">14 de noviembre · 21:30 h</time>
+          <strong>Ronda en el Casco Histórico de Almería</strong>
+          <span>Plaza de la Catedral</span>
+        </div>
+        <div class="agenda-item">
+          <time datetime="2026-11-22">22 de noviembre · 19:00 h</time>
+          <strong>Boda privada en el Palacio de Congresos</strong>
+          <span>Cabo de Gata</span>
+        </div>
+        <div class="agenda-item">
+          <time datetime="2026-12-05">5 de diciembre · 20:00 h</time>
+          <strong>Certamen Internacional de Tunas</strong>
+          <span>Auditorio Maestro Padilla</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Ofertas de la tienda -->
+    <section class="home-section">
+      <div class="home-section-title">
+        <h2>Ofertas de la tienda</h2>
+        <a href="visitante/Catalogo.html">Ver catálogo completo (8 productos) →</a>
+      </div>
       <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px;" class="responsive-grid-3">
-        <!-- Oferta 1: Pack XXV Aniversario -->
-        <article class="tuna-card tuna-card-hover" style="gap: 12px; border: 2px solid var(--gold); position: relative;">
-          <span style="position: absolute; top: 12px; left: 12px; z-index: 2; background: #c92a2a; color: #fff; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.3);">-25% DTO</span>
-          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
+        <article class="tuna-card tuna-card-hover offer-card">
+          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 8px;">
             <img src="assets/img/prod_cd_vinilo.jpg" alt="Pack Conmemorativo XXV Aniversario" loading="lazy">
           </div>
-          <div>
-            <span class="badge-gold" style="font-size: 10px;">OFERTA DESTACADA</span>
-            <h3 style="margin: 6px 0 0; font-size: 16px; color: var(--ink);">Pack Conmemorativo XXV Aniversario</h3>
-            <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 6px;">
-              <span style="font-size: 20px; font-weight: 800; color: var(--accent);">22.50 €</span>
-              <span style="font-size: 13px; color: var(--muted); text-decoration: line-through;">30.00 €</span>
-            </div>
-          </div>
-          <p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4;">Incluye CD doble en directo + cancionero completo encuadernado + insignia dorada de solapa de la Tuna.</p>
-          <div style="display: flex; gap: 8px; margin-top: auto; padding-top: 10px;">
-            <a href="visitante/Catalogo.html" class="btn btn-outline" style="flex: 1; font-size: 12px; padding: 8px;">Detalles</a>
-            <button type="button" class="btn btn-primary" style="font-size: 12px; padding: 8px 14px;" onclick="TunaCart.addItem({id:'prod-oferta-1', name:'Pack Conmemorativo XXV Aniversario', price:22.50, img:'assets/img/prod_cd_vinilo.jpg', size:'Edición Especial', qty:1})">Añadir </button>
+          <span class="offer-meta"><b>-25 %</b> · Oferta destacada</span>
+          <h3>Pack Conmemorativo XXV Aniversario</h3>
+          <div class="price"><span>22.50 €</span><s>30.00 €</s></div>
+          <p>CD doble en directo, cancionero completo encuadernado e insignia dorada de solapa</p>
+          <div class="offer-actions">
+            <a href="visitante/Catalogo.html" class="btn btn-outline" style="flex: 1;">Detalles</a>
+            <button type="button" class="btn btn-primary" onclick="TunaCart.addItem({id:'prod-oferta-1', name:'Pack Conmemorativo XXV Aniversario', price:22.50, img:'assets/img/prod_cd_vinilo.jpg', size:'Edición Especial', qty:1})">Añadir</button>
           </div>
         </article>
 
-        <!-- Oferta 2: Capa tradicional -->
-        <article class="tuna-card tuna-card-hover" style="gap: 12px; border: 1px solid var(--line); position: relative;">
-          <span style="position: absolute; top: 12px; left: 12px; z-index: 2; background: #c92a2a; color: #fff; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.3);">-22% DTO</span>
-          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
+        <article class="tuna-card tuna-card-hover offer-card">
+          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 8px;">
             <img src="assets/img/prod_capa.jpg" alt="Capa tradicional de paño" loading="lazy">
           </div>
-          <div>
-            <span class="badge-accent" style="font-size: 10px;">MÁS VENDIDO</span>
-            <h3 style="margin: 6px 0 0; font-size: 16px; color: var(--ink);">Capa tradicional de paño</h3>
-            <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 6px;">
-              <span style="font-size: 20px; font-weight: 800; color: var(--accent);">25.00 €</span>
-              <span style="font-size: 13px; color: var(--muted); text-decoration: line-through;">32.00 €</span>
-            </div>
-          </div>
-          <p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4;">Confeccionada en paño de lana de alta densidad con vivos granates y cuello de terciopelo tradicional.</p>
-          <div style="display: flex; gap: 8px; margin-top: auto; padding-top: 10px;">
-            <a href="visitante/Catalogo.html" class="btn btn-outline" style="flex: 1; font-size: 12px; padding: 8px;">Detalles</a>
-            <button type="button" class="btn btn-primary" style="font-size: 12px; padding: 8px 14px;" onclick="TunaCart.addItem({id:'prod-1', name:'Capa tradicional de paño', price:25.00, img:'assets/img/prod_capa.jpg', size:'M', qty:1})">Añadir </button>
+          <span class="offer-meta"><b>-22 %</b> · Más vendido</span>
+          <h3>Capa tradicional de paño</h3>
+          <div class="price"><span>25.00 €</span><s>32.00 €</s></div>
+          <p>Paño de lana de alta densidad con vivos granates y cuello de terciopelo</p>
+          <div class="offer-actions">
+            <a href="visitante/Catalogo.html" class="btn btn-outline" style="flex: 1;">Detalles</a>
+            <button type="button" class="btn btn-primary" onclick="TunaCart.addItem({id:'prod-1', name:'Capa tradicional de paño', price:25.00, img:'assets/img/prod_capa.jpg', size:'M', qty:1})">Añadir</button>
           </div>
         </article>
 
-        <!-- Oferta 3: Sudadera Oficial -->
-        <article class="tuna-card tuna-card-hover" style="gap: 12px; border: 1px solid var(--line); position: relative;">
-          <span style="position: absolute; top: 12px; left: 12px; z-index: 2; background: #c92a2a; color: #fff; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.3);">-20% DTO</span>
-          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
-            <img src="assets/img/prod_sudadera.jpg" alt="Sudadera Derecho Almería" loading="lazy">
+        <article class="tuna-card tuna-card-hover offer-card">
+          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 8px;">
+            <img src="assets/img/prod_sudadera.jpg" alt="Sudadera Oficial Derecho" loading="lazy">
           </div>
-          <div>
-            <span class="badge-gold" style="font-size: 10px;">NOVEDAD</span>
-            <h3 style="margin: 6px 0 0; font-size: 16px; color: var(--ink);">Sudadera Oficial Derecho Almería</h3>
-            <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 6px;">
-              <span style="font-size: 20px; font-weight: 800; color: var(--accent);">28.00 €</span>
-              <span style="font-size: 13px; color: var(--muted); text-decoration: line-through;">35.00 €</span>
-            </div>
-          </div>
-          <p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4;">Algodón 100% de alto gramaje con serigrafía dorada de la Tuna de Derecho y capucha reforzada.</p>
-          <div style="display: flex; gap: 8px; margin-top: auto; padding-top: 10px;">
-            <a href="visitante/Catalogo.html" class="btn btn-outline" style="flex: 1; font-size: 12px; padding: 8px;">Detalles</a>
-            <button type="button" class="btn btn-primary" style="font-size: 12px; padding: 8px 14px;" onclick="TunaCart.addItem({id:'prod-3', name:'Sudadera Derecho Almería', price:28.00, img:'assets/img/prod_sudadera.jpg', size:'L', qty:1})">Añadir </button>
+          <span class="offer-meta"><b>-20 %</b> · Novedad</span>
+          <h3>Sudadera Oficial Derecho Almería</h3>
+          <div class="price"><span>28.00 €</span><s>35.00 €</s></div>
+          <p>Algodón grueso con serigrafía dorada de la Tuna de Derecho y capucha reforzada</p>
+          <div class="offer-actions">
+            <a href="visitante/Catalogo.html" class="btn btn-outline" style="flex: 1;">Detalles</a>
+            <button type="button" class="btn btn-primary" onclick="TunaCart.addItem({id:'prod-3', name:'Sudadera Derecho Almería', price:28.00, img:'assets/img/prod_sudadera.jpg', size:'L', qty:1})">Añadir</button>
           </div>
         </article>
       </div>
     </section>
 
-    <!-- 6. BANNER FINAL DE CONTRATACIÓN Y CONTACTO DIRECTO -->
-    <section class="tuna-card" style="background: linear-gradient(135deg, #180407 0%, #460f18 60%, #200509 100%); color: #fff; padding: 36px 40px; border: 1.5px solid var(--gold); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px; box-shadow: var(--shadow-lg);">
-      <div style="flex: 1; min-width: 300px;">
-        <span class="badge-gold">ATENCIÓN TELEFÓNICA DIRECTA Y REDES SOCIALES</span>
-        <h2 style="margin: 8px 0 6px; font-size: 24px; color: #fbf3df; font-family: var(--serif);">Contacta a la tuna para tu evento</h2>
-        <p style="margin: 0; font-size: 14px; color: #eed793; line-height: 1.6;">Nos desplazamos por toda la provincia de Almería y alrededores. Atención directa e inmediata por teléfono, WhatsApp o redes sociales.</p>
+    <!-- 5. Contacto directo -->
+    <section class="home-contact">
+      <div>
+        <h2>Contrata a la tuna para tu evento</h2>
+        <p>Actuamos en toda la provincia de Almería. Llámanos o escríbenos por WhatsApp y te damos fecha y presupuesto.</p>
+        <div class="home-contact-links">
+          <a href="visitante/Contratacion.html">Ver servicios</a>
+          <a href="visitante/Spotify.html">Spotify</a>
+          <a href="https://instagram.com/tunaderechoalmeria" target="_blank" rel="noopener noreferrer">Instagram</a>
+        </div>
       </div>
-      <div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start;">
-        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-          <a href="tel:685995510" class="btn btn-gold" style="font-size: 14.5px; font-weight: 800; padding: 13px 22px; box-shadow: 0 4px 14px rgba(197,155,63,0.35);">📞 685 99 55 10</a>
-          <a href="https://wa.me/34685995510" target="_blank" rel="noopener noreferrer" class="btn" style="background: #25D366; color: #fff; font-weight: 700; font-size: 14px; padding: 13px 20px; display: inline-flex; align-items: center; gap: 8px;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true" style="display:block;">
-              <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.66c-.25.7-.99 1.27-1.74 1.43-.51.11-1.18.2-3.41-.72-2.85-1.18-4.68-4.08-4.82-4.27-.14-.19-1.16-1.54-1.16-2.94 0-1.4.73-2.09 1-2.37.26-.28.57-.35.76-.35.19 0 .38 0 .55.01.18.01.42-.07.66.5.25.59.85 2.07.92 2.22.08.15.13.33.03.53-.1.2-.15.33-.3.51-.15.18-.32.39-.45.53-.15.15-.31.32-.13.63.17.31.78 1.28 1.67 2.08 1.15 1.02 2.11 1.34 2.41 1.49.3.15.48.13.66-.08.18-.21.76-.89.97-1.19.2-.3.41-.25.68-.15.28.1 1.77.88 1.77.88.21.1.35.15.4.24.06.09.06.51-.19 1.21z"/>
-            </svg>
-            <span>WhatsApp</span>
-          </a>
-          <a href="visitante/Contratacion.html" class="btn btn-primary" style="font-size: 14px; padding: 13px 22px;">Ver servicios</a>
-        </div>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <a href="visitante/Spotify.html" class="btn btn-outline" style="background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.25); font-size: 12.5px; padding: 8px 14px; display: inline-flex; align-items: center; gap: 7px;">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true" style="display:block;">
-              <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424c-.18.295-.563.387-.857.207-2.348-1.435-5.304-1.76-8.785-.963-.335.077-.67-.133-.746-.469-.077-.334.132-.67.467-.746 3.809-.871 7.077-.496 9.714 1.115.294.18.386.563.207.856zm1.223-2.724c-.227.369-.714.484-1.083.257-2.688-1.652-6.785-2.131-9.965-1.166-.413.126-.849-.108-.975-.521-.126-.413.108-.849.521-.975 3.632-1.102 8.147-.568 11.246 1.339.368.226.483.713.256 1.082zm.106-2.835C14.692 8.95 8.082 8.73 4.247 9.894c-.494.15-1.02-.133-1.17-.627-.15-.494.133-1.02.627-1.17 4.403-1.336 11.69-1.08 16.082 1.528.444.263.589.84.326 1.284-.263.444-.84.59-1.284.326z"/>
-            </svg>
-            <span>Spotify</span>
-          </a>
-          <a href="https://instagram.com/tunaderechoalmeria" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.25); font-size: 12.5px; padding: 8px 14px; display: inline-flex; align-items: center; gap: 7px;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true" style="display:block;">
-              <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-            </svg>
-            <span>Instagram</span>
-          </a>
-        </div>
+      <div class="home-contact-actions">
+        <a href="tel:685995510" class="btn btn-light" style="font-variant-numeric: tabular-nums;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          685 99 55 10
+        </a>
+        <a href="https://wa.me/34685995510" target="_blank" rel="noopener noreferrer" class="btn btn-ghost-dark">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+          WhatsApp
+        </a>
       </div>
     </section>
 
