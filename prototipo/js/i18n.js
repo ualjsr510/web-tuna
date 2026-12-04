@@ -384,7 +384,7 @@ TunaI18n.addRows([
   ["Dónde y cuándo ensayamos", "Where and when we rehearse", "Où et quand nous répétons"],
   ["Mapa de Acceso Local de Ensayo - Edificio CAE Universidad de Almería", "Map to the rehearsal room - CAE Building, University of Almería", "Plan d’accès au local de répétition - Bâtiment CAE, Université d’Almería"],
   ["Dirección", "Address", "Adresse"],
-  ["Calle del Ensayo 5 · Almería", "Calle del Ensayo 5 · Almería", "Calle del Ensayo 5 · Almería"],
+  ["Edificio CAE · Calle Agustín Luna, Universidad de Almería", "CAE Building · Calle Agustín Luna, University of Almería", "Bâtiment CAE · Calle Agustín Luna, Université d’Almería"],
   ["Horarios", "Schedule", "Horaires"],
   ["Día", "Day", "Jour"],
   ["Horario", "Time", "Horaire"],
@@ -884,5 +884,10 @@ TunaI18n.addRows([
   ["Solicitud registrada en MySQL. Código: {0}", "Request saved to MySQL. Code: {0}", "Demande enregistrée dans MySQL. Code : {0}"],
   ["Solicitud guardada en MySQL (#{0}). Te esperamos en el Edificio CAE", "Application saved to MySQL (#{0}). See you at the CAE Building", "Candidature enregistrée dans MySQL (#{0}). On vous attend au bâtiment CAE"],
   ["Sesión iniciada como {0}", "Signed in as {0}", "Connecté en tant que {0}"],
-  ["Cuenta creada en MySQL para {0}", "Account created in MySQL for {0}", "Compte créé dans MySQL pour {0}"]
+  ["Cuenta creada en MySQL para {0}", "Account created in MySQL for {0}", "Compte créé dans MySQL pour {0}"],
+  // Mapa del local de ensayo (Leaflet)
+  ["Edificio CAE · Universidad de Almería", "CAE Building · University of Almería", "Bâtiment CAE · Université d’Almería"],
+  ["Cómo llegar", "Get directions", "Itinéraire"],
+  ["Acercar", "Zoom in", "Zoom avant"],
+  ["Alejar", "Zoom out", "Zoom arrière"]
 ]);

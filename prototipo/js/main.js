@@ -611,27 +611,29 @@ const TunaApp = {
       if (!userBox) {
         userBox = document.createElement('div');
         userBox.id = 'header-user-status';
-        userBox.style.cssText = 'display: flex; align-items: center; gap: 8px; flex-wrap: wrap;';
+        userBox.className = 'header-user-box';
         headerActions.appendChild(userBox);
       }
 
       const hasOwnLogout = headerActions.querySelector('[onclick="TunaApp.logout()"]');
+      // En el área de cliente el «Cerrar sesión» viene en el HTML: la cuenta va delante de él
+      if (hasOwnLogout && userBox.nextElementSibling !== hasOwnLogout) headerActions.insertBefore(userBox, hasOwnLogout);
       const logoutButton = hasOwnLogout ? '' : `
-        <button type="button" onclick="TunaDB.auth.logout()" class="btn btn-outline" style="font-size: 12px; padding: 6px 10px; color: var(--muted);">
+        <button type="button" onclick="TunaDB.auth.logout()" class="btn btn-outline">
           Cerrar sesión
         </button>
       `;
 
       if (user.rol === 'admin') {
         userBox.innerHTML = `
-          <a href="${pathPrefix}admin/index.html" class="btn btn-outline" style="font-size: 12.5px; padding: 6px 12px; border-color: var(--gold); color: var(--gold-dark); font-weight: 700;">
+          <a href="${pathPrefix}admin/index.html" class="btn btn-primary">
             Panel Admin
           </a>
           ${logoutButton}
         `;
       } else {
         userBox.innerHTML = `
-          <a href="${pathPrefix}cliente/index.html" class="btn btn-outline" style="font-size: 12.5px; padding: 6px 12px; font-weight: 600;">
+          <a href="${pathPrefix}cliente/index.html" class="btn btn-outline" title="Ver mi cuenta">
             Hola, ${this.format.esc(user.nombre)}
           </a>
           ${logoutButton}
