@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Paso 2: Dirección de Envío — Tuna de la Facultad de Derecho de Almería</title>
   <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/componentes.css">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
@@ -12,7 +13,7 @@
   <!-- CABECERA PRINCIPAL CON LOGO CORPORATIVO -->
   <header class="site-header">
     <a href="index.html" class="site-logo">
-      <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo" style="height:48px;">
+      <img class="site-logo-img" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo">
     </a>
     <nav class="site-nav">
       <a href="Conoce.html"><img src="../assets/img/iconos/icono_conoce.png" alt="" class="nav-icon">Conoce la tuna</a>
@@ -32,7 +33,7 @@
       </a>
     </div>
   </header>
-    <div class="screen-nav-bar" style="margin-bottom: 20px;">
+    <div class="screen-nav-bar mb-20">
       <a href="AccesoPedido.html" class="btn-back-nav" onclick="TunaApp.goBack('AccesoPedido.html')">
         <span class="arrow">←</span> <span>Volver a Identificación</span>
       </a>
@@ -57,90 +58,90 @@
       <main class="checkout-main-col">
         <div>
           <span class="badge-gold">Paso 2 de 5</span>
-          <h1 style="margin: 6px 0 4px; font-size: clamp(22px, 3vw, 28px); color: var(--ink); font-family: var(--serif);">
+          <h1 class="m-6-0-4 fs-clamp-22-3vw-28 c-ink font-serif">
             Dirección y opciones de entrega
           </h1>
-          <p style="margin: 0; font-size: 13.5px; color: var(--muted);">
+          <p class="m-0 fs-13_5 c-muted">
             Indica dónde quieres recibir tu paquete o si prefieres recogerlo en nuestro local de ensayo en la Universidad.
           </p>
         </div>
 
-        <section class="tuna-card" style="padding: 26px;">
-          <form onsubmit="handleShippingSubmit(event)" style="display: flex; flex-direction: column; gap: 18px;">
+        <section class="tuna-card p-26">
+          <form class="d-flex flex-column gap-18" onsubmit="handleShippingSubmit(event)">
             
-            <h2 style="margin: 0; font-size: 16px; color: var(--ink); font-family: var(--serif); border-bottom: 1px solid var(--line); padding-bottom: 8px;">
+            <h2 class="m-0 fs-16 c-ink font-serif border-b-line pb-8">
               Datos del destinatario y entrega
             </h2>
 
-            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;" class="responsive-grid-2">
-              <label style="display: flex; flex-direction: column; gap: 5px;">
-                <span style="font-size: 12px; font-weight: 600; color: var(--ink);">Nombre y apellidos *</span>
-                <input type="text" id="ship-name" required placeholder="Ej. Marta Gil Sánchez" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;">
+            <div class="responsive-grid-2 d-grid cols-2 gap-16">
+              <label class="d-flex flex-column gap-5">
+                <span class="etiqueta c-ink">Nombre y apellidos *</span>
+                <input class="control p-0-12 rounded-5" type="text" id="ship-name" required placeholder="Ej. Marta Gil Sánchez">
               </label>
 
-              <label style="display: flex; flex-direction: column; gap: 5px;">
-                <span style="font-size: 12px; font-weight: 600; color: var(--ink);">Teléfono móvil de contacto *</span>
-                <input type="tel" id="ship-phone" required placeholder="685 99 55 10" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;">
+              <label class="d-flex flex-column gap-5">
+                <span class="etiqueta c-ink">Teléfono móvil de contacto *</span>
+                <input class="control p-0-12 rounded-5" type="tel" id="ship-phone" required placeholder="685 99 55 10">
               </label>
             </div>
 
-            <label style="display: flex; flex-direction: column; gap: 5px;">
-              <span style="font-size: 12px; font-weight: 600; color: var(--ink);">Dirección postal (Calle, número, piso, puerta) *</span>
-              <input type="text" id="ship-street" required placeholder="Calle Real 12, 2ºB" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;">
+            <label class="d-flex flex-column gap-5">
+              <span class="etiqueta c-ink">Dirección postal (Calle, número, piso, puerta) *</span>
+              <input class="control p-0-12 rounded-5" type="text" id="ship-street" required placeholder="Calle Real 12, 2ºB">
             </label>
 
-            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;" class="responsive-grid-3">
-              <label style="display: flex; flex-direction: column; gap: 5px;">
-                <span style="font-size: 12px; font-weight: 600; color: var(--ink);">Código Postal *</span>
-                <input type="text" id="ship-postal" required placeholder="04001" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;">
+            <div class="responsive-grid-3 d-grid cols-3 gap-14">
+              <label class="d-flex flex-column gap-5">
+                <span class="etiqueta c-ink">Código Postal *</span>
+                <input class="control p-0-12 rounded-5" type="text" id="ship-postal" required placeholder="04001">
               </label>
 
-              <label style="display: flex; flex-direction: column; gap: 5px;">
-                <span style="font-size: 12px; font-weight: 600; color: var(--ink);">Ciudad / Municipio *</span>
-                <input type="text" id="ship-city" required placeholder="Almería" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;">
+              <label class="d-flex flex-column gap-5">
+                <span class="etiqueta c-ink">Ciudad / Municipio *</span>
+                <input class="control p-0-12 rounded-5" type="text" id="ship-city" required placeholder="Almería">
               </label>
 
-              <label style="display: flex; flex-direction: column; gap: 5px;">
-                <span style="font-size: 12px; font-weight: 600; color: var(--ink);">Provincia *</span>
-                <input type="text" id="ship-province" required placeholder="Almería" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;">
+              <label class="d-flex flex-column gap-5">
+                <span class="etiqueta c-ink">Provincia *</span>
+                <input class="control p-0-12 rounded-5" type="text" id="ship-province" required placeholder="Almería">
               </label>
             </div>
 
             <!-- Método de Envío -->
-            <h3 style="margin: 10px 0 0; font-size: 14.5px; color: var(--ink); font-family: var(--serif);">
+            <h3 class="m-10-0-0 fs-14_5 c-ink font-serif">
               Modalidad de entrega
             </h3>
 
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-              <label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 6px; background: rgba(205, 187, 156, 0.08); cursor: pointer;">
-                <input type="radio" name="shipping-method" value="standard" checked style="margin-top: 3px;">
+            <div class="d-flex flex-column gap-10">
+              <label class="d-flex items-start gap-12 p-12-14 border-gold rounded-6 bg-gold-8 cursor-pointer">
+                <input class="mt-3" type="radio" name="shipping-method" value="standard" checked>
                 <div>
-                  <strong style="display: block; font-size: 13.5px; color: var(--ink);">Envío Estándar a Domicilio (Correos Express 48-72h)</strong>
-                  <span style="font-size: 12px; color: var(--muted);">Seguimiento con código online. Gratis en pedidos superiores a 40 € (o 4,50 €).</span>
+                  <strong class="d-block fs-13_5 c-ink">Envío Estándar a Domicilio (Correos Express 48-72h)</strong>
+                  <span class="fs-12 c-muted">Seguimiento con código online. Gratis en pedidos superiores a 40 € (o 4,50 €).</span>
                 </div>
               </label>
 
-              <label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); cursor: pointer;">
-                <input type="radio" name="shipping-method" value="pickup" style="margin-top: 3px;">
+              <label class="d-flex items-start gap-12 p-12-14 border-line rounded-6 bg-card cursor-pointer">
+                <input class="mt-3" type="radio" name="shipping-method" value="pickup">
                 <div>
-                  <strong style="display: block; font-size: 13.5px; color: var(--ink);">Recogida gratuita en el local de ensayo (0,00 €)</strong>
-                  <span style="font-size: 12px; color: var(--muted);">Edificio CAE · Universidad de Almería (Martes y Jueves de 20:00 a 22:00 h).</span>
+                  <strong class="d-block fs-13_5 c-ink">Recogida gratuita en el local de ensayo (0,00 €)</strong>
+                  <span class="fs-12 c-muted">Edificio CAE · Universidad de Almería (Martes y Jueves de 20:00 a 22:00 h).</span>
                 </div>
               </label>
             </div>
 
-            <label style="display: flex; flex-direction: column; gap: 5px; margin-top: 4px;">
-              <span style="font-size: 12px; font-weight: 600; color: var(--ink);">Notas o instrucciones especiales para el repartidor (opcional)</span>
-              <textarea id="ship-notes" rows="2" placeholder="Ej. Dejar en consejería si no respondo, timbre 2ºB..." style="border: 1px solid var(--line); padding: 8px 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;"></textarea>
+            <label class="d-flex flex-column gap-5 mt-4">
+              <span class="etiqueta c-ink">Notas o instrucciones especiales para el repartidor (opcional)</span>
+              <textarea class="border-line p-8-12 fs-13 font-inherit box-border w-100pct bg-card c-ink rounded-5" id="ship-notes" rows="2" placeholder="Ej. Dejar en consejería si no respondo, timbre 2ºB..."></textarea>
             </label>
 
             <!-- Botones de Acción -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 12px;">
-              <a href="AccesoPedido.html" class="btn btn-outline" style="font-size: 13px; padding: 10px 18px;">
+            <div class="d-flex justify-between items-center mt-10 flex-wrap gap-12">
+              <a href="AccesoPedido.html" class="btn btn-outline fs-13 p-10-18">
                 ← Volver a Identificación
               </a>
-              <button type="submit" class="btn btn-primary" style="font-size: 14px; padding: 12px 24px;">
-                Continuar a Método de Pago →
+              <button type="submit" class="btn btn-primary fs-14 p-12-24">
+                Continuar a Método de Pago <span class="link-arrow" aria-hidden="true"></span>
               </button>
             </div>
 
@@ -155,7 +156,7 @@
         <div class="checkout-stepper-card">
           <div class="stepper-header">
             <span>Proceso de compra</span>
-            <span style="font-size: 12px; color: var(--accent); font-weight: 500;">Paso 2 de 5</span>
+            <span class="fs-12 c-accent fw-500">Paso 2 de 5</span>
           </div>
           <ul class="stepper-list">
             <!-- 1. Identificación (COMPLETADO) -->
@@ -203,26 +204,26 @@
 
         <!-- RESUMEN DE COMPRA MINI -->
         <div class="checkout-summary-card">
-          <h3 style="margin: 0 0 12px; font-size: 15px; font-family: var(--serif); border-bottom: 1px solid var(--line); padding-bottom: 8px;">
+          <h3 class="m-0-0-12 fs-15 font-serif border-b-line pb-8">
             Resumen de la cesta
           </h3>
-          <div id="checkout-mini-items" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;">
+          <div class="d-flex flex-column gap-8 mb-14" id="checkout-mini-items">
             <!-- Rellenado dinámicamente por TunaCart.renderMiniCheckoutSummary() -->
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 6px;">
+          <div class="d-flex justify-between fs-13 c-muted mb-6">
             <span>Subtotal</span>
-            <span id="checkout-subtotal-val" style="font-weight: 600; color: var(--ink);">0.00 €</span>
+            <span class="fw-600 c-ink" id="checkout-subtotal-val">0.00 €</span>
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 10px;">
+          <div class="d-flex justify-between fs-13 c-muted mb-10">
             <span>Envío</span>
-            <span id="checkout-shipping-val" style="font-weight: 600; color: var(--ink);">4.50 €</span>
+            <span class="fw-600 c-ink" id="checkout-shipping-val">4.50 €</span>
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 500; border-top: 1px solid var(--line); padding-top: 10px; color: var(--accent);">
+          <div class="d-flex justify-between fs-16 fw-500 border-t-line pt-10 c-accent">
             <span>Total a pagar</span>
             <span id="checkout-total-val">0.00 €</span>
           </div>
-          <div style="margin-top: 14px; text-align: center;">
-            <a href="Cesta.html" style="font-size: 12px; color: var(--accent); text-decoration: underline;">
+          <div class="mt-14 text-center">
+            <a class="enlace-subrayado" href="Cesta.html">
               Modificar cesta de la compra
             </a>
           </div>
@@ -237,13 +238,13 @@
   <footer class="site-footer">
     <div class="footer-grid">
       <div class="footer-col">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-          <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho" style="height:44px; filter:brightness(1.2);">
+        <div class="footer-marca">
+          <img class="footer-logo" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
         </div>
         <p>
           Agrupación musical tradicional universitaria de la <strong>Facultad de Derecho de la Universidad de Almería</strong>. Fundada en el verano de 1993. Portadora de la alegría, la música y el buen hacer estudiantil.
         </p>
-        <p style="font-size:12px; color:var(--gold);">
+        <p class="footer-direccion">
           Edificio CAE · Universidad de Almería · La Cañada de San Urbano, 04120 Almería
         </p>
       </div>
@@ -270,10 +271,10 @@
       <div class="footer-col">
         <h4>Contacto Oficial</h4>
         <p>
-          <strong>Teléfono:</strong> <a href="tel:685995510" style="color:#fff;">685 99 55 10</a><br>
-          <strong>Email:</strong> <a href="mailto:tunaderechoalmeria@hotmail.es" style="color:#efe4d0;">tunaderechoalmeria@hotmail.es</a><br>
-          <strong>Instagram:</strong> <a href="https://instagram.com/tunaderechoalmeria" target="_blank" style="color:#efe4d0;">@tunaderechoalmeria</a><br>
-          <strong>YouTube:</strong> <a href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank" style="color:#efe4d0;">Tuna Derecho Almería</a>
+          <strong>Teléfono:</strong> <a class="enlace-blanco" href="tel:685995510">685 99 55 10</a><br>
+          <strong>Email:</strong> <a class="enlace-claro" href="mailto:tunaderechoalmeria@hotmail.es">tunaderechoalmeria@hotmail.es</a><br>
+          <strong>Instagram:</strong> <a class="enlace-claro" href="https://instagram.com/tunaderechoalmeria" target="_blank">@tunaderechoalmeria</a><br>
+          <strong>YouTube:</strong> <a class="enlace-claro" href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank">Tuna Derecho Almería</a>
         </p>
       </div>
     </div>
@@ -281,7 +282,7 @@
       <div>
         © 1993 - 2026 Tuna de la Facultad de Derecho de Almería. Todos los derechos reservados.
       </div>
-      <div style="display:flex; gap:16px;">
+      <div class="footer-legal">
         <span>Tecnologías Web · UAL</span>
         <span>Aviso Legal</span>
         <span>Política de Privacidad</span>

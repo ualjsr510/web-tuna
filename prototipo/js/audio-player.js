@@ -90,7 +90,7 @@ const TunaAudioPlayer = {
     this.isPlaying = true;
     this.getAudioContext();
     const btn = document.getElementById('player-play-btn');
-    if (btn) btn.innerHTML = '❚❚';
+    if (btn) btn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
     
     TunaApp.showToast(`Reproduciendo: «${this.tracks[this.currentIndex].title}»`);
 
@@ -115,7 +115,7 @@ const TunaAudioPlayer = {
     this.isPlaying = false;
     clearInterval(this.timer);
     const btn = document.getElementById('player-play-btn');
-    if (btn) btn.innerHTML = '▶';
+    if (btn) btn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   },
 
   next() {
@@ -176,28 +176,23 @@ const TunaAudioPlayer = {
     if (!list) return;
 
     list.innerHTML = this.tracks.map((t, idx) => `
-      <li class="playlist-item ${idx === this.currentIndex ? 'active' : ''}" onclick="TunaAudioPlayer.selectTrack(${idx})" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:6px; cursor:pointer; margin-bottom:6px; transition:background 0.15s; background:${idx === this.currentIndex ? 'rgba(205, 187, 156,0.18)' : 'var(--soft)'}; border:1px solid ${idx === this.currentIndex ? 'var(--gold)' : 'var(--line)'};">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span style="color:var(--gold); font-weight:bold;">${idx + 1}.</span>
+      <li class="playlist-item ${idx === this.currentIndex ? 'active' : ''}" onclick="TunaAudioPlayer.selectTrack(${idx})">
+        <div class="d-flex items-center gap-10">
+          <span class="c-gold fw-bold">${idx + 1}.</span>
           <div>
-            <strong style="color:var(--ink); font-size:13.5px; display:block;">${t.title}</strong>
-            <span style="font-size:11.5px; color:var(--muted);">${t.album}</span>
+            <strong class="c-ink fs-13_5 d-block">${t.title}</strong>
+            <span class="fs-11_5 c-muted">${t.album}</span>
           </div>
         </div>
-        <span style="font-size:12px; font-weight:600; color:var(--muted);">${t.duration}</span>
+        <span class="etiqueta c-muted">${t.duration}</span>
       </li>
     `).join('');
   },
 
   highlightPlaylist() {
+    // Solo se mueve la clase: los colores de la canción activa están en css/componentes.css
     document.querySelectorAll('.playlist-item').forEach((item, idx) => {
-      if (idx === this.currentIndex) {
-        item.style.background = 'rgba(205, 187, 156,0.18)';
-        item.style.borderColor = 'var(--gold)';
-      } else {
-        item.style.background = 'var(--soft)';
-        item.style.borderColor = 'var(--line)';
-      }
+      item.classList.toggle('active', idx === this.currentIndex);
     });
   }
 };

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tuna de la Facultad de Derecho de Almería — ContratoDetalle</title>
   <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/componentes.css">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
@@ -17,7 +18,7 @@
     
     <div class="admin-layout">
       <aside class="admin-sidebar" aria-label="Menú de administración"></aside>
-      <main style="flex: 1; min-width: 0; min-height: 0; padding: 24px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px"><div style="flex: none"><h1 style="margin: 0; font-size: 26px" data-field="title"></h1><p style="margin: 6px 0 0; font-size: 13px; color: var(--muted)">Datos de la solicitud y gestión de su estado</p></div><section style="border: 1px solid var(--line); background: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; "><section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; "><div style="display: flex; flex-direction: column; gap: 0px; "><div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-soft); padding: 8px 0; font-size: 13px"><span style="color: var(--muted)">Cliente</span><span><a data-field="client" href="FichaCliente.html"></a></span></div><div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-soft); padding: 8px 0; font-size: 13px"><span style="color: var(--muted)">Evento</span><span data-field="service"></span></div><div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-soft); padding: 8px 0; font-size: 13px"><span style="color: var(--muted)">Fecha y hora</span><span data-field="datetime"></span></div><div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-soft); padding: 8px 0; font-size: 13px"><span style="color: var(--muted)">Lugar</span><span data-field="location"></span></div><div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-soft); padding: 8px 0; font-size: 13px"><span style="color: var(--muted)">Asistentes</span><span data-field="guests"></span></div><div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-soft); padding: 8px 0; font-size: 13px"><span style="color: var(--muted)">Observaciones</span><span data-field="notes"></span></div><div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--line-soft); padding: 8px 0; font-size: 13px"><span style="color: var(--muted)">Presupuesto</span><span class="badge-custom-budget" style="font-size:12px; padding:3px 8px;"><span class="dot"></span> <span data-field="price"></span></span></div></div><div style="display: flex; flex-direction: column; gap: 12px; "><label style="display: flex; flex-direction: column; gap: 6px; "><span style="font-size: 12px; font-weight: 600">Estado del contrato</span><select id="detail-status" style="height: 38px; border: 1px solid var(--line); padding: 0 10px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink)"><option>Pendiente</option><option>Confirmado</option><option>Rechazado</option><option>Realizado</option></select></label><button type="button" id="detail-status-save" style="font-size: 14px; font-family: inherit; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 12px 20px; align-self: flex-start">Guardar estado</button></div></section></section><div style="display: flex; gap: 16px; align-items: center; "><a href="Contratos.html" style="text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; color: var(--ink); padding: 11px 20px; border: 1px solid var(--line); ">Volver al listado</a></div></main>
+      <main class="pagina-admin relleno-movil"><div class="flex-none"><h1 class="pagina-titulo" data-field="title"></h1><p class="pagina-subtitulo">Datos de la solicitud y gestión de su estado</p></div><section class="tarjeta"><section class="d-grid cols-2 gap-32 rejilla-movil"><div class="d-flex flex-column gap-0"><div class="fila-dato"><span class="c-muted">Cliente</span><span><a data-field="client" href="FichaCliente.html"></a></span></div><div class="fila-dato"><span class="c-muted">Evento</span><span data-field="service"></span></div><div class="fila-dato"><span class="c-muted">Fecha y hora</span><span data-field="datetime"></span></div><div class="fila-dato"><span class="c-muted">Lugar</span><span data-field="location"></span></div><div class="fila-dato"><span class="c-muted">Asistentes</span><span data-field="guests"></span></div><div class="fila-dato"><span class="c-muted">Observaciones</span><span data-field="notes"></span></div><div class="fila-dato"><span class="c-muted">Presupuesto</span><span class="badge-custom-budget fs-12 p-3-8"><span class="dot"></span> <span data-field="price"></span></span></div></div><div class="d-flex flex-column gap-12"><label class="campo"><span class="etiqueta">Estado del contrato</span><select class="control" id="detail-status"><option>Pendiente</option><option>Confirmado</option><option>Rechazado</option><option>Realizado</option></select></label><button class="btn btn-primary self-start" type="button" id="detail-status-save">Guardar estado</button></div></section></section><div class="d-flex gap-16 items-center"><a class="btn btn-outline" href="Contratos.html">Volver al listado</a></div></main>
     </div>
 
 
@@ -27,13 +28,13 @@
     <footer class="site-footer">
       <div class="footer-grid">
         <div class="footer-col">
-          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-            <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho" style="height:44px; filter:brightness(1.2);">
+          <div class="footer-marca">
+            <img class="footer-logo" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
           </div>
           <p>
             Agrupación musical tradicional universitaria de la <strong>Facultad de Derecho de la Universidad de Almería</strong>. Fundada en el verano de 1993. Portadora de la alegría, la música y el buen hacer estudiantil.
           </p>
-          <p style="font-size:12px; color:var(--gold);">
+          <p class="footer-direccion">
             Edificio CAE · Universidad de Almería · La Cañada de San Urbano, 04120 Almería
           </p>
         </div>
@@ -60,10 +61,10 @@
         <div class="footer-col">
           <h4>Contacto Oficial</h4>
           <p>
-            <strong>Teléfono:</strong> <a href="tel:685995510" style="color:#fff;">685 99 55 10</a><br>
-            <strong>Email:</strong> <a href="mailto:tunaderechoalmeria@hotmail.es" style="color:#eed793;">tunaderechoalmeria@hotmail.es</a><br>
-            <strong>Instagram:</strong> <a href="https://instagram.com/tunaderechoalmeria" target="_blank" style="color:#eed793;">@tunaderechoalmeria</a><br>
-            <strong>YouTube:</strong> <a href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank" style="color:#eed793;">Tuna Derecho Almería</a>
+            <strong>Teléfono:</strong> <a class="enlace-blanco" href="tel:685995510">685 99 55 10</a><br>
+            <strong>Email:</strong> <a class="enlace-dorado" href="mailto:tunaderechoalmeria@hotmail.es">tunaderechoalmeria@hotmail.es</a><br>
+            <strong>Instagram:</strong> <a class="enlace-dorado" href="https://instagram.com/tunaderechoalmeria" target="_blank">@tunaderechoalmeria</a><br>
+            <strong>YouTube:</strong> <a class="enlace-dorado" href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank">Tuna Derecho Almería</a>
           </p>
         </div>
       </div>
@@ -71,7 +72,7 @@
         <div>
           © 1993 - 2026 Tuna de la Facultad de Derecho de Almería. Todos los derechos reservados.
         </div>
-        <div style="display:flex; gap:16px;">
+        <div class="footer-legal">
           <span>Tecnologías Web · UAL</span>
           <span>Aviso Legal</span>
           <span>Política de Privacidad</span>

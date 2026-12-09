@@ -36,6 +36,12 @@ const TunaI18n = {
       } else {
         this.exact.en[key] = en;
         this.exact.fr[key] = fr;
+        // Las flechas «→» se pintan como icono aparte (.link-arrow): se registra también el texto sin ella
+        const bare = key.replace(/\s*→$/, '');
+        if (bare !== key && this.exact.en[bare] === undefined) {
+          this.exact.en[bare] = en.replace(/\s*→$/, '');
+          this.exact.fr[bare] = fr.replace(/\s*→$/, '');
+        }
       }
     });
   },
@@ -268,9 +274,9 @@ const TunaCookieUI = {
         </p>
       </div>
       <div class="cookie-banner-actions">
-        <button type="button" id="cookie-btn-config" class="btn btn-outline" style="font-size:12px; padding:8px 12px;">Configurar</button>
-        <button type="button" id="cookie-btn-essential" class="btn btn-outline" style="font-size:12px; padding:8px 12px;">Solo necesarias</button>
-        <button type="button" id="cookie-btn-accept" class="btn btn-gold" style="font-size:12.5px; padding:8px 16px; font-weight:700;">Aceptar todas</button>
+        <button type="button" id="cookie-btn-config" class="btn btn-outline fs-12 p-8-12">Configurar</button>
+        <button type="button" id="cookie-btn-essential" class="btn btn-outline fs-12 p-8-12">Solo necesarias</button>
+        <button type="button" id="cookie-btn-accept" class="btn btn-gold fs-12_5 p-8-16 fw-700">Aceptar todas</button>
       </div>
     `;
     document.body.appendChild(banner);
@@ -289,8 +295,8 @@ const TunaCookieUI = {
     modal.className = 'cookie-modal-backdrop';
     modal.innerHTML = `
       <div class="cookie-modal-card" role="dialog" aria-modal="true" aria-labelledby="cookie-modal-title">
-        <h3 id="cookie-modal-title" style="margin:0 0 8px; font-size:18px;">Preferencias de Cookies y Privacidad</h3>
-        <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">
+        <h3 class="m-0-0-8 fs-18" id="cookie-modal-title">Preferencias de Cookies y Privacidad</h3>
+        <p class="m-0-0-14 fs-12_5 c-muted">
           Tu elección se guarda mediante cookie HTTP y se registra de forma anonimizada en MySQL (tabla <code>consentimientos_cookies</code>).
         </p>
         <label class="cookie-opt-row">
@@ -314,10 +320,10 @@ const TunaCookieUI = {
             <span>Nos ayudan a conocer las secciones musicales y de tienda más visitadas sin identificarte.</span>
           </div>
         </label>
-        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px; flex-wrap:wrap;">
-          <a href="${this.privacyHref()}" class="btn btn-outline" style="font-size:12px; padding:8px 12px; margin-right:auto;">Leer Política de Privacidad</a>
-          <button type="button" id="cookie-modal-cancel" class="btn btn-outline" style="font-size:12px; padding:8px 14px;">Cancelar</button>
-          <button type="button" id="cookie-modal-save" class="btn btn-primary" style="font-size:12.5px; padding:8px 16px;">Guardar preferencias</button>
+        <div class="d-flex justify-end gap-10 mt-16 flex-wrap">
+          <a href="${this.privacyHref()}" class="btn btn-outline fs-12 p-8-12 mr-auto">Leer Política de Privacidad</a>
+          <button type="button" id="cookie-modal-cancel" class="btn btn-outline fs-12 p-8-14">Cancelar</button>
+          <button type="button" id="cookie-modal-save" class="btn btn-primary fs-12_5 p-8-16">Guardar preferencias</button>
         </div>
       </div>
     `;
@@ -390,7 +396,7 @@ const TunaAjaxFeatures = {
     if (searchInput?.parentElement && !document.getElementById('btn-xml-download')) {
       searchInput.parentElement.style.flexWrap = 'wrap';
       searchInput.parentElement.insertAdjacentHTML('beforeend', `
-        <a id="btn-xml-download" href="${TunaDB.apiUrl('song', 'xml', { download: 1 })}" class="btn btn-outline" style="height:38px; padding:0 12px; font-size:12px; display:inline-flex; align-items:center;">
+        <a id="btn-xml-download" href="${TunaDB.apiUrl('song', 'xml', { download: 1 })}" class="btn btn-outline h-38 p-0-12 fs-12 d-inline-flex items-center">
           Descargar XML
         </a>
       `);
@@ -405,12 +411,12 @@ const TunaAjaxFeatures = {
         const esc = TunaApp.format.esc;
         tbody.innerHTML = songs.map(s => `
           <tr>
-            <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:13px;">
+            <td class="p-9-10 border-b-line-soft fs-13">
               <strong>${esc(s.titulo)}</strong>
-              ${s.duracion ? `<span style="color:var(--muted); font-size:11px; margin-left:6px;">(${esc(s.duracion)})</span>` : ''}
+              ${s.duracion ? `<span class="c-muted fs-11 ml-6">(${esc(s.duracion)})</span>` : ''}
             </td>
-            <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px; color:var(--ink-2);">${esc(s.autor)}</td>
-            <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;"><span class="badge badge-info">${esc(s.genero)}</span></td>
+            <td class="p-9-10 border-b-line-soft fs-12_5 c-ink-2">${esc(s.autor)}</td>
+            <td class="p-9-10 border-b-line-soft fs-12_5"><span class="badge badge-info">${esc(s.genero)}</span></td>
           </tr>
         `).join('') || TunaApp.format.emptyRow(3, 'No hay canciones en el XML para esa búsqueda.');
 
@@ -451,15 +457,15 @@ const TunaAjaxFeatures = {
       };
 
       grid.innerHTML = members.map((m, idx) => `
-        <section style="border: 1px solid var(--line); background: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
-          <div style="display: flex; gap: 12px; align-items: center;">
-            <div class="tuna-photo-frame" style="width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--gold); flex: none; box-shadow: var(--shadow-sm);">
-              <img src="${esc(m.foto_url || '../assets/img/galeria_catedral_nocturna.jpg')}" alt="${esc(m.nombre)}" loading="lazy" style="border-radius: 50%;">
+        <section class="tarjeta">
+          <div class="d-flex gap-12 items-center">
+            <div class="tuna-photo-frame w-80 h-80 rounded-50pct border-2-gold flex-none shadow-shadow-sm">
+              <img class="rounded-50pct" src="${esc(m.foto_url || '../assets/img/galeria_catedral_nocturna.jpg')}" alt="${esc(m.nombre)}" loading="lazy">
             </div>
-            <div style="display: flex; flex-direction: column; gap: 4px;">
-              <strong style="font-size: 14px">${esc(m.nombre)}</strong>
-              <p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5;">${esc(m.instrumento)} (${esc(m.anio_ingreso)})</p>
-              <a href="#ficha" data-mem-idx="${idx}" style="font-size: 12px; font-weight:600;">Ver ficha</a>
+            <div class="d-flex flex-column gap-4">
+              <strong class="fs-14">${esc(m.nombre)}</strong>
+              <p class="texto-ayuda">${esc(m.instrumento)} (${esc(m.anio_ingreso)})</p>
+              <a class="etiqueta" href="#ficha" data-mem-idx="${idx}">Ver ficha</a>
             </div>
           </div>
         </section>
@@ -492,15 +498,15 @@ const TunaAjaxFeatures = {
       };
 
       listCol.innerHTML = contests.map((c, idx) => `
-        <section style="border: 1px solid var(--line); background: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
-          <div style="display: flex; gap: 14px; align-items: center;">
-            <div class="tuna-photo-frame" style="width: 100px; height: 70px; border-radius: 4px; border: 1px solid var(--line); flex: none;">
+        <section class="tarjeta">
+          <div class="d-flex gap-14 items-center">
+            <div class="tuna-photo-frame w-100 h-70 rounded-4 border-line flex-none">
               <img src="${esc(c.cartel_url || '../assets/img/galeria_auditorio.jpg')}" alt="${esc(c.nombre)}" loading="lazy">
             </div>
-            <div style="display: flex; flex-direction: column; gap: 4px;">
-              <strong style="font-size: 14px">${esc(c.nombre)}</strong>
-              <p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5;">${esc(TunaApp.format.date(c.fecha))} · ${esc(c.lugar)}</p>
-              <a href="#detalle" data-cert-idx="${idx}" style="font-size: 12px; font-weight:600;">Ver detalle</a>
+            <div class="d-flex flex-column gap-4">
+              <strong class="fs-14">${esc(c.nombre)}</strong>
+              <p class="texto-ayuda">${esc(TunaApp.format.date(c.fecha))} · ${esc(c.lugar)}</p>
+              <a class="etiqueta" href="#detalle" data-cert-idx="${idx}">Ver detalle</a>
             </div>
           </div>
         </section>
@@ -586,8 +592,8 @@ const TunaApp = {
     notFound(title, message, backHref, backLabel) {
       document.querySelector('main').innerHTML = `
         <div>
-          <h1 style="margin: 0; font-size: 26px">${this.esc(title)}</h1>
-          <p class="client-card-text" style="margin-top: 6px">${this.esc(message)}</p>
+          <h1 class="pagina-titulo">${this.esc(title)}</h1>
+          <p class="client-card-text mt-6">${this.esc(message)}</p>
         </div>
         <div><a href="${backHref}" class="btn btn-outline client-card-link">${this.esc(backLabel)}</a></div>
       `;
@@ -677,7 +683,7 @@ const TunaApp = {
     const toast = document.createElement('div');
     toast.className = 'toast-message';
     const icon = type === 'success' ? '✓' : (type === 'error' ? '!' : 'ℹ');
-    toast.innerHTML = `<span style="color:var(--gold); font-size:18px; font-weight:bold;">${icon}</span> <span>${this.format.esc(message)}</span>`;
+    toast.innerHTML = `<span class="c-gold fs-18 fw-bold">${icon}</span> <span>${this.format.esc(message)}</span>`;
     container.appendChild(toast);
     setTimeout(() => {
       toast.style.opacity = '0';
@@ -736,6 +742,16 @@ const TunaApp = {
       wrapper.className = 'nav-dropdown';
       link.replaceWith(wrapper);
       wrapper.appendChild(link);
+      // Flecha para abrir las subopciones dentro del menú plegado (☰); en escritorio se oculta
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'nav-dropdown-toggle';
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', `Opciones de ${link.textContent.trim()}`);
+      toggle.addEventListener('click', () => {
+        toggle.setAttribute('aria-expanded', String(wrapper.classList.toggle('is-open')));
+      });
+      wrapper.appendChild(toggle);
       wrapper.insertAdjacentHTML('beforeend', `<div class="nav-dropdown-menu">${
         options.map(([label, target]) => `<a href="${base}${target}">${label}</a>`).join('')
       }</div>`);
@@ -818,7 +834,7 @@ const TunaApp = {
     widget.setAttribute('aria-label', 'Contacta a la tuna');
     widget.innerHTML = `
       <button type="button" class="floating-contact-toggle" aria-label="Mostrar opciones de contacto" title="Contacta a la tuna">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;">
+        <svg class="d-block" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
         </svg>
       </button>
@@ -830,13 +846,13 @@ const TunaApp = {
       <div class="floating-sep"></div>
       <div class="floating-icons-group">
         <a href="https://wa.me/34685995510" target="_blank" rel="noopener noreferrer" class="floating-btn-icon floating-wa" title="Escribir por WhatsApp al 685 99 55 10">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true" style="display:block;">
-            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
+          <svg class="d-block" width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
           </svg>
         </a>
         <a href="${spotifyUrl}" class="floating-btn-icon floating-spotify" title="Escuchar a la Tuna en Spotify">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true" style="display:block;">
-            <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2z"/>
+          <svg class="d-block" width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+            <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
           </svg>
         </a>
       </div>
@@ -911,12 +927,12 @@ function openLightbox(src, caption) {
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'global-lightbox-modal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;cursor:pointer;';
+    modal.className = 'lightbox';
     modal.innerHTML = `
-      <div style="position:relative;max-width:92vw;max-height:88vh;cursor:default;" onclick="event.stopPropagation()">
-        <button type="button" style="position:absolute;top:-42px;right:0;background:none;border:none;color:#fff;font-size:32px;cursor:pointer;" onclick="closeLightbox()">✕</button>
-        <img id="lightbox-img" src="" style="max-width:100%;max-height:82vh;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,0.6);border:2px solid var(--gold);">
-        <p id="lightbox-caption" style="color:#efe4d0;text-align:center;margin-top:12px;font-family:var(--serif);font-size:15px;"></p>
+      <div class="lightbox-contenido" onclick="event.stopPropagation()">
+        <button class="lightbox-cerrar" type="button" onclick="closeLightbox()">✕</button>
+        <img class="lightbox-img" id="lightbox-img" src="">
+        <p class="lightbox-pie" id="lightbox-caption"></p>
       </div>
     `;
     modal.addEventListener('click', closeLightbox);

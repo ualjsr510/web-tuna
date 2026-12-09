@@ -16,32 +16,32 @@ function syncDynamicCatalogFromMySQL() {
     const inStock = Number(p.stock) > 0;
     const img = p.imagen_url || '../assets/img/prod_capa.jpg';
     const sizes = p.opciones || 'Estándar';
-    const badge = p.etiqueta ? `<span class="badge-gold" style="position:absolute; top:10px; left:10px; z-index:2;">${esc(p.etiqueta)}</span>` : '';
+    const badge = p.etiqueta ? `<span class="badge-gold pos-absolute top-10 left-10 z-2">${esc(p.etiqueta)}</span>` : '';
     const stockBadge = inStock
-      ? `<span style="font-size:11px; color:#2b8a3e; font-weight:600;">En stock (${p.stock})</span>`
-      : `<span style="font-size:11px; color:#c92a2a; font-weight:600;">Agotado</span>`;
+      ? `<span class="fs-11 c-2b8a3e fw-600">En stock (${p.stock})</span>`
+      : `<span class="fs-11 c-c92a2a fw-600">Agotado</span>`;
 
     return `
-      <article class="catalog-card catalog-card-item tuna-card"
+      <article class="catalog-card catalog-card-item tuna-card pos-relative d-flex flex-column gap-10 p-14 cursor-pointer"
                data-id="${esc(p.codigo || p.id)}"
                data-name="${esc(p.nombre)}"
                data-cat="${esc(p.categoria)}"
                data-price="${Number(p.precio).toFixed(2)}"
                data-stock="${inStock ? 'true' : 'false'}"
-               style="position:relative; display:flex; flex-direction:column; gap:10px; padding:14px; cursor:pointer;"
+              
                onclick="selectCatalogProduct('${esc(p.codigo || p.id)}', '${esc(p.nombre).replace(/'/g, "\\'")}', ${Number(p.precio)}, '${esc(img)}', '${esc(p.descripcion).replace(/'/g, "\\'")}', '${esc(sizes)}')">
         ${badge}
-        <div class="tuna-photo-frame" style="aspect-ratio: 4 / 3; border-radius: 6px; border: 1px solid var(--line);">
+        <div class="tuna-photo-frame aspect-4-x-3 rounded-6 border-line foto-proporcion">
           <img src="${esc(img)}" alt="${esc(p.nombre)}" loading="lazy">
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-          <span style="font-size:11px;color:var(--muted); font-weight:700;">${esc(p.categoria_nombre || p.categoria)}</span>
+        <div class="d-flex justify-between items-center gap-6">
+          <span class="fs-11 c-muted fw-700">${esc(p.categoria_nombre || p.categoria)}</span>
           ${stockBadge}
         </div>
-        <h3 style="margin:0; font-size:15px; color:var(--ink);">${esc(p.nombre)}</h3>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:8px; border-top:1px solid var(--line-soft);">
-          <strong style="font-size:16px; color:var(--accent);">${Number(p.precio).toFixed(2)} €</strong>
-          <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:12px;" ${!inStock ? 'disabled style="opacity:.5; cursor:not-allowed;"' : ''}
+        <h3 class="titulo-bloque c-ink">${esc(p.nombre)}</h3>
+        <div class="d-flex justify-between items-center mt-auto pt-8 border-t-line-soft">
+          <strong class="fs-16 c-accent">${Number(p.precio).toFixed(2)} €</strong>
+          <button type="button" class="btn btn-primary btn-sm" ${!inStock ? 'disabled' : ''}
                   onclick="event.stopPropagation(); addToCartByCode('${esc(p.codigo || p.id)}', '${esc(p.nombre).replace(/'/g, "\\'")}', ${Number(p.precio)}, '${esc(img)}', '${esc(sizes.split('|')[0])}')">
             ${inStock ? '+ Añadir' : 'Sin stock'}
           </button>

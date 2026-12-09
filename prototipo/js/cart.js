@@ -99,26 +99,26 @@ const TunaCart = {
       subtotal += lineTotal;
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td style="display:flex; align-items:center; gap:14px; padding:12px;">
-          <div class="tuna-photo-frame" style="width:58px; height:58px; flex:none; border-radius:6px; border:1px solid var(--line);">
+        <td class="d-flex items-center gap-14 p-12">
+          <div class="tuna-photo-frame w-58 h-58 flex-none rounded-6 border-line">
             <img src="${esc(item.img)}" alt="${esc(item.name)}">
           </div>
           <div>
-            <strong style="color:var(--ink); font-size:14px; display:block;">${esc(item.name)}</strong>
-            <span style="font-size:11.5px; color:var(--muted);">Opción/Talla: ${esc(item.size)}</span>
+            <strong class="c-ink fs-14 d-block">${esc(item.name)}</strong>
+            <span class="fs-11_5 c-muted">Opción/Talla: ${esc(item.size)}</span>
           </div>
         </td>
-        <td style="font-weight:600; padding:12px;">${item.price.toFixed(2)} €</td>
-        <td style="padding:12px;">
-          <div style="display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:5px; background:var(--card);">
-            <button type="button" onclick="TunaCart.updateQty(${idx}, -1)" style="border:none; background:none; padding:4px 10px; cursor:pointer; font-weight:bold;">−</button>
-            <span style="padding:4px 8px; font-weight:700; min-width:24px; text-align:center;">${item.qty}</span>
-            <button type="button" onclick="TunaCart.updateQty(${idx}, 1)" style="border:none; background:none; padding:4px 10px; cursor:pointer; font-weight:bold;">+</button>
+        <td class="fw-600 p-12">${item.price.toFixed(2)} €</td>
+        <td class="p-12">
+          <div class="d-inline-flex items-center border-line rounded-5 bg-card">
+            <button class="border-none bg-none p-4-10 cursor-pointer fw-bold" type="button" onclick="TunaCart.updateQty(${idx}, -1)">−</button>
+            <span class="p-4-8 fw-700 min-w-24 text-center">${item.qty}</span>
+            <button class="border-none bg-none p-4-10 cursor-pointer fw-bold" type="button" onclick="TunaCart.updateQty(${idx}, 1)">+</button>
           </div>
         </td>
-        <td style="font-weight:700; color:var(--accent); padding:12px;">${lineTotal.toFixed(2)} €</td>
-        <td style="padding:12px;">
-          <button type="button" onclick="TunaCart.removeItem(${idx})" title="Eliminar producto" style="border:none; background:none; color:#c92a2a; cursor:pointer; font-size:16px;">✕</button>
+        <td class="fw-700 c-accent p-12">${lineTotal.toFixed(2)} €</td>
+        <td class="p-12">
+          <button class="border-none bg-none c-c92a2a cursor-pointer fs-16" type="button" onclick="TunaCart.removeItem(${idx})" title="Eliminar producto">✕</button>
         </td>
       `;
       tableBody.appendChild(tr);
@@ -140,7 +140,7 @@ const TunaCart = {
 
     const cart = this.getCart();
     if (cart.length === 0) {
-      container.innerHTML = '<p style="color:var(--muted); font-size:12px; margin:0;">Cesta vacía</p>';
+      container.innerHTML = '<p class="texto-pequeno">Cesta vacía</p>';
       if (subtotalEl) subtotalEl.textContent = '0.00 €';
       if (totalEl) totalEl.textContent = '0.00 €';
       return;
@@ -152,12 +152,12 @@ const TunaCart = {
       const lineTotal = item.price * item.qty;
       subtotal += lineTotal;
       return `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12.5px; padding-bottom:6px; border-bottom:1px solid var(--line-soft);">
-          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-            <span style="font-weight:700; color:var(--accent);">${item.qty}x</span>
-            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px; color:var(--ink);">${esc(item.name)}</span>
+        <div class="d-flex justify-between items-center gap-10 fs-12_5 pb-6 border-b-line-soft">
+          <div class="d-flex items-center gap-8 min-w-0">
+            <span class="fw-700 c-accent">${item.qty}x</span>
+            <span class="ws-nowrap overflow-hidden ellipsis-ellipsis max-w-170 c-ink">${esc(item.name)}</span>
           </div>
-          <strong style="color:var(--ink); flex:none;">${lineTotal.toFixed(2)} €</strong>
+          <strong class="c-ink flex-none">${lineTotal.toFixed(2)} €</strong>
         </div>
       `;
     }).join('');
@@ -280,31 +280,31 @@ const TunaCart = {
         <strong>${esc(addr.name || 'Cliente')}</strong><br>
         ${esc(addr.shippingType === 'pickup' ? 'Recogida en Edificio CAE · Universidad de Almería' : (addr.street || ''))}<br>
         ${esc(addr.postalCode || '04001')} ${esc(addr.city || 'Almería')}, ${esc(addr.province || 'Almería')}<br>
-        <span style="color:var(--muted); font-size:12px;">${esc(addr.phone || '')}</span>
+        <span class="c-muted fs-12">${esc(addr.phone || '')}</span>
       `;
     }
     if (paymentEl) paymentEl.textContent = payment;
 
     if (container) {
       if (cart.length === 0) {
-        container.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px; color:var(--muted);">No hay artículos en la cesta</td></tr>`;
+        container.innerHTML = `<tr><td class="text-center p-20 c-muted" colspan="4">No hay artículos en la cesta</td></tr>`;
       } else {
         let subtotal = 0;
         container.innerHTML = cart.map(item => {
           const lineTotal = item.price * item.qty;
           subtotal += lineTotal;
           return `
-            <tr style="border-bottom:1px solid var(--line);">
-              <td style="padding:12px; display:flex; align-items:center; gap:12px;">
-                <img src="${esc(item.img)}" alt="${esc(item.name)}" style="width:48px; height:48px; object-fit:cover; border-radius:4px; border:1px solid var(--line);">
+            <tr class="border-b-line">
+              <td class="p-12 d-flex items-center gap-12">
+                <img class="w-48 h-48 fit-cover rounded-4 border-line" src="${esc(item.img)}" alt="${esc(item.name)}">
                 <div>
-                  <strong style="color:var(--ink); font-size:13.5px; display:block;">${esc(item.name)}</strong>
-                  <span style="font-size:11.5px; color:var(--muted);">Talla/Opción: ${esc(item.size)}</span>
+                  <strong class="c-ink fs-13_5 d-block">${esc(item.name)}</strong>
+                  <span class="fs-11_5 c-muted">Talla/Opción: ${esc(item.size)}</span>
                 </div>
               </td>
-              <td style="padding:12px; font-size:13px;">${item.price.toFixed(2)} €</td>
-              <td style="padding:12px; font-weight:700; text-align:center;">${item.qty}</td>
-              <td style="padding:12px; font-weight:700; color:var(--accent); text-align:right;">${lineTotal.toFixed(2)} €</td>
+              <td class="p-12 fs-13">${item.price.toFixed(2)} €</td>
+              <td class="p-12 fw-700 text-center">${item.qty}</td>
+              <td class="p-12 fw-700 c-accent text-right">${lineTotal.toFixed(2)} €</td>
             </tr>
           `;
         }).join('');
@@ -347,14 +347,14 @@ const TunaCart = {
     const itemsTbody = document.getElementById('receipt-items-tbody');
     if (itemsTbody && Array.isArray(order.items)) {
       itemsTbody.innerHTML = order.items.map(item => `
-        <tr style="border-bottom:1px solid var(--line);">
-          <td style="padding:10px 12px; font-size:13px; font-weight:600; color:var(--ink);">
+        <tr class="border-b-line">
+          <td class="p-10-12 fs-13 fw-600 c-ink">
             ${esc(item.name)}
-            <span style="display:block; font-size:11px; color:var(--muted); font-weight:normal;">Opción/Talla: ${esc(item.size || 'Estándar')}</span>
+            <span class="d-block fs-11 c-muted fw-normal">Opción/Talla: ${esc(item.size || 'Estándar')}</span>
           </td>
-          <td style="padding:10px 12px; font-size:13px; text-align:center;">${item.qty || 1}</td>
-          <td style="padding:10px 12px; font-size:13px; text-align:right;">${Number(item.price || 0).toFixed(2)} €</td>
-          <td style="padding:10px 12px; font-size:13px; font-weight:700; color:var(--accent); text-align:right;">
+          <td class="p-10-12 fs-13 text-center">${item.qty || 1}</td>
+          <td class="p-10-12 fs-13 text-right">${Number(item.price || 0).toFixed(2)} €</td>
+          <td class="p-10-12 fs-13 fw-700 c-accent text-right">
             ${(Number(item.price || 0) * (item.qty || 1)).toFixed(2)} €
           </td>
         </tr>
