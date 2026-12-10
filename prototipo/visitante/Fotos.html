@@ -46,7 +46,7 @@
 
     
 
-<main class="pagina relleno-movil"><div class="flex-none"><h1 class="pagina-titulo">Fotos</h1><p class="pagina-subtitulo">Pulsa una foto para ampliarla</p></div><div class="d-flex gap-24 items-start apilar-tablet"><div class="flex-1 min-w-0"><section class="d-grid cols-3 gap-12 rejilla-movil"><div class="tuna-photo-frame lightbox-trigger aspect-16-x-10 rounded-8 border-gold flex-none shadow-shadow-sm cursor-pointer foto-proporcion"><img src="../assets/img/tuna_oficial_grupo.jpg" alt="Fotografía Oficial del Grupo Completo · Tuna de Derecho de Almería" loading="lazy"><span class="badge-gold pos-absolute bottom-6 right-6 fs-9 bg-rgba-0-0-0-0_85 c-efe4d0">Oficial</span></div><div class="tuna-photo-frame lightbox-trigger aspect-16-x-10 rounded-8 border-gold flex-none shadow-shadow-sm cursor-pointer foto-proporcion"><img src="../assets/img/galeria_auditorio.jpg" alt="Actuación en el Certamen Nacional de Tunas de Derecho" loading="lazy"><span class="badge-gold pos-absolute bottom-6 right-6 fs-9 bg-rgba-0-0-0-0_85 c-efe4d0">Oficial</span></div><div class="tuna-photo-frame lightbox-trigger aspect-16-x-10 rounded-8 border-gold flex-none shadow-shadow-sm cursor-pointer foto-proporcion"><img src="../assets/img/galeria_ronda_nocturna.jpg" alt="Ronda Tradicional de Enamoradas en el Casco Antiguo" loading="lazy"><span class="badge-gold pos-absolute bottom-6 right-6 fs-9 bg-rgba-0-0-0-0_85 c-efe4d0">Oficial</span></div><div class="tuna-photo-frame lightbox-trigger aspect-16-x-10 rounded-8 border-gold flex-none shadow-shadow-sm cursor-pointer foto-proporcion"><img src="../assets/img/galeria_grupo_plaza.jpg" alt="Acto Institucional con la Facultad de Derecho de Almería" loading="lazy"><span class="badge-gold pos-absolute bottom-6 right-6 fs-9 bg-rgba-0-0-0-0_85 c-efe4d0">Oficial</span></div><div class="tuna-photo-frame lightbox-trigger aspect-16-x-10 rounded-8 border-gold flex-none shadow-shadow-sm cursor-pointer foto-proporcion"><img src="../assets/img/galeria_arcos.jpg" alt="Ensayo General en el Edificio CAE de la UAL" loading="lazy"><span class="badge-gold pos-absolute bottom-6 right-6 fs-9 bg-rgba-0-0-0-0_85 c-efe4d0">Oficial</span></div><div class="tuna-photo-frame foto-marco shadow-shadow-sm foto-proporcion"><img src="../assets/img/galeria_barco_almeria.jpg" alt="Foto 6 - Tuna de Almería" loading="lazy"></div><div class="tuna-photo-frame foto-marco shadow-shadow-sm foto-proporcion"><img src="../assets/img/galeria_catedral_nocturna.jpg" alt="Foto 7 - Tuna de Almería" loading="lazy"></div><div class="tuna-photo-frame foto-marco shadow-shadow-sm foto-proporcion"><img src="../assets/img/galeria_puente_nocturno.jpg" alt="Foto 8 - Tuna de Almería" loading="lazy"></div><div class="tuna-photo-frame foto-marco shadow-shadow-sm foto-proporcion"><img src="../assets/img/galeria_estandarte_valencia.jpg" alt="Foto 9 - Tuna de Almería" loading="lazy"></div></section></div><section class="tarjeta w-340 flex-none rounded-12 ancho-tablet"><h2 class="titulo-bloque">Foto ampliada</h2><div class="tuna-photo-frame aspect-16-x-9 max-h-240 rounded-8 border-line flex-none shadow-shadow-md foto-proporcion"><img src="../assets/img/galeria_actuacion_escenario.jpg" alt="Foto seleccionada Certamen" loading="lazy"></div><p class="texto-ayuda">Actuación en el certamen de este año</p><div class="d-flex gap-16 items-center"><a class="fs-12" href="#" data-noop="1">‹ Anterior</a><a class="fs-12" href="#" data-noop="1">Siguiente ›</a><a class="fs-12" href="#" data-noop="1">Cerrar</a></div></section></div></main>
+<main class="pagina relleno-movil"><div class="flex-none"><h1 class="pagina-titulo">Fotos</h1><p class="pagina-subtitulo">Pulsa una foto para ampliarla</p></div><div class="d-flex gap-24 items-start apilar-tablet"><div class="flex-1 min-w-0"><section id="gallery-grid" class="d-grid cols-3 gap-12 rejilla-movil"><div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--muted);">Cargando fotos…</div></section></div><section class="tarjeta w-340 flex-none rounded-12 ancho-tablet"><h2 class="titulo-bloque">Foto ampliada</h2><div class="tuna-photo-frame aspect-16-x-9 max-h-240 rounded-8 border-line flex-none shadow-shadow-md foto-proporcion"><img src="../assets/img/galeria_actuacion_escenario.jpg" alt="Foto seleccionada Certamen" loading="lazy"></div><p class="texto-ayuda">Actuación en el certamen de este año</p><div class="d-flex gap-16 items-center"><a class="fs-12" href="#" data-noop="1">‹ Anterior</a><a class="fs-12" href="#" data-noop="1">Siguiente ›</a><a class="fs-12" href="#" data-noop="1">Cerrar</a></div></section></div></main>
 
     
 
@@ -114,5 +114,35 @@
   <script src="../api.php?controller=bootstrap&action=state"></script>
   <script src="../js/db.js"></script>
   <script src="../js/main.js"></script>
+  <script>
+    async function cargarGaleriaFotos() {
+      const grid = document.getElementById('gallery-grid');
+      if (!grid) return;
+      try {
+        const resp = await fetch('../list_photos.php');
+        const fotos = await resp.json();
+        if (!Array.isArray(fotos) || fotos.length === 0) {
+          grid.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--muted);">No hay fotos disponibles.</div>';
+          return;
+        }
+        grid.innerHTML = fotos.map(nombre => `
+          <div class="tuna-photo-frame lightbox-trigger aspect-16-x-10 rounded-8 border-gold flex-none shadow-shadow-sm cursor-pointer foto-proporcion">
+            <img src="../assets/gallery_photos/${nombre}" alt="Foto de la Tuna de Derecho de Almería" loading="lazy">
+          </div>
+        `).join('');
+        grid.querySelectorAll('.lightbox-trigger').forEach(imgEl => {
+          imgEl.style.cursor = 'pointer';
+          imgEl.addEventListener('click', () => {
+            const img = imgEl.querySelector('img');
+            openLightbox(img?.getAttribute('src'), img?.getAttribute('alt') || 'Tuna de la Facultad de Derecho de Almería');
+          });
+        });
+      } catch (e) {
+        console.error('Error cargando galería de fotos:', e);
+        grid.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--muted);">Error al cargar las fotos.</div>';
+      }
+    }
+    document.addEventListener('DOMContentLoaded', cargarGaleriaFotos);
+  </script>
 </body>
 </html>
