@@ -323,13 +323,29 @@
 
 .lightbox-cerrar {
   position: absolute;
-  top: -42px;
-  right: 0;
-  background: none;
+  top: 20px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.55);
   border: none;
   color: #fff;
-  font-size: 32px;
   cursor: pointer;
+  z-index: 100002;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.lightbox-cerrar i {
+  color: #fff;
+  font-size: 22px;
+}
+
+.lightbox-cerrar:hover {
+  background: rgba(0, 0, 0, 0.75);
 }
 
 .lightbox-img {
@@ -346,6 +362,78 @@
   font-size: 15px;
   color: #efe4d0;
   text-align: center;
+}
+
+/* Flechas de navegación del lightbox (fuera de la imagen) */
+.lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 100001;
+  border-radius: 6px;
+  user-select: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.lightbox-nav i {
+  color: #fff;
+  font-size: 22px;
+}
+
+.lightbox-nav:hover {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.lightbox-prev { left: 14px; }
+.lightbox-next { right: 14px; }
+
+/* Cruz de cierre en la esquina superior derecha de la pantalla */
+.lightbox-cerrar {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.55);
+  border: none;
+  color: #fff;
+  font-size: 30px;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 100002;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+}
+
+.lightbox-cerrar:hover {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.lightbox-contador {
+  position: absolute;
+  bottom: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  color: #efe4d0;
+  background: rgba(0, 0, 0, 0.65);
+  padding: 3px 10px;
+  border-radius: 14px;
+  margin-top: 0;
+  z-index: 100001;
 }
 
 /* --------------------------------------------------------------------------

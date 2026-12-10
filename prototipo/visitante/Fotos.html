@@ -6,6 +6,7 @@
   <title>Tuna de la Facultad de Derecho de Almería — Fotos</title>
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
@@ -125,16 +126,21 @@
           grid.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--muted);">No hay fotos disponibles.</div>';
           return;
         }
-        grid.innerHTML = fotos.map(nombre => `
+
+        const sources = fotos.map((nombre, idx) => ({
+          src: `../assets/gallery_photos/${nombre}`,
+          alt: `Foto ${idx + 1} - Tuna de Derecho de Almería`
+        }));
+
+        grid.innerHTML = fotos.map((nombre, idx) => `
           <div class="tuna-photo-frame lightbox-trigger aspect-16-x-10 rounded-8 border-gold flex-none shadow-shadow-sm cursor-pointer foto-proporcion">
-            <img src="../assets/gallery_photos/${nombre}" alt="Foto de la Tuna de Derecho de Almería" loading="lazy">
+            <img src="${sources[idx].src}" alt="${sources[idx].alt}" loading="lazy">
           </div>
         `).join('');
-        grid.querySelectorAll('.lightbox-trigger').forEach(imgEl => {
-          imgEl.style.cursor = 'pointer';
+
+        grid.querySelectorAll('.lightbox-trigger').forEach((imgEl, idx) => {
           imgEl.addEventListener('click', () => {
-            const img = imgEl.querySelector('img');
-            openLightbox(img?.getAttribute('src'), img?.getAttribute('alt') || 'Tuna de la Facultad de Derecho de Almería');
+            openLightbox(sources[idx].src, sources[idx].alt, idx, sources.length, sources);
           });
         });
       } catch (e) {

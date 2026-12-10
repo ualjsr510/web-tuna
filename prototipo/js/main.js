@@ -921,7 +921,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-function openLightbox(src, caption) {
+function openLightbox(src, caption, index = 0, total = 1, sources = []) {
   if (!src) return;
   let modal = document.getElementById('global-lightbox-modal');
   if (!modal) {
@@ -930,17 +930,95 @@ function openLightbox(src, caption) {
     modal.className = 'lightbox';
     modal.innerHTML = `
       <div class="lightbox-contenido" onclick="event.stopPropagation()">
-        <button class="lightbox-cerrar" type="button" onclick="closeLightbox()">✕</button>
         <img class="lightbox-img" id="lightbox-img" src="">
         <p class="lightbox-pie" id="lightbox-caption"></p>
+        <span class="lightbox-contador" id="lightbox-contador"></span>
+      </div>
+      <div class="lightbox-cerrar" role="button" aria-label="Cerrar" tabindex="0">
+        <i class="fa-solid fa-xmark"></i>
+      </div>
+      <div class="lightbox-prev lightbox-nav" role="button" aria-label="Foto anterior" tabindex="0">
+        <i class="fa-solid fa-chevron-left"></i>
+      </div>
+      <div class="lightbox-next lightbox-nav" role="button" aria-label="Foto siguiente" tabindex="0">
+        <i class="fa-solid fa-chevron-right"></i>
       </div>
     `;
     modal.addEventListener('click', closeLightbox);
     document.body.appendChild(modal);
+
+    // Listeners de navegación (se añaden una sola vez al crear el modal)
+    const btnPrev = modal.querySelector('.lightbox-prev');
+    const btnNext = modal.querySelector('.lightbox-next');
+    const btnCerrar = modal.querySelector('.lightbox-cerrar');
+    btnPrev.addEventListener('click', (e) => { e.stopPropagation(); navegarLightbox(-1); });
+    btnNext.addEventListener('click', (e) => { e.stopPropagation(); navegarLightbox(1); });
+    btnCerrar.addEventListener('click', (e) => { e.stopPropagation(); closeLightbox(); });
+
+    // Soporte de teclado para los divs simulando botones
+    const handleKey = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (e.target.classList.contains('lightbox-cerrar')) closeLightbox();
+        else if (e.target.classList.contains('lightbox-prev')) navegarLightbox(-1);
+        else if (e.target.classList.contains('lightbox-next')) navegarLightbox(1);
+      }
+    };
+    btnPrev.addEventListener('keydown', handleKey);
+    btnNext.addEventListener('keydown', handleKey);
+    btnCerrar.addEventListener('keydown', handleKey);
   }
-  document.getElementById('lightbox-img').src = src;
-  document.getElementById('lightbox-caption').textContent = caption || 'Tuna de la Facultad de Derecho de Almería';
+
+  const imgEl = document.getElementById('lightbox-img');
+  const capEl = document.getElementById('lightbox-caption');
+
+  imgEl.src = src;
+  capEl.textContent = caption || 'Tuna de la Facultad de Derecho de Almería';
+
+  modal.dataset.index = index;
+  modal.dataset.total = total;
+  modal.dataset.sources = JSON.stringify(sources);
+
+  actualizarNavLightbox();
   modal.style.display = 'flex';
+}
+
+function navegarLightbox(direccion) {
+  const modal = document.getElementById('global-lightbox-modal');
+  if (!modal) return;
+
+  let nuevoIndex = parseInt(modal.dataset.index, 10) + direccion;
+  const totalActual = parseInt(modal.dataset.total, 10);
+  if (nuevoIndex < 0) nuevoIndex = 0;
+  if (nuevoIndex >= totalActual) nuevoIndex = totalActual - 1;
+
+  const imgEl = document.getElementById('lightbox-img');
+  const capEl = document.getElementById('lightbox-caption');
+
+  try {
+    const srcs = JSON.parse(modal.dataset.sources || '[]');
+    if (srcs[nuevoIndex]) {
+      imgEl.src = srcs[nuevoIndex].src;
+      capEl.textContent = srcs[nuevoIndex].alt || capEl.textContent;
+    }
+  } catch (_) {}
+
+  modal.dataset.index = nuevoIndex;
+  actualizarNavLightbox();
+}
+
+function actualizarNavLightbox() {
+  const modal = document.getElementById('global-lightbox-modal');
+  if (!modal) return;
+  const index = parseInt(modal.dataset.index, 10);
+  const total = parseInt(modal.dataset.total, 10);
+  const btnPrev = modal.querySelector('.lightbox-prev');
+  const btnNext = modal.querySelector('.lightbox-next');
+  const contador = document.getElementById('lightbox-contador');
+
+  if (contador) contador.textContent = `${index + 1} / ${total}`;
+  if (btnPrev) btnPrev.style.display = index > 0 ? 'flex' : 'none';
+  if (btnNext) btnNext.style.display = index < total - 1 ? 'flex' : 'none';
 }
 
 function closeLightbox() {
