@@ -6,6 +6,7 @@
   <title>Tuna de la Facultad de Derecho de Almería — Videos</title>
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
@@ -46,13 +47,13 @@
 
     
 
-<main class="pagina relleno-movil"><div class="flex-none"><h1 class="pagina-titulo">Vídeos</h1><p class="pagina-subtitulo">Selecciona un vídeo para reproducirlo</p></div><div class="d-flex gap-24 items-start apilar-tablet"><div class="d-flex flex-column gap-8 flex-1 min-w-0"><div class="tuna-photo-frame aspect-16-x-9 max-h-380 rounded-8 border-line flex-none pos-relative bg-000 overflow-hidden shadow-shadow-lg foto-proporcion">
-  <img class="opacity-0_75 fit-cover" src="../assets/img/galeria_actuacion_escenario.jpg" alt="Reproductor Vídeo Tuna" loading="lazy">
-  <div class="pos-absolute inset-0 d-flex flex-column justify-center items-center bg-vineta">
-    <div class="w-68 h-68 rounded-50pct bg-accent c-fff d-flex items-center justify-center fs-26 shadow-oscura-lg cursor-pointer transicion-transform" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">▶</div>
-    <span class="c-fff font-font-heading fs-16 mt-14 text-shadow-oscura">Certamen Nacional de Tunas 2025 - Actuación Completa</span>
+<main class="pagina relleno-movil"><div class="flex-none"><h1 class="pagina-titulo">Vídeos</h1><p class="pagina-subtitulo">Selecciona un vídeo para reproducirlo</p></div><div class="d-flex gap-24 items-start apilar-tablet"><div class="d-flex flex-column gap-16 flex-1 min-w-0"><div class="tuna-photo-frame aspect-16-x-9 max-h-380 rounded-8 border-line flex-none pos-relative bg-000 overflow-hidden shadow-shadow-lg foto-proporcion">
+  <video id="video-reproductor" class="fit-cover w-100pct h-100pct" poster="../assets/img/galeria_actuacion_escenario.jpg" controls playsinline webkit-playsinline preload="metadata" style="display:none;"></video>
+  <div id="video-placeholder" class="pos-absolute inset-0 d-flex flex-column justify-center items-center bg-vineta">
+    <div class="w-68 h-68 rounded-50pct bg-accent c-fff d-flex items-center justify-center fs-26 shadow-oscura-lg">▶</div>
+    <span class="c-fff font-font-heading fs-16 mt-14 text-shadow-oscura">Selecciona un vídeo</span>
   </div>
-</div><strong class="fs-15">Ronda en la plaza mayor</strong><p class="texto-ayuda">Un momento de la ronda de primavera frente al ayuntamiento.</p></div><div class="d-flex flex-column gap-10 w-340 flex-none"><div class="d-flex gap-12 items-center border-line p-8"><div class="tuna-photo-frame w-120 h-68 rounded-4 border-line flex-none pos-relative"><img src="../assets/img/galeria_ronda_nocturna.jpg" alt="Miniatura" loading="lazy"><span class="pos-absolute right-4 bottom-4 bg-rgba-0-0-0-0_8 c-fff fs-9 p-2-4 rounded-2">▶ 4:15</span></div><div class="d-flex flex-column gap-4"><strong class="fs-13">Ronda en la plaza mayor</strong><p class="texto-mini">3:42 · 12/03/2026</p></div></div><div class="d-flex gap-12 items-center border-line p-8"><div class="tuna-photo-frame w-120 h-68 rounded-4 border-line flex-none pos-relative"><img src="../assets/img/galeria_auditorio.jpg" alt="Miniatura" loading="lazy"><span class="pos-absolute right-4 bottom-4 bg-rgba-0-0-0-0_8 c-fff fs-9 p-2-4 rounded-2">▶ 4:15</span></div><div class="d-flex flex-column gap-4"><strong class="fs-13">Certamen de tunas</strong><p class="texto-mini">5:10 · 28/02/2026</p></div></div><div class="d-flex gap-12 items-center border-line p-8"><div class="tuna-photo-frame w-120 h-68 rounded-4 border-line flex-none pos-relative"><img src="../assets/img/galeria_barco_almeria.jpg" alt="Miniatura" loading="lazy"><span class="pos-absolute right-4 bottom-4 bg-rgba-0-0-0-0_8 c-fff fs-9 p-2-4 rounded-2">▶ 4:15</span></div><div class="d-flex flex-column gap-4"><strong class="fs-13">Serenata de boda</strong><p class="texto-mini">2:58 · 15/01/2026</p></div></div><div class="d-flex gap-12 items-center border-line p-8"><div class="tuna-photo-frame w-120 h-68 rounded-4 border-line flex-none pos-relative"><img src="../assets/img/galeria_arcos.jpg" alt="Miniatura" loading="lazy"><span class="pos-absolute right-4 bottom-4 bg-rgba-0-0-0-0_8 c-fff fs-9 p-2-4 rounded-2">▶ 4:15</span></div><div class="d-flex flex-column gap-4"><strong class="fs-13">Concierto de Navidad</strong><p class="texto-mini">4:21 · 03/12/2025</p></div></div></div></div></main>
+</div><div id="video-info" class="video-info"><h2 id="video-titulo" class="titulo-repro">—</h2><p id="video-descripcion" class="texto-ayuda"></p><div class="acciones"><a id="btn-youtube" href="#" target="_blank" rel="noopener noreferrer" class="btn-yt" style="display:none;"><i class="fa-brands fa-youtube fs-14"></i> Ver en YouTube</a></div></div></div><div class="d-flex flex-column gap-10 w-340 flex-none"><div id="lista-videos" class="video-lista"><div style="text-align:center;padding:20px;color:var(--muted);">Cargando vídeos…</div></div></div></div></main>
 
     
 
@@ -120,5 +121,82 @@
   <script src="../api.php?controller=bootstrap&action=state"></script>
   <script src="../js/db.js"></script>
   <script src="../js/main.js"></script>
+  <script>
+    function esc(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+
+    async function cargarVideos() {
+      const lista = document.getElementById('lista-videos');
+      const reproductor = document.getElementById('video-reproductor');
+      const placeholder = document.getElementById('video-placeholder');
+      const info = document.getElementById('video-info');
+      const tituloEl = document.getElementById('video-titulo');
+      const descEl = document.getElementById('video-descripcion');
+      const btnYt = document.getElementById('btn-youtube');
+
+      try {
+        const resp = await fetch('../assets/data/videos.json');
+        const videos = await resp.json();
+        if (!Array.isArray(videos) || videos.length === 0) {
+          lista.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);">No hay vídeos disponibles.</div>';
+          return;
+        }
+
+        const seleccionar = (video, idx) => {
+          reproductor.src = `../assets/gallery_videos/${esc(video.archivo)}`;
+          reproductor.load();
+          reproductor.play().catch(() => { /* El navegador puede bloquear el autoplay sin interacción previa */ });
+          placeholder.style.display = 'none';
+          reproductor.style.display = 'block';
+          tituloEl.textContent = video.titulo;
+          descEl.textContent = video.descripcion;
+          if (video.youtube) {
+            btnYt.href = video.youtube;
+            btnYt.style.display = 'inline-flex';
+          } else {
+            btnYt.style.display = 'none';
+          }
+          lista.querySelectorAll('.video-item').forEach((item) => {
+            item.classList.toggle('active', item.dataset.idx === String(idx));
+          });
+        };
+
+        lista.innerHTML = videos.map((video, idx) => `
+          <div class="video-item border-line p-8 rounded-6 bg-card cursor-pointer pos-relative" data-idx="${idx}" role="button" tabindex="0" aria-label="Seleccionar ${esc(video.titulo)}">
+            <div class="miniatura pos-relative bg-000 rounded-4 border-line flex-none w-120 h-68 overflow-hidden">
+              <div class="play-icon">▶</div>
+            </div>
+            <div class="detalles flex-1 min-w-0">
+              <div class="titulo">${esc(video.titulo)}</div>
+              <div class="descripcion">${esc(video.descripcion)}</div>
+            </div>
+            ${video.youtube ? `<a href="${esc(video.youtube)}" target="_blank" rel="noopener noreferrer" class="btn-yt" title="Ver en YouTube" onclick="event.stopPropagation()"><i class="fa-brands fa-youtube"></i></a>` : ''}
+          </div>
+        `).join('');
+
+        lista.querySelectorAll('.video-item').forEach((item, idx) => {
+          const activar = () => seleccionar(videos[idx], idx);
+          item.addEventListener('click', activar);
+          item.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              activar();
+            }
+          });
+        });
+
+        // Reproducir el primer vídeo por defecto
+        seleccionar(videos[0], 0);
+      } catch (e) {
+        console.error('Error cargando los vídeos:', e);
+        lista.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);">Error al cargar los vídeos.</div>';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', cargarVideos);
+  </script>
 </body>
 </html>
