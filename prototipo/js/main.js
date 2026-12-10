@@ -4,103 +4,74 @@
  * Gestiona: Cabecera, Rutas RBAC, Multi-idioma (ES/EN/FR), Cookies/RGPD, AJAX XML/JSON y Menú Móvil Responsive.
  */
 
+// Carpeta de este script: el diccionario (i18n.js) está a su lado y solo se descarga si se elige EN o FR
+const TUNA_JS_BASE = (document.currentScript?.src || '').replace(/[^/]*$/, '');
+
+/**
+ * Multi-idioma ES / EN / FR.
+ * El español es el texto escrito en las páginas. Para EN/FR se recorre la página entera
+ * (nodos de texto y atributos placeholder, title, alt, aria-label) y se sustituye cada texto
+ * que esté en el diccionario de js/i18n.js. Lo que el JS pinta después (toasts, tablas,
+ * banner de cookies...) se traduce al vuelo con un MutationObserver.
+ */
 const TunaI18n = {
+  LANGS: ['es', 'en', 'fr'],
+  ATTRS: ['placeholder', 'title', 'alt', 'aria-label'],
+  SKIP: 'script, style, code, [translate="no"], .lang-switcher',
   current: 'es',
-  dict: {
-    en: {
-      'Conoce la tuna': 'About Us',
-      'Contratación': 'Book Us',
-      'Multimedia': 'Media',
-      'Tienda': 'Official Shop',
-      'Cancionero': 'Songbook',
-      'Únete': 'Join Us',
-      'Iniciar sesión': 'Sign In',
-      'Cerrar sesión': 'Sign Out',
-      'Panel Admin': 'Admin Panel',
-      'Portal Público': 'Public Site',
-      'Inicio': 'Home',
-      'Mis Contratos': 'My Bookings',
-      'Mis Pedidos': 'My Orders',
-      'Mi Cuenta': 'My Account',
-      'Historia': 'History',
-      'Miembros': 'Members',
-      'Contratar': 'Book Performance',
-      'Escúchanos en Spotify': 'Listen on Spotify',
-      'Vídeos': 'Videos',
-      'Fotos': 'Photo Gallery',
-      'Certámenes': 'Contests & Awards',
-      'Catálogo': 'Product Catalog',
-      'Cesta de la compra': 'Shopping Cart',
-      'Nuestro repertorio de canciones': 'Our Song Repertoire',
-      'Formulario para unirse': 'Join Application',
-      'Local de ensayo': 'Rehearsal Hall',
-      'Navegación': 'Navigation',
-      'Área Privada': 'Private Area',
-      'Contacto Oficial': 'Official Contact',
-      'Política de Privacidad': 'Privacy Policy',
-      'Configurar Cookies': 'Cookie Settings',
-      'Aviso Legal': 'Legal Notice',
-      'Contacta a la tuna': 'Contact the Tuna',
-      'Panel de estadísticas': 'Analytics Dashboard',
-      'Contratos': 'Bookings',
-      'Cartera de clientes': 'Client Directory',
-      'Pedidos de la tienda': 'Shop Orders',
-      'Productos de la tienda': 'Shop Products',
-      'Lista de miembros': 'Members Roster',
-      'Cuenta': 'Account',
-      'Buscar': 'Search',
-      'Guardar': 'Save',
-      'Guardar cambios': 'Save changes',
-      'Cancelar': 'Cancel',
-      'Eliminar': 'Delete'
-    },
-    fr: {
-      'Conoce la tuna': 'Découvrir',
-      'Contratación': 'Réserver',
-      'Multimedia': 'Multimédia',
-      'Tienda': 'Boutique',
-      'Cancionero': 'Chansonnier',
-      'Únete': 'Nous rejoindre',
-      'Iniciar sesión': 'Connexion',
-      'Cerrar sesión': 'Déconnexion',
-      'Panel Admin': 'Admin',
-      'Portal Público': 'Portail Public',
-      'Inicio': 'Accueil',
-      'Mis Contratos': 'Mes Contrats',
-      'Mis Pedidos': 'Mes Commandes',
-      'Mi Cuenta': 'Mon Compte',
-      'Historia': 'Histoire',
-      'Miembros': 'Membres',
-      'Contratar': 'Engager la Tuna',
-      'Escúchanos en Spotify': 'Écouter sur Spotify',
-      'Vídeos': 'Vidéos',
-      'Fotos': 'Photos',
-      'Certámenes': 'Concours & Prix',
-      'Catálogo': 'Catalogue',
-      'Cesta de la compra': 'Panier',
-      'Nuestro repertorio de canciones': 'Notre répertoire',
-      'Formulario para unirse': 'Formulaire d’adhésion',
-      'Local de ensayo': 'Salle de répétition',
-      'Navegación': 'Navigation',
-      'Área Privada': 'Espace Privé',
-      'Contacto Oficial': 'Contact Officiel',
-      'Política de Privacidad': 'Politique de Confidentialité',
-      'Configurar Cookies': 'Gérer les Cookies',
-      'Aviso Legal': 'Mentions Légales',
-      'Contacta a la tuna': 'Contacter la Tuna',
-      'Panel de estadísticas': 'Tableau de bord',
-      'Contratos': 'Contrats',
-      'Cartera de clientes': 'Clients',
-      'Pedidos de la tienda': 'Commandes',
-      'Productos de la tienda': 'Produits',
-      'Lista de miembros': 'Membres',
-      'Cuenta': 'Compte',
-      'Buscar': 'Rechercher',
-      'Guardar': 'Enregistrer',
-      'Guardar cambios': 'Enregistrer',
-      'Cancelar': 'Annuler',
-      'Eliminar': 'Supprimer'
+  exact: { en: {}, fr: {} },   // texto español exacto -> traducción
+  patterns: [],                // textos con partes variables: «Hola, {0}»
+  dictPromise: null,
+  textOriginals: new Map(),    // nodo de texto -> texto original en español
+  applied: new WeakMap(),      // nodo de texto -> traducción que le pusimos
+  originalTitle: null,
+
+  // Llamado desde js/i18n.js con filas [español, inglés, francés]
+  addRows(rows) {
+    rows.forEach(([es, en, fr]) => {
+      const key = this.norm(es);
+      if (key.includes('{0}')) {
+        const parts = key.split(/\{\d\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        this.patterns.push({ re: new RegExp(`^${parts.join('(.+?)')}$`), en, fr });
+      } else {
+        this.exact.en[key] = en;
+        this.exact.fr[key] = fr;
+        // Las flechas «→» se pintan como icono aparte (.link-arrow): se registra también el texto sin ella
+        const bare = key.replace(/\s*→$/, '');
+        if (bare !== key && this.exact.en[bare] === undefined) {
+          this.exact.en[bare] = en.replace(/\s*→$/, '');
+          this.exact.fr[bare] = fr.replace(/\s*→$/, '');
+        }
+      }
+    });
+  },
+
+  norm(text) {
+    return String(text).replace(/\s+/g, ' ').trim();
+  },
+
+  // Traducción de un texto (sin espacios de los extremos) o null si no está en el diccionario
+  lookup(text, lang = this.current) {
+    if (lang === 'es') return null;
+    const key = this.norm(text);
+    if (!key) return null;
+    if (this.exact[lang][key] !== undefined) return this.exact[lang][key];
+    for (const p of this.patterns) {
+      const m = key.match(p.re);
+      if (m) {
+        // Las partes variables también se traducen si están en el diccionario (p. ej. el nombre de un campo)
+        return p[lang].replace(/\{(\d)\}/g, (_, i) => {
+          const value = m[Number(i) + 1] ?? '';
+          return this.lookup(value, lang) ?? value;
+        });
+      }
     }
+    return null;
+  },
+
+  // Para mensajes que no pasan por la página (alert, confirm)
+  t(text) {
+    return this.lookup(text) ?? text;
   },
 
   getCookieLang() {
@@ -108,65 +79,122 @@ const TunaI18n = {
     return m ? m[1] : null;
   },
 
+  loadDict() {
+    if (!this.dictPromise) {
+      this.dictPromise = new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = `${TUNA_JS_BASE}i18n.js`;
+        s.onload = resolve;
+        s.onerror = () => { console.warn('No se pudo cargar js/i18n.js'); resolve(); };
+        document.head.appendChild(s);
+      });
+    }
+    return this.dictPromise;
+  },
+
   init() {
     this.current = this.getCookieLang() || TunaDB.state.lang || localStorage.getItem('tuna_lang') || 'es';
-    if (!['es', 'en', 'fr'].includes(this.current)) this.current = 'es';
+    if (!this.LANGS.includes(this.current)) this.current = 'es';
     document.documentElement.lang = this.current;
     this.renderSwitcher();
-    if (this.current !== 'es') {
-      this.applyTranslations(this.current);
-    }
+    this.patchDialogs();
+    this.observe();
+    if (this.current !== 'es') this.loadDict().then(() => this.translateTree(document.body));
   },
 
   async setLang(lang) {
-    if (!['es', 'en', 'fr'].includes(lang)) return;
+    if (!this.LANGS.includes(lang)) return;
     this.current = lang;
     document.documentElement.lang = lang;
     document.cookie = `tuna_lang=${lang}; max-age=31536000; path=/; SameSite=Lax`;
-    await TunaDB.privacy.setLangAsync(lang);
-
-    if (lang === 'es') {
-      this.restoreOriginals();
-    } else {
-      this.restoreOriginals();
-      this.applyTranslations(lang);
-    }
-    document.querySelectorAll('.lang-switcher button').forEach(b => {
+    document.querySelectorAll('.lang-switcher button').forEach((b) => {
       b.classList.toggle('active', b.getAttribute('data-lang') === lang);
     });
+    if (lang !== 'es') await this.loadDict();
+    this.translateTree(document.body);
+    Promise.resolve(TunaDB.privacy.setLangAsync(lang)).catch(() => {});
   },
 
-  applyTranslations(lang) {
-    const map = this.dict[lang] || {};
-    const targets = document.querySelectorAll(
-      '.site-nav a, .nav-dropdown-menu a, .header-actions a, .header-actions button, ' +
-      '.footer-col h4, .footer-bottom a, .admin-menu a, .admin-menu summary, ' +
-      'main button, .contact-badge-label .sub, [data-i18n]'
-    );
+  // El texto de un <textarea> es lo que escribe el usuario: solo se traducen sus atributos
+  skipped(el, isText = false) {
+    return !el || el.closest(this.SKIP) !== null || (isText && el.tagName === 'TEXTAREA');
+  },
 
-    targets.forEach(el => {
-      // Si tiene icono hijo (ej. en .site-nav), traducir solo el nodo de texto
-      const textNodes = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim() !== '');
-      if (textNodes.length > 0) {
-        const tn = textNodes[textNodes.length - 1];
-        const orig = el.getAttribute('data-orig-text') || tn.nodeValue.trim();
-        if (!el.hasAttribute('data-orig-text')) el.setAttribute('data-orig-text', orig);
-        if (map[orig]) {
-          tn.nodeValue = (tn.nodeValue.startsWith(' ') ? ' ' : '') + map[orig];
-        }
+  translateTextNode(node) {
+    if (this.skipped(node.parentElement, true)) return;
+    // Si el JS cambió el texto después de traducirlo, el nuevo valor pasa a ser el original
+    if (this.textOriginals.has(node) && node.nodeValue !== this.applied.get(node)) {
+      this.textOriginals.delete(node);
+    }
+    const original = this.textOriginals.get(node) ?? node.nodeValue;
+    const tr = this.lookup(original);
+    if (tr === null) {
+      if (this.textOriginals.has(node)) {
+        node.nodeValue = original;
+        this.textOriginals.delete(node);
       }
+      return;
+    }
+    // Un <option> sin value envía su texto: se fija el español para que el formulario no cambie
+    const opt = node.parentElement;
+    if (opt.tagName === 'OPTION' && !opt.hasAttribute('value')) opt.setAttribute('value', this.norm(original));
+    const lead = original.match(/^\s*/)[0];
+    const trail = original.match(/\s*$/)[0];
+    const value = lead + tr + trail;
+    this.textOriginals.set(node, original);
+    this.applied.set(node, value);
+    if (node.nodeValue !== value) node.nodeValue = value;
+  },
+
+  translateAttrs(el) {
+    if (this.skipped(el)) return;
+    this.ATTRS.forEach((attr) => {
+      const store = `data-i18n-${attr}`;
+      if (!el.hasAttribute(attr) && !el.hasAttribute(store)) return;
+      const original = el.getAttribute(store) ?? el.getAttribute(attr);
+      const tr = this.lookup(original);
+      if (tr === null) {
+        if (el.hasAttribute(store)) { el.setAttribute(attr, original); el.removeAttribute(store); }
+        return;
+      }
+      el.setAttribute(store, original);
+      el.setAttribute(attr, tr);
     });
   },
 
-  restoreOriginals() {
-    document.querySelectorAll('[data-orig-text]').forEach(el => {
-      const orig = el.getAttribute('data-orig-text');
-      const textNodes = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.nodeValue.trim() !== '');
-      if (textNodes.length > 0 && orig) {
-        const tn = textNodes[textNodes.length - 1];
-        tn.nodeValue = (tn.nodeValue.startsWith(' ') ? ' ' : '') + orig;
-      }
-    });
+  translateTree(root) {
+    if (!root) return;
+    if (root.nodeType === Node.TEXT_NODE) { this.translateTextNode(root); return; }
+    if (root.nodeType !== Node.ELEMENT_NODE) return;
+    this.translateAttrs(root);
+    root.querySelectorAll('[placeholder], [title], [alt], [aria-label], [data-i18n-placeholder], [data-i18n-title], [data-i18n-alt], [data-i18n-aria-label]')
+      .forEach((el) => this.translateAttrs(el));
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((n) => this.translateTextNode(n));
+    if (root === document.body) {
+      this.textOriginals.forEach((_, n) => { if (!n.isConnected) this.textOriginals.delete(n); });
+      if (this.originalTitle === null) this.originalTitle = document.title;
+      document.title = this.lookup(this.originalTitle) ?? this.originalTitle;
+    }
+  },
+
+  observe() {
+    new MutationObserver((mutations) => {
+      if (this.current === 'es') return;
+      mutations.forEach((m) => {
+        if (m.type === 'childList') m.addedNodes.forEach((n) => this.translateTree(n));
+        else if (m.type === 'characterData' && m.target.nodeValue !== this.applied.get(m.target)) this.translateTextNode(m.target);
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  },
+
+  patchDialogs() {
+    const nativeAlert = window.alert.bind(window);
+    const nativeConfirm = window.confirm.bind(window);
+    window.alert = (msg) => nativeAlert(this.t(String(msg ?? '')));
+    window.confirm = (msg) => nativeConfirm(this.t(String(msg ?? '')));
   },
 
   renderSwitcher() {
@@ -176,14 +204,14 @@ const TunaI18n = {
     const sw = document.createElement('div');
     sw.className = 'lang-switcher';
     sw.setAttribute('role', 'group');
-    sw.setAttribute('aria-label', 'Selector de idioma');
-    sw.innerHTML = ['es', 'en', 'fr'].map(code => `
-      <button type="button" data-lang="${code}" class="${this.current === code ? 'active' : ''}" title="Cambiar idioma a ${code.toUpperCase()}">
+    sw.setAttribute('aria-label', 'Idioma / Language / Langue');
+    sw.innerHTML = this.LANGS.map((code) => `
+      <button type="button" data-lang="${code}" class="${this.current === code ? 'active' : ''}" title="${{ es: 'Español', en: 'English', fr: 'Français' }[code]}">
         ${code.toUpperCase()}
       </button>
     `).join('');
 
-    sw.querySelectorAll('button').forEach(btn => {
+    sw.querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => this.setLang(btn.getAttribute('data-lang')));
     });
 
@@ -239,16 +267,16 @@ const TunaCookieUI = {
     banner.setAttribute('aria-label', 'Aviso de cookies y privacidad');
     banner.innerHTML = `
       <div class="cookie-banner-text">
-        <strong>🍪 Uso de Cookies y Protección de Datos (RGPD)</strong>
+        <strong>Cookies y protección de datos</strong>
         <p>
           Utilizamos cookies técnicas propias para gestionar tu sesión, la cesta de compra y el idioma, así como cookies opcionales de preferencias y analítica.
           Consulta todos los detalles en nuestra <a href="${this.privacyHref()}">Política de Privacidad y Cookies</a>.
         </p>
       </div>
       <div class="cookie-banner-actions">
-        <button type="button" id="cookie-btn-config" class="btn btn-outline" style="font-size:12px; padding:8px 12px;">Configurar</button>
-        <button type="button" id="cookie-btn-essential" class="btn btn-outline" style="font-size:12px; padding:8px 12px;">Solo necesarias</button>
-        <button type="button" id="cookie-btn-accept" class="btn btn-gold" style="font-size:12.5px; padding:8px 16px; font-weight:700;">Aceptar todas</button>
+        <button type="button" id="cookie-btn-config" class="btn btn-outline fs-12 p-8-12">Configurar</button>
+        <button type="button" id="cookie-btn-essential" class="btn btn-outline fs-12 p-8-12">Solo necesarias</button>
+        <button type="button" id="cookie-btn-accept" class="btn btn-gold fs-12_5 p-8-16 fw-700">Aceptar todas</button>
       </div>
     `;
     document.body.appendChild(banner);
@@ -267,8 +295,8 @@ const TunaCookieUI = {
     modal.className = 'cookie-modal-backdrop';
     modal.innerHTML = `
       <div class="cookie-modal-card" role="dialog" aria-modal="true" aria-labelledby="cookie-modal-title">
-        <h3 id="cookie-modal-title" style="margin:0 0 8px; font-size:18px;">Preferencias de Cookies y Privacidad</h3>
-        <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">
+        <h3 class="m-0-0-8 fs-18" id="cookie-modal-title">Preferencias de Cookies y Privacidad</h3>
+        <p class="m-0-0-14 fs-12_5 c-muted">
           Tu elección se guarda mediante cookie HTTP y se registra de forma anonimizada en MySQL (tabla <code>consentimientos_cookies</code>).
         </p>
         <label class="cookie-opt-row">
@@ -292,10 +320,10 @@ const TunaCookieUI = {
             <span>Nos ayudan a conocer las secciones musicales y de tienda más visitadas sin identificarte.</span>
           </div>
         </label>
-        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px; flex-wrap:wrap;">
-          <a href="${this.privacyHref()}" class="btn btn-outline" style="font-size:12px; padding:8px 12px; margin-right:auto;">Leer Política de Privacidad</a>
-          <button type="button" id="cookie-modal-cancel" class="btn btn-outline" style="font-size:12px; padding:8px 14px;">Cancelar</button>
-          <button type="button" id="cookie-modal-save" class="btn btn-primary" style="font-size:12.5px; padding:8px 16px;">Guardar preferencias</button>
+        <div class="d-flex justify-end gap-10 mt-16 flex-wrap">
+          <a href="${this.privacyHref()}" class="btn btn-outline fs-12 p-8-12 mr-auto">Leer Política de Privacidad</a>
+          <button type="button" id="cookie-modal-cancel" class="btn btn-outline fs-12 p-8-14">Cancelar</button>
+          <button type="button" id="cookie-modal-save" class="btn btn-primary fs-12_5 p-8-16">Guardar preferencias</button>
         </div>
       </div>
     `;
@@ -317,14 +345,14 @@ const TunaCookieUI = {
       if (txt === 'Política de Privacidad') {
         const a = document.createElement('a');
         a.href = href;
-        a.style.color = '#eed793';
+        a.style.color = '#efe4d0';
         a.style.textDecoration = 'underline';
         a.textContent = 'Política de Privacidad';
         sp.replaceWith(a);
 
         const cfgBtn = document.createElement('a');
         cfgBtn.href = '#cookies';
-        cfgBtn.style.color = '#eed793';
+        cfgBtn.style.color = '#efe4d0';
         cfgBtn.style.textDecoration = 'underline';
         cfgBtn.textContent = 'Configurar Cookies';
         cfgBtn.addEventListener('click', (e) => {
@@ -368,7 +396,7 @@ const TunaAjaxFeatures = {
     if (searchInput?.parentElement && !document.getElementById('btn-xml-download')) {
       searchInput.parentElement.style.flexWrap = 'wrap';
       searchInput.parentElement.insertAdjacentHTML('beforeend', `
-        <a id="btn-xml-download" href="${TunaDB.apiUrl('song', 'xml', { download: 1 })}" class="btn btn-outline" style="height:38px; padding:0 12px; font-size:12px; display:inline-flex; align-items:center;">
+        <a id="btn-xml-download" href="${TunaDB.apiUrl('song', 'xml', { download: 1 })}" class="btn btn-outline h-38 p-0-12 fs-12 d-inline-flex items-center">
           Descargar XML
         </a>
       `);
@@ -383,12 +411,12 @@ const TunaAjaxFeatures = {
         const esc = TunaApp.format.esc;
         tbody.innerHTML = songs.map(s => `
           <tr>
-            <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:13px;">
+            <td class="p-9-10 border-b-line-soft fs-13">
               <strong>${esc(s.titulo)}</strong>
-              ${s.duracion ? `<span style="color:var(--muted); font-size:11px; margin-left:6px;">(${esc(s.duracion)})</span>` : ''}
+              ${s.duracion ? `<span class="c-muted fs-11 ml-6">(${esc(s.duracion)})</span>` : ''}
             </td>
-            <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px; color:var(--ink-2);">${esc(s.autor)}</td>
-            <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;"><span class="badge badge-info">${esc(s.genero)}</span></td>
+            <td class="p-9-10 border-b-line-soft fs-12_5 c-ink-2">${esc(s.autor)}</td>
+            <td class="p-9-10 border-b-line-soft fs-12_5"><span class="badge badge-info">${esc(s.genero)}</span></td>
           </tr>
         `).join('') || TunaApp.format.emptyRow(3, 'No hay canciones en el XML para esa búsqueda.');
 
@@ -429,15 +457,15 @@ const TunaAjaxFeatures = {
       };
 
       grid.innerHTML = members.map((m, idx) => `
-        <section style="border: 1px solid var(--line); background: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
-          <div style="display: flex; gap: 12px; align-items: center;">
-            <div class="tuna-photo-frame" style="width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--gold); flex: none; box-shadow: var(--shadow-sm);">
-              <img src="${esc(m.foto_url || '../assets/img/galeria_catedral_nocturna.jpg')}" alt="${esc(m.nombre)}" loading="lazy" style="border-radius: 50%;">
+        <section class="tarjeta">
+          <div class="d-flex gap-12 items-center">
+            <div class="tuna-photo-frame w-80 h-80 rounded-50pct border-2-gold flex-none shadow-shadow-sm">
+              <img class="rounded-50pct" src="${esc(m.foto_url || '../assets/img/galeria_catedral_nocturna.jpg')}" alt="${esc(m.nombre)}" loading="lazy">
             </div>
-            <div style="display: flex; flex-direction: column; gap: 4px;">
-              <strong style="font-size: 14px">${esc(m.nombre)}</strong>
-              <p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5;">${esc(m.instrumento)} (${esc(m.anio_ingreso)})</p>
-              <a href="#ficha" data-mem-idx="${idx}" style="font-size: 12px; font-weight:600;">Ver ficha</a>
+            <div class="d-flex flex-column gap-4">
+              <strong class="fs-14">${esc(m.nombre)}</strong>
+              <p class="texto-ayuda">${esc(m.instrumento)} (${esc(m.anio_ingreso)})</p>
+              <a class="etiqueta" href="#ficha" data-mem-idx="${idx}">Ver ficha</a>
             </div>
           </div>
         </section>
@@ -470,15 +498,15 @@ const TunaAjaxFeatures = {
       };
 
       listCol.innerHTML = contests.map((c, idx) => `
-        <section style="border: 1px solid var(--line); background: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
-          <div style="display: flex; gap: 14px; align-items: center;">
-            <div class="tuna-photo-frame" style="width: 100px; height: 70px; border-radius: 4px; border: 1px solid var(--line); flex: none;">
+        <section class="tarjeta">
+          <div class="d-flex gap-14 items-center">
+            <div class="tuna-photo-frame w-100 h-70 rounded-4 border-line flex-none">
               <img src="${esc(c.cartel_url || '../assets/img/galeria_auditorio.jpg')}" alt="${esc(c.nombre)}" loading="lazy">
             </div>
-            <div style="display: flex; flex-direction: column; gap: 4px;">
-              <strong style="font-size: 14px">${esc(c.nombre)}</strong>
-              <p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5;">${esc(TunaApp.format.date(c.fecha))} · ${esc(c.lugar)}</p>
-              <a href="#detalle" data-cert-idx="${idx}" style="font-size: 12px; font-weight:600;">Ver detalle</a>
+            <div class="d-flex flex-column gap-4">
+              <strong class="fs-14">${esc(c.nombre)}</strong>
+              <p class="texto-ayuda">${esc(TunaApp.format.date(c.fecha))} · ${esc(c.lugar)}</p>
+              <a class="etiqueta" href="#detalle" data-cert-idx="${idx}">Ver detalle</a>
             </div>
           </div>
         </section>
@@ -564,8 +592,8 @@ const TunaApp = {
     notFound(title, message, backHref, backLabel) {
       document.querySelector('main').innerHTML = `
         <div>
-          <h1 style="margin: 0; font-size: 26px">${this.esc(title)}</h1>
-          <p class="client-card-text" style="margin-top: 6px">${this.esc(message)}</p>
+          <h1 class="pagina-titulo">${this.esc(title)}</h1>
+          <p class="client-card-text mt-6">${this.esc(message)}</p>
         </div>
         <div><a href="${backHref}" class="btn btn-outline client-card-link">${this.esc(backLabel)}</a></div>
       `;
@@ -589,27 +617,29 @@ const TunaApp = {
       if (!userBox) {
         userBox = document.createElement('div');
         userBox.id = 'header-user-status';
-        userBox.style.cssText = 'display: flex; align-items: center; gap: 8px; flex-wrap: wrap;';
+        userBox.className = 'header-user-box';
         headerActions.appendChild(userBox);
       }
 
       const hasOwnLogout = headerActions.querySelector('[onclick="TunaApp.logout()"]');
+      // En el área de cliente el «Cerrar sesión» viene en el HTML: la cuenta va delante de él
+      if (hasOwnLogout && userBox.nextElementSibling !== hasOwnLogout) headerActions.insertBefore(userBox, hasOwnLogout);
       const logoutButton = hasOwnLogout ? '' : `
-        <button type="button" onclick="TunaDB.auth.logout()" class="btn btn-outline" style="font-size: 12px; padding: 6px 10px; color: var(--muted);">
+        <button type="button" onclick="TunaDB.auth.logout()" class="btn btn-outline">
           Cerrar sesión
         </button>
       `;
 
       if (user.rol === 'admin') {
         userBox.innerHTML = `
-          <a href="${pathPrefix}admin/index.html" class="btn btn-outline" style="font-size: 12.5px; padding: 6px 12px; border-color: var(--gold); color: var(--gold-dark); font-weight: 700;">
+          <a href="${pathPrefix}admin/index.html" class="btn btn-primary">
             Panel Admin
           </a>
           ${logoutButton}
         `;
       } else {
         userBox.innerHTML = `
-          <a href="${pathPrefix}cliente/index.html" class="btn btn-outline" style="font-size: 12.5px; padding: 6px 12px; font-weight: 600;">
+          <a href="${pathPrefix}cliente/index.html" class="btn btn-outline" title="Ver mi cuenta">
             Hola, ${this.format.esc(user.nombre)}
           </a>
           ${logoutButton}
@@ -653,7 +683,7 @@ const TunaApp = {
     const toast = document.createElement('div');
     toast.className = 'toast-message';
     const icon = type === 'success' ? '✓' : (type === 'error' ? '!' : 'ℹ');
-    toast.innerHTML = `<span style="color:var(--gold); font-size:18px; font-weight:bold;">${icon}</span> <span>${this.format.esc(message)}</span>`;
+    toast.innerHTML = `<span class="c-gold fs-18 fw-bold">${icon}</span> <span>${this.format.esc(message)}</span>`;
     container.appendChild(toast);
     setTimeout(() => {
       toast.style.opacity = '0';
@@ -712,6 +742,16 @@ const TunaApp = {
       wrapper.className = 'nav-dropdown';
       link.replaceWith(wrapper);
       wrapper.appendChild(link);
+      // Flecha para abrir las subopciones dentro del menú plegado (☰); en escritorio se oculta
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'nav-dropdown-toggle';
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', `Opciones de ${link.textContent.trim()}`);
+      toggle.addEventListener('click', () => {
+        toggle.setAttribute('aria-expanded', String(wrapper.classList.toggle('is-open')));
+      });
+      wrapper.appendChild(toggle);
       wrapper.insertAdjacentHTML('beforeend', `<div class="nav-dropdown-menu">${
         options.map(([label, target]) => `<a href="${base}${target}">${label}</a>`).join('')
       }</div>`);
@@ -794,25 +834,25 @@ const TunaApp = {
     widget.setAttribute('aria-label', 'Contacta a la tuna');
     widget.innerHTML = `
       <button type="button" class="floating-contact-toggle" aria-label="Mostrar opciones de contacto" title="Contacta a la tuna">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;">
+        <svg class="d-block" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
         </svg>
       </button>
       <div class="floating-contact-panel"><div class="floating-contact-panel-inner">
       <div class="contact-badge-label">
         <span class="sub">Contacta a la tuna</span>
-        <a href="tel:685995510" class="phone-num" title="Llamar directamente a la Tuna">📞 685 99 55 10</a>
+        <a href="tel:685995510" class="phone-num" title="Llamar directamente a la Tuna">685 99 55 10</a>
       </div>
       <div class="floating-sep"></div>
       <div class="floating-icons-group">
         <a href="https://wa.me/34685995510" target="_blank" rel="noopener noreferrer" class="floating-btn-icon floating-wa" title="Escribir por WhatsApp al 685 99 55 10">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true" style="display:block;">
-            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
+          <svg class="d-block" width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
           </svg>
         </a>
         <a href="${spotifyUrl}" class="floating-btn-icon floating-spotify" title="Escuchar a la Tuna en Spotify">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true" style="display:block;">
-            <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2z"/>
+          <svg class="d-block" width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+            <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
           </svg>
         </a>
       </div>
@@ -881,26 +921,104 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-function openLightbox(src, caption) {
+function openLightbox(src, caption, index = 0, total = 1, sources = []) {
   if (!src) return;
   let modal = document.getElementById('global-lightbox-modal');
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'global-lightbox-modal';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;cursor:pointer;';
+    modal.className = 'lightbox';
     modal.innerHTML = `
-      <div style="position:relative;max-width:92vw;max-height:88vh;cursor:default;" onclick="event.stopPropagation()">
-        <button type="button" style="position:absolute;top:-42px;right:0;background:none;border:none;color:#fff;font-size:32px;cursor:pointer;" onclick="closeLightbox()">✕</button>
-        <img id="lightbox-img" src="" style="max-width:100%;max-height:82vh;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,0.6);border:2px solid var(--gold);">
-        <p id="lightbox-caption" style="color:#eed793;text-align:center;margin-top:12px;font-family:var(--serif);font-size:15px;"></p>
+      <div class="lightbox-contenido" onclick="event.stopPropagation()">
+        <img class="lightbox-img" id="lightbox-img" src="">
+        <p class="lightbox-pie" id="lightbox-caption"></p>
+        <span class="lightbox-contador" id="lightbox-contador"></span>
+      </div>
+      <div class="lightbox-cerrar" role="button" aria-label="Cerrar" tabindex="0">
+        <i class="fa-solid fa-xmark"></i>
+      </div>
+      <div class="lightbox-prev lightbox-nav" role="button" aria-label="Foto anterior" tabindex="0">
+        <i class="fa-solid fa-chevron-left"></i>
+      </div>
+      <div class="lightbox-next lightbox-nav" role="button" aria-label="Foto siguiente" tabindex="0">
+        <i class="fa-solid fa-chevron-right"></i>
       </div>
     `;
     modal.addEventListener('click', closeLightbox);
     document.body.appendChild(modal);
+
+    // Listeners de navegación (se añaden una sola vez al crear el modal)
+    const btnPrev = modal.querySelector('.lightbox-prev');
+    const btnNext = modal.querySelector('.lightbox-next');
+    const btnCerrar = modal.querySelector('.lightbox-cerrar');
+    btnPrev.addEventListener('click', (e) => { e.stopPropagation(); navegarLightbox(-1); });
+    btnNext.addEventListener('click', (e) => { e.stopPropagation(); navegarLightbox(1); });
+    btnCerrar.addEventListener('click', (e) => { e.stopPropagation(); closeLightbox(); });
+
+    // Soporte de teclado para los divs simulando botones
+    const handleKey = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (e.target.classList.contains('lightbox-cerrar')) closeLightbox();
+        else if (e.target.classList.contains('lightbox-prev')) navegarLightbox(-1);
+        else if (e.target.classList.contains('lightbox-next')) navegarLightbox(1);
+      }
+    };
+    btnPrev.addEventListener('keydown', handleKey);
+    btnNext.addEventListener('keydown', handleKey);
+    btnCerrar.addEventListener('keydown', handleKey);
   }
-  document.getElementById('lightbox-img').src = src;
-  document.getElementById('lightbox-caption').textContent = caption || 'Tuna de la Facultad de Derecho de Almería';
+
+  const imgEl = document.getElementById('lightbox-img');
+  const capEl = document.getElementById('lightbox-caption');
+
+  imgEl.src = src;
+  capEl.textContent = caption || 'Tuna de la Facultad de Derecho de Almería';
+
+  modal.dataset.index = index;
+  modal.dataset.total = total;
+  modal.dataset.sources = JSON.stringify(sources);
+
+  actualizarNavLightbox();
   modal.style.display = 'flex';
+}
+
+function navegarLightbox(direccion) {
+  const modal = document.getElementById('global-lightbox-modal');
+  if (!modal) return;
+
+  let nuevoIndex = parseInt(modal.dataset.index, 10) + direccion;
+  const totalActual = parseInt(modal.dataset.total, 10);
+  if (nuevoIndex < 0) nuevoIndex = 0;
+  if (nuevoIndex >= totalActual) nuevoIndex = totalActual - 1;
+
+  const imgEl = document.getElementById('lightbox-img');
+  const capEl = document.getElementById('lightbox-caption');
+
+  try {
+    const srcs = JSON.parse(modal.dataset.sources || '[]');
+    if (srcs[nuevoIndex]) {
+      imgEl.src = srcs[nuevoIndex].src;
+      capEl.textContent = srcs[nuevoIndex].alt || capEl.textContent;
+    }
+  } catch (_) {}
+
+  modal.dataset.index = nuevoIndex;
+  actualizarNavLightbox();
+}
+
+function actualizarNavLightbox() {
+  const modal = document.getElementById('global-lightbox-modal');
+  if (!modal) return;
+  const index = parseInt(modal.dataset.index, 10);
+  const total = parseInt(modal.dataset.total, 10);
+  const btnPrev = modal.querySelector('.lightbox-prev');
+  const btnNext = modal.querySelector('.lightbox-next');
+  const contador = document.getElementById('lightbox-contador');
+
+  if (contador) contador.textContent = `${index + 1} / ${total}`;
+  if (btnPrev) btnPrev.style.display = index > 0 ? 'flex' : 'none';
+  if (btnNext) btnNext.style.display = index < total - 1 ? 'flex' : 'none';
 }
 
 function closeLightbox() {

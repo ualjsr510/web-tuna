@@ -60,28 +60,28 @@ const TunaAdmin = {
     if (main && !document.getElementById('admin-audit-section')) {
       const logs = TunaDB.state.auditLogs || [];
       const auditHtml = `
-        <section id="admin-audit-section" style="border: 1px solid var(--line); background: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <h2 style="margin:0; font-size:15px;">Registro de Auditoría de Seguridad (MySQL · tabla <code>auditoria_seguridad</code>)</h2>
+        <section class="border-line bg-card p-16 d-flex flex-column gap-10" id="admin-audit-section">
+          <div class="d-flex justify-between items-center flex-wrap gap-8">
+            <h2 class="titulo-bloque">Registro de Auditoría de Seguridad (MySQL · tabla <code>auditoria_seguridad</code>)</h2>
             <span class="badge badge-ok">${TunaDB.state.connectedMysql ? 'MySQL Activo' : 'Modo Local'}</span>
           </div>
           <div class="table-responsive-wrap">
-            <table style="width:100%; border-collapse:collapse; border:1px solid var(--line);">
+            <table class="tabla">
               <thead>
-                <tr style="background:var(--soft); font-size:12px; text-align:left;">
-                  <th style="padding:8px 10px; border-bottom:1px solid var(--line);">Fecha</th>
-                  <th style="padding:8px 10px; border-bottom:1px solid var(--line);">Evento</th>
-                  <th style="padding:8px 10px; border-bottom:1px solid var(--line);">Usuario</th>
-                  <th style="padding:8px 10px; border-bottom:1px solid var(--line);">Detalle</th>
+                <tr class="bg-soft fs-12 text-left">
+                  <th class="p-8-10 border-b-line">Fecha</th>
+                  <th class="p-8-10 border-b-line">Evento</th>
+                  <th class="p-8-10 border-b-line">Usuario</th>
+                  <th class="p-8-10 border-b-line">Detalle</th>
                 </tr>
               </thead>
               <tbody>
                 ${logs.slice(0, 8).map(l => `
-                  <tr style="font-size:12px; border-bottom:1px solid var(--line-soft);">
-                    <td style="padding:7px 10px; white-space:nowrap;">${f.esc(l.fecha)}</td>
-                    <td style="padding:7px 10px;"><strong>${f.esc(l.accion)}</strong></td>
-                    <td style="padding:7px 10px;">${f.esc(l.usuario)}</td>
-                    <td style="padding:7px 10px; color:var(--muted);">${f.esc(l.detalle)}</td>
+                  <tr class="fs-12 border-b-line-soft">
+                    <td class="p-7-10 ws-nowrap">${f.esc(l.fecha)}</td>
+                    <td class="p-7-10"><strong>${f.esc(l.accion)}</strong></td>
+                    <td class="p-7-10">${f.esc(l.usuario)}</td>
+                    <td class="p-7-10 c-muted">${f.esc(l.detalle)}</td>
                   </tr>
                 `).join('') || f.emptyRow(4, 'Aún no hay eventos registrados en esta sesión.')}
               </tbody>
@@ -105,7 +105,7 @@ const TunaAdmin = {
         <td>${f.esc(c.service)}</td>
         <td>${f.esc(f.date(c.date))}</td>
         <td>${f.contractBadge(c.status)}</td>
-        <td style="display:flex; gap:10px; align-items:center;">
+        <td class="d-flex gap-10 items-center">
           <a href="ContratoDetalle.html?id=${encodeURIComponent(c.id)}">Gestionar</a>
         </td>
       </tr>
@@ -132,12 +132,12 @@ const TunaAdmin = {
     if (filterBar && !document.getElementById('contracts-sort')) {
       filterBar.style.flexWrap = 'wrap';
       filterBar.insertAdjacentHTML('beforeend', `
-        <select id="contracts-sort" style="height:38px; border:1px solid var(--line); padding:0 10px; font-size:13px; background:var(--card);">
+        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="contracts-sort">
           <option value="recent">Más recientes primero</option>
           <option value="date_asc">Fecha evento (próximos)</option>
           <option value="date_desc">Fecha evento (lejanos)</option>
         </select>
-        <button type="button" id="contracts-export-json" class="btn btn-outline" style="height:38px; padding:0 12px; font-size:12px;">Exportar JSON</button>
+        <button type="button" id="contracts-export-json" class="btn btn-outline h-38 p-0-12 fs-12">Exportar JSON</button>
       `);
       sortSel = document.getElementById('contracts-sort');
       document.getElementById('contracts-export-json')?.addEventListener('click', () => {
@@ -194,8 +194,7 @@ const TunaAdmin = {
       // Botón adicional para eliminar contrato
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
-      delBtn.className = 'btn btn-outline';
-      delBtn.style.cssText = 'color:#c92a2a; border-color:#c92a2a; padding:8px 14px; font-size:13px;';
+      delBtn.className = 'btn btn-outline btn-peligro';
       delBtn.textContent = 'Eliminar contrato';
       delBtn.addEventListener('click', async () => {
         if (!confirm(`¿Seguro que deseas eliminar permanentemente el contrato ${contract.id} de MySQL?`)) return;
@@ -219,7 +218,7 @@ const TunaAdmin = {
         <td><strong>${f.esc(o.id)}</strong></td>
         <td>${f.esc(this.clientName(o.userId, o.clientName))}</td>
         <td>${f.esc(f.date(o.date))}</td>
-        <td>${f.money(o.total)} <small style="color:var(--muted);">(${f.esc(o.paymentMethod || 'Tarjeta')})</small></td>
+        <td>${f.money(o.total)} <small class="c-muted">(${f.esc(o.paymentMethod || 'Tarjeta')})</small></td>
         <td>${f.orderBadge(o.status)}</td>
         <td><a href="PedidoDetalle.html?id=${encodeURIComponent(o.id)}">Gestionar</a></td>
       </tr>
@@ -249,19 +248,19 @@ const TunaAdmin = {
     if (filterBar && !document.getElementById('orders-method-filter')) {
       filterBar.style.flexWrap = 'wrap';
       filterBar.insertAdjacentHTML('beforeend', `
-        <select id="orders-method-filter" style="height:38px; border:1px solid var(--line); padding:0 10px; font-size:13px; background:var(--card);">
+        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="orders-method-filter">
           <option value="all">Todos los pagos</option>
           <option value="Tarjeta">Tarjeta</option>
           <option value="Bizum">Bizum</option>
           <option value="Transferencia">Transferencia</option>
         </select>
-        <select id="orders-sort-filter" style="height:38px; border:1px solid var(--line); padding:0 10px; font-size:13px; background:var(--card);">
+        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="orders-sort-filter">
           <option value="recent">Más recientes</option>
           <option value="total_desc">Mayor importe</option>
           <option value="total_asc">Menor importe</option>
           <option value="oldest">Más antiguos</option>
         </select>
-        <a href="${TunaDB.apiUrl('order', 'exportXml')}" class="btn btn-outline" style="height:38px; padding:0 12px; font-size:12px; display:inline-flex; align-items:center;">Exportar XML</a>
+        <a href="${TunaDB.apiUrl('order', 'exportXml')}" class="btn btn-outline h-38 p-0-12 fs-12 d-inline-flex items-center">Exportar XML</a>
       `);
       methodSel = document.getElementById('orders-method-filter');
       sortSel = document.getElementById('orders-sort-filter');
@@ -303,15 +302,15 @@ const TunaAdmin = {
       const inv = order.invoice || {};
       const box = document.createElement('section');
       box.id = 'order-mysql-relations';
-      box.style.cssText = 'border:1px solid var(--line); background:var(--soft-2); padding:14px 16px; border-radius:6px; font-size:12.5px; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;';
+      box.className = 'relaciones-mysql';
       box.innerHTML = `
         <div>
-          <strong style="display:block; color:var(--accent); margin-bottom:4px;">Tabla MySQL <code>pagos</code></strong>
+          <strong class="d-block c-accent mb-4">Tabla MySQL <code>pagos</code></strong>
           Método: <strong>${f.esc(pay.method || order.paymentMethod || 'Tarjeta')}</strong> (${f.esc(pay.masked || '-')})<br>
           Referencia pasarela: <code>${f.esc(pay.reference || '-')}</code> · Estado: <strong>${f.esc(pay.status || 'Completado')}</strong>
         </div>
         <div>
-          <strong style="display:block; color:var(--accent); margin-bottom:4px;">Tabla MySQL <code>facturas</code></strong>
+          <strong class="d-block c-accent mb-4">Tabla MySQL <code>facturas</code></strong>
           Nº Factura: <code>${f.esc(inv.invoiceNumber || '-')}</code><br>
           Base imponible: ${f.money(inv.taxBase || 0)} + IVA (21%): ${f.money(inv.vatAmount || 0)}
         </div>
@@ -352,7 +351,7 @@ const TunaAdmin = {
     if (filterBar && !document.getElementById('clients-sort')) {
       filterBar.style.flexWrap = 'wrap';
       filterBar.insertAdjacentHTML('beforeend', `
-        <select id="clients-sort" style="height:38px; border:1px solid var(--line); padding:0 10px; font-size:13px; background:var(--card);">
+        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="clients-sort">
           <option value="name">Ordenar por nombre (A-Z)</option>
           <option value="orders">Más pedidos realizados</option>
           <option value="contracts">Más actuaciones contratadas</option>
@@ -551,27 +550,27 @@ const TunaAdmin = {
     if (filterBar && !document.getElementById('prod-cat-filter')) {
       filterBar.style.flexWrap = 'wrap';
       filterBar.insertAdjacentHTML('beforeend', `
-        <select id="prod-cat-filter" style="height:38px; border:1px solid var(--line); padding:0 10px; font-size:13px; background:var(--card);">
+        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="prod-cat-filter">
           <option value="all">Todas las categorías</option>
           <option value="indumentaria">Indumentaria</option>
           <option value="musica">Música</option>
           <option value="instrumentos">Instrumentos</option>
           <option value="recuerdos">Recuerdos</option>
         </select>
-        <select id="prod-stock-filter" style="height:38px; border:1px solid var(--line); padding:0 10px; font-size:13px; background:var(--card);">
+        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="prod-stock-filter">
           <option value="">Cualquier stock</option>
           <option value="in_stock">Con stock (> 0)</option>
           <option value="low_stock">Stock bajo (1-5)</option>
           <option value="out_of_stock">Agotados (0)</option>
         </select>
-        <select id="prod-sort-filter" style="height:38px; border:1px solid var(--line); padding:0 10px; font-size:13px; background:var(--card);">
+        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="prod-sort-filter">
           <option value="orden">Orden catálogo</option>
           <option value="name_asc">Nombre (A-Z)</option>
           <option value="price_asc">Precio (menor a mayor)</option>
           <option value="price_desc">Precio (mayor a menor)</option>
           <option value="stock_asc">Stock (menor a mayor)</option>
         </select>
-        <a href="${TunaDB.apiUrl('product', 'exportXml')}" class="btn btn-outline" style="height:38px; padding:0 12px; font-size:12px; display:inline-flex; align-items:center;">Exportar XML</a>
+        <a href="${TunaDB.apiUrl('product', 'exportXml')}" class="btn btn-outline h-38 p-0-12 fs-12 d-inline-flex items-center">Exportar XML</a>
       `);
     }
 
@@ -610,14 +609,14 @@ const TunaAdmin = {
       const esc = TunaApp.format.esc;
       tbody.innerHTML = list.map(p => `
         <tr>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;">
+          <td class="p-9-10 border-b-line-soft fs-12_5">
             <strong>${esc(p.nombre)}</strong>
-            <span style="display:block; font-size:11px; color:var(--muted);">${esc(p.categoria_nombre || p.categoria)}</span>
+            <span class="d-block fs-11 c-muted">${esc(p.categoria_nombre || p.categoria)}</span>
           </td>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;">${TunaApp.format.money(p.precio)}</td>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;">${p.stock}</td>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;">
-            <button type="button" data-edit-id="${p.id}" style="background:none; border:none; color:var(--accent); font-weight:700; cursor:pointer; font-size:12px;">Editar</button>
+          <td class="p-9-10 border-b-line-soft fs-12_5">${TunaApp.format.money(p.precio)}</td>
+          <td class="p-9-10 border-b-line-soft fs-12_5">${p.stock}</td>
+          <td class="p-9-10 border-b-line-soft fs-12_5">
+            <button class="bg-none border-none c-accent fw-700 cursor-pointer fs-12" type="button" data-edit-id="${p.id}">Editar</button>
           </td>
         </tr>
       `).join('') || TunaApp.format.emptyRow(4, 'No se encontraron productos con esos filtros.');
@@ -765,7 +764,7 @@ const TunaAdmin = {
     if (filterBar && !document.getElementById('mem-instr-filter')) {
       filterBar.style.flexWrap = 'wrap';
       filterBar.insertAdjacentHTML('beforeend', `
-        <select id="mem-instr-filter" style="height:38px; border:1px solid var(--line); padding:0 10px; font-size:13px; background:var(--card);">
+        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="mem-instr-filter">
           <option value="all">Todos los instrumentos</option>
           <option value="Guitarra">Guitarra</option>
           <option value="Bandurria">Bandurria</option>
@@ -774,7 +773,7 @@ const TunaAdmin = {
           <option value="Acordeón">Acordeón</option>
           <option value="Voz">Voz</option>
         </select>
-        <select id="mem-sort-filter" style="height:38px; border:1px solid var(--line); padding:0 10px; font-size:13px; background:var(--card);">
+        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="mem-sort-filter">
           <option value="orden">Orden habitual</option>
           <option value="name_asc">Nombre (A-Z)</option>
           <option value="year_asc">Mayor antigüedad</option>
@@ -811,11 +810,11 @@ const TunaAdmin = {
       const esc = TunaApp.format.esc;
       tbody.innerHTML = list.map(m => `
         <tr>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;"><strong>${esc(m.nombre)}</strong></td>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;">${esc(m.instrumento)}</td>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;">${esc(m.anio_ingreso)}</td>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;">
-            <button type="button" data-edit-id="${m.id}" style="background:none; border:none; color:var(--accent); font-weight:700; cursor:pointer; font-size:12px;">Editar</button>
+          <td class="p-9-10 border-b-line-soft fs-12_5"><strong>${esc(m.nombre)}</strong></td>
+          <td class="p-9-10 border-b-line-soft fs-12_5">${esc(m.instrumento)}</td>
+          <td class="p-9-10 border-b-line-soft fs-12_5">${esc(m.anio_ingreso)}</td>
+          <td class="p-9-10 border-b-line-soft fs-12_5">
+            <button class="bg-none border-none c-accent fw-700 cursor-pointer fs-12" type="button" data-edit-id="${m.id}">Editar</button>
           </td>
         </tr>
       `).join('') || TunaApp.format.emptyRow(4, 'No hay miembros con esos criterios.');
@@ -905,9 +904,9 @@ const TunaAdmin = {
     // CertamenNuevo.html no traía botones de Guardar/Cancelar: los inyectamos limpiamente
     if (!formCard.querySelector('button')) {
       formCard.insertAdjacentHTML('beforeend', `
-        <div style="display: flex; gap: 12px; align-items: center; margin-top: 6px;">
-          <button type="button" id="contest-create-save" style="font-size: 14px; font-family: inherit; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); padding: 12px 20px; cursor: pointer;">Guardar certamen</button>
-          <a href="Certamenes.html" style="text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); padding: 11px 20px; border: 1px solid var(--line);">Cancelar</a>
+        <div class="d-flex gap-12 items-center mt-6">
+          <button class="btn btn-primary" type="button" id="contest-create-save">Guardar certamen</button>
+          <a class="td-none fs-14 d-inline-flex items-center justify-center c-ink p-11-20 border-line" href="Certamenes.html">Cancelar</a>
         </div>
       `);
     }
@@ -964,19 +963,19 @@ const TunaAdmin = {
     if (filterBar && !document.getElementById('cert-sort-filter')) {
       filterBar.style.flexWrap = 'wrap';
       filterBar.insertAdjacentHTML('beforeend', `
-        <select id="cert-city-filter" style="height:38px; border:1px solid var(--line); padding:0 10px; font-size:13px; background:var(--card);">
+        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="cert-city-filter">
           <option value="all">Todas las sedes</option>
           <option value="Almería">Almería</option>
           <option value="Granada">Granada</option>
           <option value="Murcia">Murcia</option>
           <option value="Madrid">Madrid</option>
         </select>
-        <select id="cert-sort-filter" style="height:38px; border:1px solid var(--line); padding:0 10px; font-size:13px; background:var(--card);">
+        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="cert-sort-filter">
           <option value="fecha_desc">Más recientes primero</option>
           <option value="fecha_asc">Más antiguos primero</option>
           <option value="name_asc">Nombre (A-Z)</option>
         </select>
-        <button type="button" id="cert-export-json" class="btn btn-outline" style="height:38px; padding:0 12px; font-size:12px;">Exportar JSON</button>
+        <button type="button" id="cert-export-json" class="btn btn-outline h-38 p-0-12 fs-12">Exportar JSON</button>
       `);
       document.getElementById('cert-export-json')?.addEventListener('click', () => {
         this.exportJsonFile('certamenes_tuna.json', TunaDB.contests.getAll());
@@ -1013,14 +1012,14 @@ const TunaAdmin = {
       const f = TunaApp.format;
       tbody.innerHTML = list.map(c => `
         <tr>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;">
+          <td class="p-9-10 border-b-line-soft fs-12_5">
             <strong>${f.esc(c.nombre)}</strong>
-            ${c.premios ? `<span style="display:block; font-size:11px; color:var(--gold-dark);">🏆 ${f.esc(c.premios)}</span>` : ''}
+            ${c.premios ? `<span class="d-block fs-11 c-gold-dark">🏆 ${f.esc(c.premios)}</span>` : ''}
           </td>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;">${f.esc(f.date(c.fecha))}</td>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;">${f.esc(c.lugar)}</td>
-          <td style="padding:9px 10px; border-bottom:1px solid var(--line-soft); font-size:12.5px;">
-            <button type="button" data-edit-id="${c.id}" style="background:none; border:none; color:var(--accent); font-weight:700; cursor:pointer; font-size:12px;">Editar</button>
+          <td class="p-9-10 border-b-line-soft fs-12_5">${f.esc(f.date(c.fecha))}</td>
+          <td class="p-9-10 border-b-line-soft fs-12_5">${f.esc(c.lugar)}</td>
+          <td class="p-9-10 border-b-line-soft fs-12_5">
+            <button class="bg-none border-none c-accent fw-700 cursor-pointer fs-12" type="button" data-edit-id="${c.id}">Editar</button>
           </td>
         </tr>
       `).join('') || f.emptyRow(4, 'No hay certámenes con los criterios seleccionados.');

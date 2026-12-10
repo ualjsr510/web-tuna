@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tuna de la Facultad de Derecho de Almería — Videos</title>
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/logo_corporativo.svg">
+  <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
   <!-- CABECERA PRINCIPAL CON LOGO CORPORATIVO -->
     <header class="site-header">
       <a href="../visitante/index.html" class="site-logo">
-        <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo" style="height:48px;">
+        <img class="site-logo-img" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo">
       </a>
       <nav class="site-nav">
         <a href="Conoce.html" class=""><img src="../assets/img/iconos/icono_conoce.png" alt="" class="nav-icon">Conoce la tuna</a><a href="Contratacion.html" class=""><img src="../assets/img/iconos/icono_contratacion.png" alt="" class="nav-icon">Contratación</a><a href="Multimedia.html" class=""><img src="../assets/img/iconos/icono_multimedia.png" alt="" class="nav-icon">Multimedia</a><a href="Tienda.html" class=""><img src="../assets/img/iconos/icono_bolsa.png" alt="" class="nav-icon">Tienda</a><a href="Cancionero.html" class=""><img src="../assets/img/iconos/icono_cancionero.png" alt="" class="nav-icon">Cancionero</a><a href="Unete.html" class=""><img src="../assets/img/iconos/icono_unete.png" alt="" class="nav-icon">Únete</a>
@@ -19,7 +21,7 @@
       <div class="header-actions">
         
           <a href="Cesta.html" class="btn-header-cart" title="Cesta" aria-label="Cesta">
-        <img src="../assets/img/iconos/icono_tienda.png" alt="" class="cart-icon">
+        <svg class="cart-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
         <span class="cart-counter-val is-empty">0</span>
           </a>
           <a href="Acceso.html" class="btn-header-login">
@@ -32,6 +34,7 @@
         <a href="MejoresMomentos.html" class="btn-back-nav" onclick="TunaApp.goBack('MejoresMomentos.html')">
           <span class="arrow">←</span> <span>Volver a Nuestros mejores momentos</span>
         </a>
+        <a href="Fotos.html" class="btn-back-nav btn-nav-related">Ver fotos <span class="arrow">→</span></a>
         <nav class="breadcrumb-trail" aria-label="Ruta de navegación">
           <a href="index.html" class="bc-link">Inicio</a><span class="bc-sep">›</span><a href="Multimedia.html" class="bc-link">Multimedia</a><span class="bc-sep">›</span><a href="MejoresMomentos.html" class="bc-link">Nuestros mejores momentos</a><span class="bc-sep">›</span><span class="bc-current">Vídeos</span>
         </nav>
@@ -44,13 +47,13 @@
 
     
 
-<main style="flex: 1; min-height: 0; padding: 24px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px"><div style="flex: none"><h1 style="margin: 0; font-size: 26px">Vídeos</h1><p style="margin: 6px 0 0; font-size: 13px; color: var(--muted)">Selecciona un vídeo para reproducirlo</p></div><div style="display: flex; gap: 24px; align-items: center; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0"><div class="tuna-photo-frame" style="aspect-ratio: 16 / 9; max-height: 380px; border-radius: 8px; border: 1px solid var(--line); flex: none; position: relative; background: #000; overflow: hidden; box-shadow: var(--shadow-lg);">
-  <img src="../assets/img/galeria_actuacion_escenario.jpg" alt="Reproductor Vídeo Tuna" loading="lazy" style="opacity: 0.75; object-fit: cover;">
-  <div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; background: radial-gradient(circle, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.7) 100%);">
-    <div style="width: 68px; height: 68px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">▶</div>
-    <span style="color: #fff; font-family: var(--font-heading); font-size: 16px; margin-top: 14px; letter-spacing: 0.05em; text-shadow: 0 2px 4px rgba(0,0,0,0.8);">Certamen Nacional de Tunas 2025 - Actuación Completa</span>
+<main class="pagina relleno-movil"><div class="flex-none"><h1 class="pagina-titulo">Vídeos</h1><p class="pagina-subtitulo">Selecciona un vídeo para reproducirlo</p></div><div class="d-flex gap-24 items-start apilar-tablet"><div class="d-flex flex-column gap-16 flex-1 min-w-0"><div class="tuna-photo-frame aspect-16-x-9 max-h-380 rounded-8 border-line flex-none pos-relative bg-000 overflow-hidden shadow-shadow-lg foto-proporcion">
+  <video id="video-reproductor" class="fit-cover w-100pct h-100pct" poster="../assets/img/galeria_actuacion_escenario.jpg" controls playsinline webkit-playsinline preload="metadata" style="display:none;"></video>
+  <div id="video-placeholder" class="pos-absolute inset-0 d-flex flex-column justify-center items-center bg-vineta">
+    <div class="w-68 h-68 rounded-50pct bg-accent c-fff d-flex items-center justify-center fs-26 shadow-oscura-lg">▶</div>
+    <span class="c-fff font-font-heading fs-16 mt-14 text-shadow-oscura">Selecciona un vídeo</span>
   </div>
-</div><strong style="font-size: 15px">Ronda en la plaza mayor</strong><p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; ">Un momento de la ronda de primavera frente al ayuntamiento.</p></div><div style="display: flex; flex-direction: column; gap: 10px; width: 340px; flex: none"><div style="display: flex; gap: 12px; align-items: center; border: 1px solid var(--line); padding: 8px"><div class="tuna-photo-frame" style="width: 120px; height: 68px; border-radius: 4px; border: 1px solid var(--line); flex: none; position: relative;"><img src="../assets/img/galeria_ronda_nocturna.jpg" alt="Miniatura" loading="lazy"><span style="position: absolute; right: 4px; bottom: 4px; background: rgba(0,0,0,0.8); color: #fff; font-size: 9px; padding: 2px 4px; border-radius: 2px;">▶ 4:15</span></div><div style="display: flex; flex-direction: column; gap: 4px; "><strong style="font-size: 13px">Ronda en la plaza mayor</strong><p style="margin: 0; font-size: 11px; color: var(--muted); line-height: 1.5; ">3:42 · 12/03/2026</p></div></div><div style="display: flex; gap: 12px; align-items: center; border: 1px solid var(--line); padding: 8px"><div class="tuna-photo-frame" style="width: 120px; height: 68px; border-radius: 4px; border: 1px solid var(--line); flex: none; position: relative;"><img src="../assets/img/galeria_auditorio.jpg" alt="Miniatura" loading="lazy"><span style="position: absolute; right: 4px; bottom: 4px; background: rgba(0,0,0,0.8); color: #fff; font-size: 9px; padding: 2px 4px; border-radius: 2px;">▶ 4:15</span></div><div style="display: flex; flex-direction: column; gap: 4px; "><strong style="font-size: 13px">Certamen de tunas</strong><p style="margin: 0; font-size: 11px; color: var(--muted); line-height: 1.5; ">5:10 · 28/02/2026</p></div></div><div style="display: flex; gap: 12px; align-items: center; border: 1px solid var(--line); padding: 8px"><div class="tuna-photo-frame" style="width: 120px; height: 68px; border-radius: 4px; border: 1px solid var(--line); flex: none; position: relative;"><img src="../assets/img/galeria_barco_almeria.jpg" alt="Miniatura" loading="lazy"><span style="position: absolute; right: 4px; bottom: 4px; background: rgba(0,0,0,0.8); color: #fff; font-size: 9px; padding: 2px 4px; border-radius: 2px;">▶ 4:15</span></div><div style="display: flex; flex-direction: column; gap: 4px; "><strong style="font-size: 13px">Serenata de boda</strong><p style="margin: 0; font-size: 11px; color: var(--muted); line-height: 1.5; ">2:58 · 15/01/2026</p></div></div><div style="display: flex; gap: 12px; align-items: center; border: 1px solid var(--line); padding: 8px"><div class="tuna-photo-frame" style="width: 120px; height: 68px; border-radius: 4px; border: 1px solid var(--line); flex: none; position: relative;"><img src="../assets/img/galeria_arcos.jpg" alt="Miniatura" loading="lazy"><span style="position: absolute; right: 4px; bottom: 4px; background: rgba(0,0,0,0.8); color: #fff; font-size: 9px; padding: 2px 4px; border-radius: 2px;">▶ 4:15</span></div><div style="display: flex; flex-direction: column; gap: 4px; "><strong style="font-size: 13px">Concierto de Navidad</strong><p style="margin: 0; font-size: 11px; color: var(--muted); line-height: 1.5; ">4:21 · 03/12/2025</p></div></div></div></div><div style="display: flex; gap: 12px; align-items: center; "><a href="MejoresMomentos.html" style="text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; color: var(--ink); padding: 11px 20px; border: 1px solid var(--line); ">Volver a mejores momentos</a><a href="Fotos.html" style="text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; color: var(--ink); padding: 11px 20px; border: 1px solid var(--accent); ">Ver fotos</a></div></main>
+</div><div id="video-info" class="video-info"><h2 id="video-titulo" class="titulo-repro">—</h2><p id="video-descripcion" class="texto-ayuda"></p><div class="acciones"><a id="btn-youtube" href="#" target="_blank" rel="noopener noreferrer" class="btn-yt" style="display:none;"><i class="fa-brands fa-youtube fs-14"></i> Ver en YouTube</a></div></div></div><div class="d-flex flex-column gap-10 w-340 flex-none"><div id="lista-videos" class="video-lista"><div style="text-align:center;padding:20px;color:var(--muted);">Cargando vídeos…</div></div></div></div></main>
 
     
 
@@ -61,13 +64,13 @@
     <footer class="site-footer">
       <div class="footer-grid">
         <div class="footer-col">
-          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-            <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho" style="height:44px; filter:brightness(1.2);">
+          <div class="footer-marca">
+            <img class="footer-logo" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
           </div>
           <p>
             Agrupación musical tradicional universitaria de la <strong>Facultad de Derecho de la Universidad de Almería</strong>. Fundada en el verano de 1993. Portadora de la alegría, la música y el buen hacer estudiantil.
           </p>
-          <p style="font-size:12px; color:var(--gold);">
+          <p class="footer-direccion">
             Edificio CAE · Universidad de Almería · La Cañada de San Urbano, 04120 Almería
           </p>
         </div>
@@ -94,10 +97,10 @@
         <div class="footer-col">
           <h4>Contacto Oficial</h4>
           <p>
-            <strong>Teléfono:</strong> <a href="tel:685995510" style="color:#fff;">685 99 55 10</a><br>
-            <strong>Email:</strong> <a href="mailto:tunaderechoalmeria@hotmail.es" style="color:#eed793;">tunaderechoalmeria@hotmail.es</a><br>
-            <strong>Instagram:</strong> <a href="https://instagram.com/tunaderechoalmeria" target="_blank" style="color:#eed793;">@tunaderechoalmeria</a><br>
-            <strong>YouTube:</strong> <a href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank" style="color:#eed793;">Tuna Derecho Almería</a>
+            <strong>Teléfono:</strong> <a class="enlace-blanco" href="tel:685995510">685 99 55 10</a><br>
+            <strong>Email:</strong> <a class="enlace-claro" href="mailto:tunaderechoalmeria@hotmail.es">tunaderechoalmeria@hotmail.es</a><br>
+            <strong>Instagram:</strong> <a class="enlace-claro" href="https://instagram.com/tunaderechoalmeria" target="_blank">@tunaderechoalmeria</a><br>
+            <strong>YouTube:</strong> <a class="enlace-claro" href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank">Tuna Derecho Almería</a>
           </p>
         </div>
       </div>
@@ -105,7 +108,7 @@
         <div>
           © 1993 - 2026 Tuna de la Facultad de Derecho de Almería. Todos los derechos reservados.
         </div>
-        <div style="display:flex; gap:16px;">
+        <div class="footer-legal">
           <span>Tecnologías Web · UAL</span>
           <span>Aviso Legal</span>
           <span>Política de Privacidad</span>
@@ -118,5 +121,103 @@
   <script src="../api.php?controller=bootstrap&action=state"></script>
   <script src="../js/db.js"></script>
   <script src="../js/main.js"></script>
+  <script>
+    function esc(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+
+    function getLang() {
+      if (typeof TunaI18n !== 'undefined' && TunaI18n.current) return TunaI18n.current;
+      const m = document.cookie.match(/(?:^|;\s*)tuna_lang=(es|en|fr)/);
+      if (m) return m[1];
+      const ls = localStorage.getItem('tuna_lang');
+      if (ls) return ls;
+      return document.documentElement.lang || 'es';
+    }
+
+    function textoPorIdioma(texto, lang) {
+      if (typeof texto === 'object' && texto !== null) {
+        return texto[lang] || texto.es || Object.values(texto)[0];
+      }
+      return texto;
+    }
+
+    async function cargarVideos() {
+      const lista = document.getElementById('lista-videos');
+      const reproductor = document.getElementById('video-reproductor');
+      const placeholder = document.getElementById('video-placeholder');
+      const tituloEl = document.getElementById('video-titulo');
+      const descEl = document.getElementById('video-descripcion');
+      const btnYt = document.getElementById('btn-youtube');
+      const lang = getLang();
+
+      try {
+        const resp = await fetch('../assets/data/videos.json');
+        const videos = await resp.json();
+        if (!Array.isArray(videos) || videos.length === 0) {
+          lista.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);">No hay vídeos disponibles.</div>';
+          return;
+        }
+
+        const seleccionar = (video, idx) => {
+          reproductor.src = `../assets/gallery_videos/${esc(video.archivo)}`;
+          reproductor.load();
+          reproductor.play().catch(() => { /* El navegador puede bloquear el autoplay sin interacción previa */ });
+          placeholder.style.display = 'none';
+          reproductor.style.display = 'block';
+          tituloEl.textContent = textoPorIdioma(video.titulo, lang);
+          descEl.textContent = textoPorIdioma(video.descripcion, lang);
+          if (video.youtube) {
+            btnYt.href = video.youtube;
+            btnYt.style.display = 'inline-flex';
+          } else {
+            btnYt.style.display = 'none';
+          }
+          lista.querySelectorAll('.video-item').forEach((item) => {
+            item.classList.toggle('active', item.dataset.idx === String(idx));
+          });
+        };
+
+        lista.innerHTML = videos.map((video, idx) => `
+          <div class="video-item border-line p-8 rounded-6 bg-card cursor-pointer pos-relative" data-idx="${idx}" role="button" tabindex="0" aria-label="Seleccionar ${esc(textoPorIdioma(video.titulo, lang))}">
+            <div class="miniatura pos-relative bg-000 rounded-4 border-line flex-none w-120 h-68 overflow-hidden">
+              <div class="play-icon">▶</div>
+            </div>
+            <div class="detalles flex-1 min-w-0">
+              <div class="titulo">${esc(textoPorIdioma(video.titulo, lang))}</div>
+              <div class="descripcion">${esc(textoPorIdioma(video.descripcion, lang))}</div>
+            </div>
+          </div>
+        `).join('');
+
+        lista.querySelectorAll('.video-item').forEach((item, idx) => {
+          const activar = () => seleccionar(videos[idx], idx);
+          item.addEventListener('click', activar);
+          item.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              activar();
+            }
+          });
+        });
+
+        // Reproducir el primer vídeo por defecto
+        seleccionar(videos[0], 0);
+
+        // Re-renderizar si el usuario cambia de idioma desde el switcher de la cabecera
+        const langObserver = new MutationObserver(() => {
+          cargarVideos();
+        });
+        langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+      } catch (e) {
+        console.error('Error cargando los vídeos:', e);
+        lista.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);">Error al cargar los vídeos.</div>';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', cargarVideos);
+  </script>
 </body>
 </html>

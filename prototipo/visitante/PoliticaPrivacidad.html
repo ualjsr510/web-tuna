@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Política de Privacidad y Cookies — Tuna de Derecho de Almería</title>
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/logo_corporativo.svg">
+  <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
   <header class="site-header">
     <a href="index.html" class="site-logo">
-      <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo" style="height:48px;">
+      <img class="site-logo-img" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo">
     </a>
     <nav class="site-nav">
       <a href="Conoce.html"><img src="../assets/img/iconos/icono_conoce.png" alt="" class="nav-icon">Conoce la tuna</a>
@@ -22,7 +23,7 @@
     </nav>
     <div class="header-actions">
       <a href="Cesta.html" class="btn-header-cart" title="Cesta" aria-label="Cesta">
-        <img src="../assets/img/iconos/icono_tienda.png" alt="" class="cart-icon">
+        <svg class="cart-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
         <span class="cart-counter-val is-empty">0</span>
       </a>
       <a href="Acceso.html" class="btn-header-login">Iniciar sesión</a>
@@ -38,90 +39,90 @@
     </nav>
   </div>
 
-  <main class="main-content" style="display:flex; flex-direction:column; gap:24px; max-width:960px;">
-    <section class="tuna-card" style="padding:28px; border-top:4px solid var(--gold);">
+  <main class="main-content d-flex flex-column gap-24 max-w-960">
+    <section class="tuna-card p-28 border-t-4-gold">
       <span class="badge-gold">RGPD (UE) 2016/679 · LOPDGDD 3/2018 · LSSI-CE</span>
-      <h1 style="margin:10px 0 8px; font-size:clamp(22px, 3vw, 30px);">Política de Privacidad, Protección de Datos y Cookies</h1>
-      <p style="margin:0; color:var(--muted); font-size:14px; line-height:1.6;">
+      <h1 class="m-10-0-8 fs-clamp-22-3vw-30">Política de Privacidad, Protección de Datos y Cookies</h1>
+      <p class="m-0 c-muted fs-14 lh-1_6">
         En cumplimiento del Reglamento General de Protección de Datos (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD), informamos de forma transparente sobre el tratamiento de <strong>todos los datos personales</strong> recogidos en este portal web.
       </p>
     </section>
 
-    <section class="tuna-card" style="padding:24px; display:flex; flex-direction:column; gap:14px; font-size:13.5px; line-height:1.65;">
-      <h2 style="font-size:18px;">1. Responsable del Tratamiento</h2>
-      <p style="margin:0;">
+    <section class="tuna-card p-24 d-flex flex-column gap-14 fs-13_5 lh-1_65">
+      <h2 class="fs-18">1. Responsable del Tratamiento</h2>
+      <p class="m-0">
         <strong>Entidad:</strong> Asociación Cultural Universitaria Tuna de la Facultad de Derecho de Almería.<br>
         <strong>Domicilio:</strong> Edificio CAE, Campus de Excelencia Internacional, La Cañada de San Urbano, 04120 Almería.<br>
         <strong>Contacto de Privacidad:</strong> <a href="mailto:tunaderechoalmeria@hotmail.es">tunaderechoalmeria@hotmail.es</a> · Teléfono: 685 99 55 10.
       </p>
 
-      <h2 style="font-size:18px; margin-top:8px;">2. Categorías de Datos Personales Tratados y Finalidades</h2>
+      <h2 class="fs-18 mt-8">2. Categorías de Datos Personales Tratados y Finalidades</h2>
       <div class="table-responsive-wrap">
-        <table style="width:100%; border-collapse:collapse; border:1px solid var(--line); font-size:12.5px;">
+        <table class="tabla fs-12_5">
           <thead>
-            <tr style="background:var(--soft); text-align:left;">
-              <th style="padding:10px; border-bottom:1px solid var(--line);">Formulario / Proceso</th>
-              <th style="padding:10px; border-bottom:1px solid var(--line);">Datos personales recogidos</th>
-              <th style="padding:10px; border-bottom:1px solid var(--line);">Finalidad y Base Jurídica</th>
-              <th style="padding:10px; border-bottom:1px solid var(--line);">Conservación</th>
+            <tr class="bg-soft text-left">
+              <th class="p-10 border-b-line">Formulario / Proceso</th>
+              <th class="p-10 border-b-line">Datos personales recogidos</th>
+              <th class="p-10 border-b-line">Finalidad y Base Jurídica</th>
+              <th class="p-10 border-b-line">Conservación</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);"><strong>Registro y Área Cliente</strong><br>(<code>usuarios</code>)</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Nombre, apellidos, email, teléfono y hash cifrado Bcrypt de contraseña.</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Gestión de cuenta privada, historial de pedidos y contratos. Consentimiento expreso (art. 6.1.a RGPD).</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Mientras la cuenta permanezca activa o hasta solicitud de supresión.</td>
+              <td class="p-10 border-b-line-soft"><strong>Registro y Área Cliente</strong><br>(<code>usuarios</code>)</td>
+              <td class="p-10 border-b-line-soft">Nombre, apellidos, email, teléfono y hash cifrado Bcrypt de contraseña.</td>
+              <td class="p-10 border-b-line-soft">Gestión de cuenta privada, historial de pedidos y contratos. Consentimiento expreso (art. 6.1.a RGPD).</td>
+              <td class="p-10 border-b-line-soft">Mientras la cuenta permanezca activa o hasta solicitud de supresión.</td>
             </tr>
             <tr>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);"><strong>Tienda y Checkout</strong><br>(<code>pedidos</code>, <code>pagos</code>, <code>facturas</code>)</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Destinatario, dirección postal, CP, ciudad, teléfono y referencia enmascarada de pago (nunca guardamos el número completo de tarjeta ni CVV).</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Ejecución de compraventa, envío postal, facturación y gestión de devoluciones (art. 6.1.b y 6.1.c RGPD).</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Plazo legal fiscal y mercantil (4 a 6 años).</td>
+              <td class="p-10 border-b-line-soft"><strong>Tienda y Checkout</strong><br>(<code>pedidos</code>, <code>pagos</code>, <code>facturas</code>)</td>
+              <td class="p-10 border-b-line-soft">Destinatario, dirección postal, CP, ciudad, teléfono y referencia enmascarada de pago (nunca guardamos el número completo de tarjeta ni CVV).</td>
+              <td class="p-10 border-b-line-soft">Ejecución de compraventa, envío postal, facturación y gestión de devoluciones (art. 6.1.b y 6.1.c RGPD).</td>
+              <td class="p-10 border-b-line-soft">Plazo legal fiscal y mercantil (4 a 6 años).</td>
             </tr>
             <tr>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);"><strong>Contratación de Actuaciones</strong><br>(<code>contratos</code>)</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Nombre de contacto, email, teléfono, fecha, hora y lugar de la actuación.</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Elaboración de presupuesto y organización musical del evento (medidas precontractuales, art. 6.1.b RGPD).</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Durante la vigencia del evento y plazos legales asociados.</td>
+              <td class="p-10 border-b-line-soft"><strong>Contratación de Actuaciones</strong><br>(<code>contratos</code>)</td>
+              <td class="p-10 border-b-line-soft">Nombre de contacto, email, teléfono, fecha, hora y lugar de la actuación.</td>
+              <td class="p-10 border-b-line-soft">Elaboración de presupuesto y organización musical del evento (medidas precontractuales, art. 6.1.b RGPD).</td>
+              <td class="p-10 border-b-line-soft">Durante la vigencia del evento y plazos legales asociados.</td>
             </tr>
             <tr>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);"><strong>Formulario «Únete a la Tuna»</strong><br>(<code>solicitudes_ingreso</code>)</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Nombre completo, email, teléfono, instrumento y experiencia musical.</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Convocatoria a ensayos de captación universitaria. Consentimiento del interesado (art. 6.1.a RGPD).</td>
-              <td style="padding:10px; border-bottom:1px solid var(--line-soft);">Máximo 1 curso académico desde la solicitud.</td>
+              <td class="p-10 border-b-line-soft"><strong>Formulario «Únete a la Tuna»</strong><br>(<code>solicitudes_ingreso</code>)</td>
+              <td class="p-10 border-b-line-soft">Nombre completo, email, teléfono, instrumento y experiencia musical.</td>
+              <td class="p-10 border-b-line-soft">Convocatoria a ensayos de captación universitaria. Consentimiento del interesado (art. 6.1.a RGPD).</td>
+              <td class="p-10 border-b-line-soft">Máximo 1 curso académico desde la solicitud.</td>
             </tr>
             <tr>
-              <td style="padding:10px;"><strong>Seguridad y Cookies</strong><br>(<code>intentos_login</code>, <code>consentimientos_cookies</code>)</td>
-              <td style="padding:10px;">IP de acceso / hash anonimizado, identificador de sesión y preferencias de idioma/cookies.</td>
-              <td style="padding:10px;">Prevención de fraude, bloqueo de fuerza bruta y cumplimiento normativo LSSI-CE (interés legítimo, art. 6.1.f RGPD).</td>
-              <td style="padding:10px;">12 meses para preferencias de cookies; 30 días para registros técnicos.</td>
+              <td class="p-10"><strong>Seguridad y Cookies</strong><br>(<code>intentos_login</code>, <code>consentimientos_cookies</code>)</td>
+              <td class="p-10">IP de acceso / hash anonimizado, identificador de sesión y preferencias de idioma/cookies.</td>
+              <td class="p-10">Prevención de fraude, bloqueo de fuerza bruta y cumplimiento normativo LSSI-CE (interés legítimo, art. 6.1.f RGPD).</td>
+              <td class="p-10">12 meses para preferencias de cookies; 30 días para registros técnicos.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h2 style="font-size:18px; margin-top:8px;">3. Derechos de las Personas Interesadas</h2>
-      <p style="margin:0;">
-        Puedes ejercer en cualquier momento tus derechos de <strong>acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad</strong> desde tu <a href="../cliente/CuentaDatos.html" style="font-weight:600; text-decoration:underline;">Panel de Cliente</a> o escribiendo a <a href="mailto:tunaderechoalmeria@hotmail.es">tunaderechoalmeria@hotmail.es</a>, así como presentar reclamación ante la Agencia Española de Protección de Datos (<a href="https://www.aepd.es" target="_blank" rel="noopener">www.aepd.es</a>).
+      <h2 class="fs-18 mt-8">3. Derechos de las Personas Interesadas</h2>
+      <p class="m-0">
+        Puedes ejercer en cualquier momento tus derechos de <strong>acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad</strong> desde tu <a class="fw-600 td-underline" href="../cliente/CuentaDatos.html">Panel de Cliente</a> o escribiendo a <a href="mailto:tunaderechoalmeria@hotmail.es">tunaderechoalmeria@hotmail.es</a>, así como presentar reclamación ante la Agencia Española de Protección de Datos (<a href="https://www.aepd.es" target="_blank" rel="noopener">www.aepd.es</a>).
       </p>
 
-      <h2 style="font-size:18px; margin-top:8px;">4. Política de Cookies y Panel de Gestión</h2>
-      <p style="margin:0;">
+      <h2 class="fs-18 mt-8">4. Política de Cookies y Panel de Gestión</h2>
+      <p class="m-0">
         Este sitio emplea la cookie de sesión segura <code>TUNA_SESSID</code> (<code>HttpOnly</code>, <code>SameSite=Lax</code>), la cookie de preferencia lingüística <code>tuna_lang</code> y la cookie de registro de consentimiento <code>tuna_cookie_consent</code> (duración máxima 12 meses).
       </p>
-      <div style="margin-top:8px;">
-        <button type="button" class="btn btn-gold" onclick="TunaCookieUI.openPreferencesModal()" style="padding:10px 20px; font-weight:700;">
-          🍪 Configurar mis preferencias de Cookies ahora
+      <div class="mt-8">
+        <button type="button" class="btn btn-gold p-10-20 fw-500" onclick="TunaCookieUI.openPreferencesModal()">
+          Configurar mis preferencias de cookies
         </button>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer" style="margin-top:36px;">
+  <footer class="site-footer mt-36">
     <div class="footer-bottom">
       <div>© 1993 - 2026 Tuna de la Facultad de Derecho de Almería.</div>
-      <div style="display:flex; gap:16px; flex-wrap:wrap;">
+      <div class="d-flex gap-16 flex-wrap">
         <span>Tecnologías Web · UAL</span>
         <span>Política de Privacidad</span>
       </div>

@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tuna de la Facultad de Derecho de Almería — Tienda</title>
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/logo_corporativo.svg">
+  <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
   <!-- CABECERA PRINCIPAL CON LOGO CORPORATIVO -->
     <header class="site-header">
       <a href="../visitante/index.html" class="site-logo">
-        <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo" style="height:48px;">
+        <img class="site-logo-img" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo">
       </a>
       <nav class="site-nav">
         <a href="Conoce.html" class=""><img src="../assets/img/iconos/icono_conoce.png" alt="" class="nav-icon">Conoce la tuna</a><a href="Contratacion.html" class=""><img src="../assets/img/iconos/icono_contratacion.png" alt="" class="nav-icon">Contratación</a><a href="Multimedia.html" class=""><img src="../assets/img/iconos/icono_multimedia.png" alt="" class="nav-icon">Multimedia</a><a href="Tienda.html" class="active"><img src="../assets/img/iconos/icono_bolsa.png" alt="" class="nav-icon">Tienda</a><a href="Cancionero.html" class=""><img src="../assets/img/iconos/icono_cancionero.png" alt="" class="nav-icon">Cancionero</a><a href="Unete.html" class=""><img src="../assets/img/iconos/icono_unete.png" alt="" class="nav-icon">Únete</a>
@@ -19,7 +20,7 @@
       <div class="header-actions">
         
           <a href="Cesta.html" class="btn-header-cart" title="Cesta" aria-label="Cesta">
-        <img src="../assets/img/iconos/icono_tienda.png" alt="" class="cart-icon">
+        <svg class="cart-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
         <span class="cart-counter-val is-empty">0</span>
           </a>
           <a href="Acceso.html" class="btn-header-login">
@@ -44,84 +45,77 @@
 
     
 
-<main style="flex: 1; min-height: 0; padding: 24px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<main class="pagina p-24-36 gap-24">
       
 
-      <!-- CABECERA DE TIENDA OFICIAL -->
-      <section class="tuna-card" style="background: linear-gradient(135deg, #2d080d 0%, #5e1420 60%, #3d0d14 100%); color: #fff; padding: 28px 32px; border: 1px solid var(--gold); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
-        <div style="max-width: 660px;">
-          <span class="badge-gold">TIENDA OFICIAL DE LA TUNA</span>
-          <h1 style="margin: 8px 0 6px; font-size: 28px; color: #fbf3df; font-family: var(--serif);">Tienda Oficial y Recuerdos</h1>
-          <p style="margin: 0; font-size: 13.5px; color: #ecdcc3; line-height: 1.5;">Adquiere nuestras grabaciones oficiales en CD y vinilo, indumentaria tradicional universitaria, parches y complementos hechos a mano.</p>
+      <!-- CABECERA DE LA TIENDA -->
+      <section class="d-flex justify-between items-end flex-wrap gap-24">
+        <div class="max-w-640 d-flex flex-column gap-8">
+          <h1 class="m-0 fs-32 lh-1_15">Tienda Oficial y Recuerdos</h1>
+          <p class="titulo-bloque lh-22 c-muted-2">Nuestras grabaciones en CD y vinilo, la indumentaria tradicional de la tuna, parches y complementos hechos a mano</p>
         </div>
-        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-          <a href="Catalogo.html" style="background: var(--gold); color: #1c1417; font-weight: 700; text-decoration: none; padding: 12px 20px; border-radius: 5px; font-size: 13.5px; box-shadow: 0 4px 12px rgba(0,0,0,0.25);">
-            Ver Catálogo con Filtros
-          </a>
-          <a href="Cesta.html" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); font-weight: 600; text-decoration: none; padding: 12px 18px; border-radius: 5px; font-size: 13.5px;">
-            Cesta de la compra
-          </a>
+        <div class="d-flex gap-12 items-center flex-wrap">
+          <a href="Catalogo.html" class="btn btn-primary h-44 p-0-20">Ver catálogo</a>
+          <a href="Cesta.html" class="btn btn-outline h-44 p-0-20">Cesta de la compra</a>
         </div>
       </section>
 
       <!-- CATEGORÍAS PRINCIPALES DE TIENDA -->
-      <section style="display: flex; flex-direction: column; gap: 12px;">
-        <h2 style="margin: 0; font-size: 18px;">Categorías de la Tienda</h2>
-        <div class="responsive-grid-4" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;">
-          <a href="Catalogo.html" class="tuna-card" style="text-decoration: none; padding: 14px; gap: 10px; text-align: center; align-items: center;">
-            <div class="tuna-photo-frame" style="width: 100%; aspect-ratio: 16 / 10; border-radius: 6px;">
+      <section class="d-flex flex-column gap-12">
+        <h2 class="m-0 fs-22">Categorías</h2>
+        <div class="responsive-grid-4 d-grid cols-4 gap-16">
+          <a href="Catalogo.html" class="tuna-card td-none p-14 gap-10 text-center items-center">
+            <div class="tuna-photo-frame w-100pct aspect-16-x-10 rounded-6 foto-proporcion">
               <img src="../assets/img/prod_capa.jpg" alt="Indumentaria y Capas">
             </div>
-            <strong style="font-size: 13.5px; color: var(--ink);">Indumentaria & Capas</strong>
-            <span style="font-size: 11.5px; color: var(--muted);">Capas, sudaderas, camisetas</span>
+            <strong class="fs-14 fw-500 c-ink">Indumentaria & Capas</strong>
+            <span class="fs-13 c-muted">Capas, sudaderas, camisetas</span>
           </a>
-          <a href="Catalogo.html" class="tuna-card" style="text-decoration: none; padding: 14px; gap: 10px; text-align: center; align-items: center;">
-            <div class="tuna-photo-frame" style="width: 100%; aspect-ratio: 16 / 10; border-radius: 6px;">
+          <a href="Catalogo.html" class="tuna-card td-none p-14 gap-10 text-center items-center">
+            <div class="tuna-photo-frame w-100pct aspect-16-x-10 rounded-6 foto-proporcion">
               <img src="../assets/img/prod_cd_vinilo.jpg" alt="Música y Discos">
             </div>
-            <strong style="font-size: 13.5px; color: var(--ink);">Música & Discografía</strong>
-            <span style="font-size: 11.5px; color: var(--muted);">CDs oficiales, cancioneros</span>
+            <strong class="fs-14 fw-500 c-ink">Música & Discografía</strong>
+            <span class="fs-13 c-muted">CDs oficiales, cancioneros</span>
           </a>
-          <a href="Catalogo.html" class="tuna-card" style="text-decoration: none; padding: 14px; gap: 10px; text-align: center; align-items: center;">
-            <div class="tuna-photo-frame" style="width: 100%; aspect-ratio: 16 / 10; border-radius: 6px;">
+          <a href="Catalogo.html" class="tuna-card td-none p-14 gap-10 text-center items-center">
+            <div class="tuna-photo-frame w-100pct aspect-16-x-10 rounded-6 foto-proporcion">
               <img src="../assets/img/prod_pandero.jpg" alt="Instrumentos y Accesorios">
             </div>
-            <strong style="font-size: 13.5px; color: var(--ink);">Instrumentos & Cintas</strong>
-            <span style="font-size: 11.5px; color: var(--muted);">Panderetas, cintas bordadas</span>
+            <strong class="fs-14 fw-500 c-ink">Instrumentos & Cintas</strong>
+            <span class="fs-13 c-muted">Panderetas, cintas bordadas</span>
           </a>
-          <a href="Catalogo.html" class="tuna-card" style="text-decoration: none; padding: 14px; gap: 10px; text-align: center; align-items: center;">
-            <div class="tuna-photo-frame" style="width: 100%; aspect-ratio: 16 / 10; border-radius: 6px;">
+          <a href="Catalogo.html" class="tuna-card td-none p-14 gap-10 text-center items-center">
+            <div class="tuna-photo-frame w-100pct aspect-16-x-10 rounded-6 foto-proporcion">
               <img src="../assets/img/prod_parche.jpg" alt="Recuerdos y Souvenirs">
             </div>
-            <strong style="font-size: 13.5px; color: var(--ink);">Recuerdos & Pines</strong>
-            <span style="font-size: 11.5px; color: var(--muted);">Parches bordados, regalos</span>
+            <strong class="fs-14 fw-500 c-ink">Recuerdos & Pines</strong>
+            <span class="fs-13 c-muted">Parches bordados, regalos</span>
           </a>
         </div>
       </section>
 
       <!-- LAS 2 SECCIONES DEL ÁRBOL (4.1 CATÁLOGO Y 4.2 CESTA) -->
-      <section class="responsive-grid-2" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px;">
-        <a href="Catalogo.html" class="tuna-card" style="text-decoration: none; padding: 20px; gap: 14px;">
-          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
+      <section class="responsive-grid-2 rejilla-2 rejilla-movil">
+        <a href="Catalogo.html" class="tuna-card td-none p-20 gap-14">
+          <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
             <img src="../assets/img/prod_camiseta_escudo.jpg" alt="Catálogo">
-            <span style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.75); color: #fff; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 700;">NODO 4.1</span>
           </div>
           <div>
-            <h3 style="margin: 0 0 4px; font-size: 18px; color: var(--ink);">Catálogo interactivo</h3>
-            <p style="margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5;">Explora los 8 productos oficiales con filtros por categoría, buscador en vivo, rangos de precio y selector de tallas.</p>
+            <h3 class="m-0-0-4 fs-18 c-ink">Catálogo interactivo</h3>
+            <p class="m-0 fs-13 c-muted lh-1_5">Los 8 productos oficiales, con filtros por categoría y precio, buscador y selector de tallas.</p>
           </div>
-          <span style="font-size: 13px; font-weight: 700; color: var(--accent); margin-top: auto; display: inline-flex; align-items: center; gap: 4px;">Abrir catálogo completo →</span>
+          <span class="fs-14 fw-500 c-accent mt-auto d-inline-flex items-center gap-4">Abrir catálogo completo <span class="link-arrow" aria-hidden="true"></span></span>
         </a>
-        <a href="Cesta.html" class="tuna-card" style="text-decoration: none; padding: 20px; gap: 14px;">
-          <div class="tuna-photo-frame" style="aspect-ratio: 16 / 10; border-radius: 6px;">
+        <a href="Cesta.html" class="tuna-card td-none p-20 gap-14">
+          <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
             <img src="../assets/img/prod_sudadera.jpg" alt="Cesta">
-            <span style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.75); color: #fff; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 700;">NODO 4.2</span>
           </div>
           <div>
-            <h3 style="margin: 0 0 4px; font-size: 18px; color: var(--ink);">Cesta de la compra</h3>
-            <p style="margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5;">Revisa los artículos que has seleccionado, ajusta cantidades y tramita tu pedido con dirección de envío.</p>
+            <h3 class="m-0-0-4 fs-18 c-ink">Cesta de la compra</h3>
+            <p class="m-0 fs-13 c-muted lh-1_5">Revisa los artículos que has seleccionado, ajusta cantidades y tramita tu pedido con dirección de envío.</p>
           </div>
-          <span style="font-size: 13px; font-weight: 700; color: var(--accent); margin-top: auto; display: inline-flex; align-items: center; gap: 4px;">Gestionar mi cesta →</span>
+          <span class="fs-14 fw-500 c-accent mt-auto d-inline-flex items-center gap-4">Gestionar mi cesta <span class="link-arrow" aria-hidden="true"></span></span>
         </a>
       </section>
     </main>
@@ -135,13 +129,13 @@
     <footer class="site-footer">
       <div class="footer-grid">
         <div class="footer-col">
-          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-            <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho" style="height:44px; filter:brightness(1.2);">
+          <div class="footer-marca">
+            <img class="footer-logo" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
           </div>
           <p>
             Agrupación musical tradicional universitaria de la <strong>Facultad de Derecho de la Universidad de Almería</strong>. Fundada en el verano de 1993. Portadora de la alegría, la música y el buen hacer estudiantil.
           </p>
-          <p style="font-size:12px; color:var(--gold);">
+          <p class="footer-direccion">
             Edificio CAE · Universidad de Almería · La Cañada de San Urbano, 04120 Almería
           </p>
         </div>
@@ -168,10 +162,10 @@
         <div class="footer-col">
           <h4>Contacto Oficial</h4>
           <p>
-            <strong>Teléfono:</strong> <a href="tel:685995510" style="color:#fff;">685 99 55 10</a><br>
-            <strong>Email:</strong> <a href="mailto:tunaderechoalmeria@hotmail.es" style="color:#eed793;">tunaderechoalmeria@hotmail.es</a><br>
-            <strong>Instagram:</strong> <a href="https://instagram.com/tunaderechoalmeria" target="_blank" style="color:#eed793;">@tunaderechoalmeria</a><br>
-            <strong>YouTube:</strong> <a href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank" style="color:#eed793;">Tuna Derecho Almería</a>
+            <strong>Teléfono:</strong> <a class="enlace-blanco" href="tel:685995510">685 99 55 10</a><br>
+            <strong>Email:</strong> <a class="enlace-claro" href="mailto:tunaderechoalmeria@hotmail.es">tunaderechoalmeria@hotmail.es</a><br>
+            <strong>Instagram:</strong> <a class="enlace-claro" href="https://instagram.com/tunaderechoalmeria" target="_blank">@tunaderechoalmeria</a><br>
+            <strong>YouTube:</strong> <a class="enlace-claro" href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank">Tuna Derecho Almería</a>
           </p>
         </div>
       </div>
@@ -179,7 +173,7 @@
         <div>
           © 1993 - 2026 Tuna de la Facultad de Derecho de Almería. Todos los derechos reservados.
         </div>
-        <div style="display:flex; gap:16px;">
+        <div class="footer-legal">
           <span>Tecnologías Web · UAL</span>
           <span>Aviso Legal</span>
           <span>Política de Privacidad</span>

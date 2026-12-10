@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tuna de la Facultad de Derecho de Almería — LocalEnsayo</title>
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/logo_corporativo.svg">
+  <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
 </head>
 <body>
   <!-- CABECERA PRINCIPAL CON LOGO CORPORATIVO -->
     <header class="site-header">
       <a href="../visitante/index.html" class="site-logo">
-        <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo" style="height:48px;">
+        <img class="site-logo-img" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo">
       </a>
       <nav class="site-nav">
         <a href="Conoce.html" class=""><img src="../assets/img/iconos/icono_conoce.png" alt="" class="nav-icon">Conoce la tuna</a><a href="Contratacion.html" class=""><img src="../assets/img/iconos/icono_contratacion.png" alt="" class="nav-icon">Contratación</a><a href="Multimedia.html" class=""><img src="../assets/img/iconos/icono_multimedia.png" alt="" class="nav-icon">Multimedia</a><a href="Tienda.html" class=""><img src="../assets/img/iconos/icono_bolsa.png" alt="" class="nav-icon">Tienda</a><a href="Cancionero.html" class=""><img src="../assets/img/iconos/icono_cancionero.png" alt="" class="nav-icon">Cancionero</a><a href="Unete.html" class=""><img src="../assets/img/iconos/icono_unete.png" alt="" class="nav-icon">Únete</a>
@@ -19,7 +21,7 @@
       <div class="header-actions">
         
           <a href="Cesta.html" class="btn-header-cart" title="Cesta" aria-label="Cesta">
-        <img src="../assets/img/iconos/icono_tienda.png" alt="" class="cart-icon">
+        <svg class="cart-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
         <span class="cart-counter-val is-empty">0</span>
           </a>
           <a href="Acceso.html" class="btn-header-login">
@@ -44,7 +46,7 @@
 
     
 
-<main style="flex: 1; min-height: 0; padding: 24px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px"><div style="flex: none"><h1 style="margin: 0; font-size: 26px">Local de ensayo</h1><p style="margin: 6px 0 0; font-size: 13px; color: var(--muted)">Dónde y cuándo ensayamos</p></div><div style="display: flex; gap: 32px; align-items: center; align-items: flex-start"><div class="tuna-photo-frame" style="width: 560px; max-width: 100%; aspect-ratio: 560 / 320; height: auto; border-radius: 8px; border: 1px solid var(--line); flex: none; box-shadow: var(--shadow-md);"><img src="https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?auto=format&fit=crop&w=900&q=80" alt="Mapa de Acceso Local de Ensayo - Edificio CAE Universidad de Almería" loading="lazy"></div><div style="display: flex; flex-direction: column; gap: 16px; flex: 1"><section style="border: 1px solid var(--line); background: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; "><h2 style="margin: 0; font-size: 15px">Dirección</h2><p style="margin: 0; font-size: 13px; color: var(--ink); line-height: 1.5; ">Calle del Ensayo 5 · Almería</p></section><section style="border: 1px solid var(--line); background: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; "><h2 style="margin: 0; font-size: 15px">Horarios</h2><table style="width: 100%; border-collapse: collapse; border: 1px solid var(--line)"><thead><tr><th style="text-align: left; padding: 9px 10px; background: var(--soft); border-bottom: 1px solid var(--line); font-weight: 600; font-size: 12px">Día</th><th style="text-align: left; padding: 9px 10px; background: var(--soft); border-bottom: 1px solid var(--line); font-weight: 600; font-size: 12px">Horario</th></tr></thead><tbody><tr><td style="padding: 9px 10px; border-bottom: 1px solid var(--line-soft); font-size: 12px; color: var(--ink-2)">Martes</td><td style="padding: 9px 10px; border-bottom: 1px solid var(--line-soft); font-size: 12px; color: var(--ink-2)">20:00–22:00</td></tr><tr><td style="padding: 9px 10px; border-bottom: 1px solid var(--line-soft); font-size: 12px; color: var(--ink-2)">Jueves</td><td style="padding: 9px 10px; border-bottom: 1px solid var(--line-soft); font-size: 12px; color: var(--ink-2)">19:00–21:00</td></tr></tbody></table></section><div style="display: flex; gap: 12px; align-items: center; "><a href="Formulario.html" style="text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; background: var(--accent); color: var(--on-accent); padding: 12px 20px; border: 1px solid var(--accent); ">Quiero unirme</a><a href="Unete.html" style="text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; color: var(--ink); padding: 11px 20px; border: 1px solid var(--line); ">Volver</a></div></div></div></main>
+<main class="pagina relleno-movil"><div class="flex-none"><h1 class="pagina-titulo">Local de ensayo</h1><p class="pagina-subtitulo">Dónde y cuándo ensayamos</p></div><div class="local-layout d-flex gap-32 items-start"><div class="tuna-map w-560 max-w-100pct aspect-560-x-360 flex-none" data-map data-lat="36.828285" data-lng="-2.407101" data-zoom="17" data-title="Local de ensayo" data-text="Edificio CAE · Universidad de Almería" role="region" aria-label="Mapa de Acceso Local de Ensayo - Edificio CAE Universidad de Almería"></div><div class="d-flex flex-column gap-16 flex-1"><section class="tarjeta rounded-12"><h2 class="titulo-bloque">Dirección</h2><p class="texto">Edificio CAE · Calle Agustín Luna, Universidad de Almería</p></section><section class="tarjeta rounded-12"><h2 class="titulo-bloque">Horarios</h2><table class="tabla"><thead><tr><th class="tabla-cabecera">Día</th><th class="tabla-cabecera">Horario</th></tr></thead><tbody><tr><td class="tabla-celda">Martes</td><td class="tabla-celda">20:00–22:00</td></tr><tr><td class="tabla-celda">Jueves</td><td class="tabla-celda">19:00–21:00</td></tr></tbody></table></section><div class="d-flex gap-12 items-center"><a class="btn btn-primary" href="Formulario.html">Quiero unirme</a></div></div></div></main>
 
     
 
@@ -55,13 +57,13 @@
     <footer class="site-footer">
       <div class="footer-grid">
         <div class="footer-col">
-          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-            <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho" style="height:44px; filter:brightness(1.2);">
+          <div class="footer-marca">
+            <img class="footer-logo" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
           </div>
           <p>
             Agrupación musical tradicional universitaria de la <strong>Facultad de Derecho de la Universidad de Almería</strong>. Fundada en el verano de 1993. Portadora de la alegría, la música y el buen hacer estudiantil.
           </p>
-          <p style="font-size:12px; color:var(--gold);">
+          <p class="footer-direccion">
             Edificio CAE · Universidad de Almería · La Cañada de San Urbano, 04120 Almería
           </p>
         </div>
@@ -88,10 +90,10 @@
         <div class="footer-col">
           <h4>Contacto Oficial</h4>
           <p>
-            <strong>Teléfono:</strong> <a href="tel:685995510" style="color:#fff;">685 99 55 10</a><br>
-            <strong>Email:</strong> <a href="mailto:tunaderechoalmeria@hotmail.es" style="color:#eed793;">tunaderechoalmeria@hotmail.es</a><br>
-            <strong>Instagram:</strong> <a href="https://instagram.com/tunaderechoalmeria" target="_blank" style="color:#eed793;">@tunaderechoalmeria</a><br>
-            <strong>YouTube:</strong> <a href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank" style="color:#eed793;">Tuna Derecho Almería</a>
+            <strong>Teléfono:</strong> <a class="enlace-blanco" href="tel:685995510">685 99 55 10</a><br>
+            <strong>Email:</strong> <a class="enlace-claro" href="mailto:tunaderechoalmeria@hotmail.es">tunaderechoalmeria@hotmail.es</a><br>
+            <strong>Instagram:</strong> <a class="enlace-claro" href="https://instagram.com/tunaderechoalmeria" target="_blank">@tunaderechoalmeria</a><br>
+            <strong>YouTube:</strong> <a class="enlace-claro" href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank">Tuna Derecho Almería</a>
           </p>
         </div>
       </div>
@@ -99,7 +101,7 @@
         <div>
           © 1993 - 2026 Tuna de la Facultad de Derecho de Almería. Todos los derechos reservados.
         </div>
-        <div style="display:flex; gap:16px;">
+        <div class="footer-legal">
           <span>Tecnologías Web · UAL</span>
           <span>Aviso Legal</span>
           <span>Política de Privacidad</span>
@@ -112,5 +114,7 @@
   <script src="../api.php?controller=bootstrap&action=state"></script>
   <script src="../js/db.js"></script>
   <script src="../js/main.js"></script>
+  <script src="../vendor/leaflet/leaflet.js"></script>
+  <script src="../js/mapa.js"></script>
 </body>
 </html>

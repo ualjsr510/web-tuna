@@ -216,7 +216,7 @@ const TunaForms = {
       return;
     }
 
-    TunaApp.showToast(`¡Solicitud registrada en MySQL! Código: ${res.contract.id}`, 'success');
+    TunaApp.showToast(`Solicitud registrada en MySQL. Código: ${res.contract.id}`, 'success');
     setTimeout(() => {
       if (TunaDB.auth.getCurrentUser()) {
         window.location.href = '../cliente/Contratos.html';
@@ -266,7 +266,7 @@ const TunaForms = {
       return;
     }
 
-    TunaApp.showToast(`¡Solicitud guardada en MySQL (#${res.applicationId})! Te esperamos en el Edificio CAE.`, 'success');
+    TunaApp.showToast(`Solicitud guardada en MySQL (#${res.applicationId}). Te esperamos en el Edificio CAE`, 'success');
     const successBox = document.getElementById('join-success-banner');
     if (successBox) successBox.style.display = 'block';
     if (nameEl) nameEl.value = '';
@@ -292,7 +292,7 @@ const TunaForms = {
 
     const res = await TunaDB.auth.loginAsync(emailInput.value.trim(), passInput.value);
     if (res.success) {
-      TunaApp.showToast(`¡Bienvenido de nuevo, ${res.user.nombre}!`, 'success');
+      TunaApp.showToast(`Sesión iniciada como ${res.user.nombre}`, 'success');
       const currentPage = window.location.pathname.split('/').pop();
       setTimeout(() => {
         if (res.user.rol === 'admin') {
@@ -357,7 +357,7 @@ const TunaForms = {
     });
 
     if (res.success) {
-      TunaApp.showToast(`¡Cuenta creada en MySQL! Bienvenido, ${res.user.nombre}`, 'success');
+      TunaApp.showToast(`Cuenta creada en MySQL para ${res.user.nombre}`, 'success');
       setTimeout(() => { window.location.href = '../cliente/index.html'; }, 550);
     } else {
       if (res.errors?.email) TunaValidator.setFieldError(emailEl, res.errors.email);
@@ -466,7 +466,7 @@ const TunaForms = {
       const btn = card?.querySelector('button[type="button"]');
       const priv = card?.querySelector('input[type="checkbox"]');
       if (priv && priv.parentElement) {
-        priv.parentElement.innerHTML = `<input type="checkbox" id="reg-privacidad"> <span>Acepto los términos y la <a href="PoliticaPrivacidad.html" target="_blank" style="text-decoration:underline; font-weight:600;">Política de Privacidad</a></span>`;
+        priv.parentElement.innerHTML = `<input type="checkbox" id="reg-privacidad"> <span>Acepto los términos y la <a class="td-underline fw-600" href="PoliticaPrivacidad.html" target="_blank">Política de Privacidad</a></span>`;
       }
       if (btn) btn.addEventListener('click', (e) => this.submitRegisterForm(e, card));
     }
@@ -480,7 +480,7 @@ const TunaForms = {
       }
       const priv = card?.querySelector('input[type="checkbox"]');
       if (priv && priv.parentElement) {
-        priv.parentElement.innerHTML = `<input type="checkbox" id="join-privacidad"> <span>Acepto el tratamiento de mis datos según la <a href="PoliticaPrivacidad.html" target="_blank" style="text-decoration:underline; font-weight:600;">Política de Privacidad</a></span>`;
+        priv.parentElement.innerHTML = `<input type="checkbox" id="join-privacidad"> <span>Acepto el tratamiento de mis datos según la <a class="td-underline fw-600" href="PoliticaPrivacidad.html" target="_blank">Política de Privacidad</a></span>`;
       }
       const btn = card?.querySelector('button[type="button"]');
       if (btn) btn.addEventListener('click', (e) => this.submitJoinForm(e, card));
@@ -490,7 +490,7 @@ const TunaForms = {
       const card = document.querySelector('main section');
       const priv = card?.querySelector('input[type="checkbox"]');
       if (priv && priv.parentElement) {
-        priv.parentElement.innerHTML = `<input type="checkbox" id="ctr-privacidad"> <span>Acepto las condiciones de contratación y la <a href="PoliticaPrivacidad.html" target="_blank" style="text-decoration:underline; font-weight:600;">Política de Privacidad</a></span>`;
+        priv.parentElement.innerHTML = `<input type="checkbox" id="ctr-privacidad"> <span>Acepto las condiciones de contratación y la <a class="td-underline fw-600" href="PoliticaPrivacidad.html" target="_blank">Política de Privacidad</a></span>`;
       }
       const btn = card?.querySelector('button[type="button"]');
       if (btn) btn.addEventListener('click', (e) => this.submitContractForm(e, card));

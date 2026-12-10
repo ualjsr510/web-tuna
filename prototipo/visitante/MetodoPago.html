@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Paso 3: Método de Pago — Tuna de la Facultad de Derecho de Almería</title>
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="icon" type="image/svg+xml" href="../assets/img/logo_corporativo.svg">
+  <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
 
   <!-- CABECERA PRINCIPAL CON LOGO CORPORATIVO -->
   <header class="site-header">
     <a href="index.html" class="site-logo">
-      <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo" style="height:48px;">
+      <img class="site-logo-img" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho Almería Logo">
     </a>
     <nav class="site-nav">
       <a href="Conoce.html"><img src="../assets/img/iconos/icono_conoce.png" alt="" class="nav-icon">Conoce la tuna</a>
@@ -24,7 +25,7 @@
     </nav>
     <div class="header-actions">
       <a href="Cesta.html" class="btn-header-cart" title="Cesta" aria-label="Cesta">
-        <img src="../assets/img/iconos/icono_tienda.png" alt="" class="cart-icon">
+        <svg class="cart-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
         <span class="cart-counter-val is-empty">0</span>
       </a>
       <a href="Acceso.html" class="btn-header-login">
@@ -32,7 +33,7 @@
       </a>
     </div>
   </header>
-    <div class="screen-nav-bar" style="margin-bottom: 20px;">
+    <div class="screen-nav-bar mb-20">
       <a href="DireccionEnvio.html" class="btn-back-nav" onclick="TunaApp.goBack('DireccionEnvio.html')">
         <span class="arrow">←</span> <span>Volver a Dirección de envío</span>
       </a>
@@ -57,107 +58,107 @@
       <!-- COLUMNA PRINCIPAL (IZQUIERDA) -->
       <main class="checkout-main-col">
         <div>
-          <span class="badge-gold">PASO 3 DE 5</span>
-          <h1 style="margin: 6px 0 4px; font-size: clamp(22px, 3vw, 28px); color: var(--ink); font-family: var(--serif);">
+          <span class="badge-gold">Paso 3 de 5</span>
+          <h1 class="m-6-0-4 fs-clamp-22-3vw-28 c-ink font-serif">
             Selección del método de pago
           </h1>
-          <p style="margin: 0; font-size: 13.5px; color: var(--muted);">
+          <p class="m-0 fs-13_5 c-muted">
             Elige la forma de abono que prefieras. Todas las pasarelas cuentan con cifrado SSL bancario 256-bit.
           </p>
         </div>
 
         <!-- Resumen de dirección seleccionada -->
-        <div style="background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-          <div style="font-size: 13px; color: var(--ink);">
-            <strong style="color: var(--ink);">Entrega para:</strong> <span id="payment-dest-name">Marta Gil Sánchez</span> — <span id="payment-dest-address" style="color: var(--muted);">Calle Real 12, 04001 Almería</span>
+        <div class="bg-soft border-line rounded-6 p-12-16 d-flex justify-between items-center flex-wrap gap-10">
+          <div class="fs-13 c-ink">
+            <strong class="c-ink">Entrega para:</strong> <span id="payment-dest-name">Marta Gil Sánchez</span> — <span class="c-muted" id="payment-dest-address">Calle Real 12, 04001 Almería</span>
           </div>
-          <a href="DireccionEnvio.html" style="font-size: 12px; color: var(--accent); font-weight: 600; text-decoration: underline;">
+          <a class="enlace-subrayado fw-600" href="DireccionEnvio.html">
             Modificar dirección
           </a>
         </div>
 
-        <section class="tuna-card" style="padding: 26px;">
-          <form onsubmit="handlePaymentSubmit(event)" style="display: flex; flex-direction: column; gap: 18px;">
+        <section class="tuna-card p-26">
+          <form class="d-flex flex-column gap-18" onsubmit="handlePaymentSubmit(event)">
             
-            <h2 style="margin: 0; font-size: 16px; color: var(--ink); font-family: var(--serif); border-bottom: 1px solid var(--line); padding-bottom: 8px;">
+            <h2 class="m-0 fs-16 c-ink font-serif border-b-line pb-8">
               Forma de pago
             </h2>
 
             <!-- Opción 1: Tarjeta bancaria -->
-            <label style="border: 2px solid var(--gold); border-radius: 8px; padding: 16px; background: rgba(197, 155, 63, 0.05); display: flex; flex-direction: column; gap: 12px; cursor: pointer;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 10px;">
+            <label class="border-2-gold rounded-8 p-16 bg-gold-5 d-flex flex-column gap-12 cursor-pointer">
+              <div class="d-flex justify-between items-center">
+                <div class="d-flex items-center gap-10">
                   <input type="radio" name="payment_choice" value="Tarjeta de crédito / débito (Visa / Mastercard)" checked onchange="togglePaymentFields()">
-                  <strong style="font-size: 14.5px; color: var(--ink);">Tarjeta de Crédito o Débito</strong>
+                  <strong class="fs-14_5 c-ink">Tarjeta de Crédito o Débito</strong>
                 </div>
-                <span style="font-size: 12px; color: var(--muted); font-weight: 600;">Visa · Mastercard · Redsys</span>
+                <span class="etiqueta c-muted">Visa · Mastercard · Redsys</span>
               </div>
 
-              <div id="card-inputs-panel" style="display: flex; flex-direction: column; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft);">
-                <label style="display: flex; flex-direction: column; gap: 5px;">
-                  <span style="font-size: 12px; font-weight: 600; color: var(--ink);">Número de tarjeta</span>
-                  <input type="text" id="card-num" placeholder="4532 •••• •••• 1234" value="4532 8900 1234 5678" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;">
+              <div class="d-flex flex-column gap-12 pt-10 border-t-line-soft" id="card-inputs-panel">
+                <label class="d-flex flex-column gap-5">
+                  <span class="etiqueta c-ink">Número de tarjeta</span>
+                  <input class="control p-0-12 rounded-5" type="text" id="card-num" placeholder="4532 •••• •••• 1234" value="4532 8900 1234 5678">
                 </label>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                  <label style="display: flex; flex-direction: column; gap: 5px;">
-                    <span style="font-size: 12px; font-weight: 600; color: var(--ink);">Caducidad (MM/AA)</span>
-                    <input type="text" id="card-exp" placeholder="12/28" value="12/28" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;">
+                <div class="d-grid cols-1fr-1fr gap-14">
+                  <label class="d-flex flex-column gap-5">
+                    <span class="etiqueta c-ink">Caducidad (MM/AA)</span>
+                    <input class="control p-0-12 rounded-5" type="text" id="card-exp" placeholder="12/28" value="12/28">
                   </label>
-                  <label style="display: flex; flex-direction: column; gap: 5px;">
-                    <span style="font-size: 12px; font-weight: 600; color: var(--ink);">CVV / CVC</span>
-                    <input type="password" id="card-cvv" placeholder="•••" value="894" maxlength="4" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;">
+                  <label class="d-flex flex-column gap-5">
+                    <span class="etiqueta c-ink">CVV / CVC</span>
+                    <input class="control p-0-12 rounded-5" type="password" id="card-cvv" placeholder="•••" value="894" maxlength="4">
                   </label>
                 </div>
 
-                <label style="display: flex; flex-direction: column; gap: 5px;">
-                  <span style="font-size: 12px; font-weight: 600; color: var(--ink);">Titular de la tarjeta</span>
-                  <input type="text" id="card-holder" placeholder="Marta Gil Sánchez" value="Marta Gil Sánchez" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;">
+                <label class="d-flex flex-column gap-5">
+                  <span class="etiqueta c-ink">Titular de la tarjeta</span>
+                  <input class="control p-0-12 rounded-5" type="text" id="card-holder" placeholder="Marta Gil Sánchez" value="Marta Gil Sánchez">
                 </label>
               </div>
             </label>
 
             <!-- Opción 2: Bizum Oficial -->
-            <label style="border: 1px solid var(--line); border-radius: 8px; padding: 16px; background: var(--card); display: flex; flex-direction: column; gap: 10px; cursor: pointer;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 10px;">
+            <label class="border-line rounded-8 p-16 bg-card d-flex flex-column gap-10 cursor-pointer">
+              <div class="d-flex justify-between items-center">
+                <div class="d-flex items-center gap-10">
                   <input type="radio" name="payment_choice" value="Bizum Oficial (685 99 55 10)" onchange="togglePaymentFields()">
-                  <strong style="font-size: 14.5px; color: var(--ink);">Bizum Inmediato</strong>
+                  <strong class="fs-14_5 c-ink">Bizum Inmediato</strong>
                 </div>
-                <span style="background: #00877c; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 4px;">BIZUM</span>
+                <span class="bg-00877c c-fff fs-11 fw-500 p-3-8 rounded-4">Bizum</span>
               </div>
-              <p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4;">
+              <p class="m-0 fs-12 c-muted lh-1_4">
                 Pago instantáneo sin comisiones con cargo directo a tu móvil. Recibirás solicitud en tu app del banco.
               </p>
-              <div id="bizum-inputs-panel" style="display: none; padding-top: 8px;">
-                <label style="display: flex; flex-direction: column; gap: 5px;">
-                  <span style="font-size: 12px; font-weight: 600; color: var(--ink);">Número de teléfono asociado a Bizum</span>
-                  <input type="tel" id="bizum-phone" placeholder="685 99 55 10" value="685 99 55 10" style="height: 38px; border: 1px solid var(--line); padding: 0 12px; font-size: 13px; font-family: inherit; box-sizing: border-box; width: 100%; background: var(--card); color: var(--ink); border-radius: 5px;">
+              <div class="d-none pt-8" id="bizum-inputs-panel">
+                <label class="d-flex flex-column gap-5">
+                  <span class="etiqueta c-ink">Número de teléfono asociado a Bizum</span>
+                  <input class="control p-0-12 rounded-5" type="tel" id="bizum-phone" placeholder="685 99 55 10" value="685 99 55 10">
                 </label>
               </div>
             </label>
 
             <!-- Opción 3: Transferencia Bancaria -->
-            <label style="border: 1px solid var(--line); border-radius: 8px; padding: 16px; background: var(--card); display: flex; flex-direction: column; gap: 10px; cursor: pointer;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 10px;">
+            <label class="border-line rounded-8 p-16 bg-card d-flex flex-column gap-10 cursor-pointer">
+              <div class="d-flex justify-between items-center">
+                <div class="d-flex items-center gap-10">
                   <input type="radio" name="payment_choice" value="Transferencia Bancaria Directa" onchange="togglePaymentFields()">
-                  <strong style="font-size: 14.5px; color: var(--ink);">Transferencia Bancaria Directa</strong>
+                  <strong class="fs-14_5 c-ink">Transferencia Bancaria Directa</strong>
                 </div>
-                <span style="font-size: 12px; color: var(--muted); font-weight: 600;">CaixaBank</span>
+                <span class="etiqueta c-muted">CaixaBank</span>
               </div>
-              <p style="margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4;">
+              <p class="m-0 fs-12 c-muted lh-1_4">
                 IBAN Oficial: <strong>ES91 2100 0418 4502 0001 2345</strong> (Tuna Derecho Almería). El pedido se expedirá tras verificar el ingreso.
               </p>
             </label>
 
             <!-- Botones de Acción -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 12px;">
-              <a href="DireccionEnvio.html" class="btn btn-outline" style="font-size: 13px; padding: 10px 18px;">
+            <div class="d-flex justify-between items-center mt-10 flex-wrap gap-12">
+              <a href="DireccionEnvio.html" class="btn btn-outline fs-13 p-10-18">
                 ← Volver a Dirección
               </a>
-              <button type="submit" class="btn btn-primary" style="font-size: 14px; padding: 12px 24px;">
-                Continuar a Confirmación de Pedido →
+              <button type="submit" class="btn btn-primary fs-14 p-12-24">
+                Continuar a Confirmación de Pedido <span class="link-arrow" aria-hidden="true"></span>
               </button>
             </div>
 
@@ -172,7 +173,7 @@
         <div class="checkout-stepper-card">
           <div class="stepper-header">
             <span>Proceso de compra</span>
-            <span style="font-size: 12px; color: var(--accent); font-weight: 700;">Paso 3 de 5</span>
+            <span class="fs-12 c-accent fw-500">Paso 3 de 5</span>
           </div>
           <ul class="stepper-list">
             <!-- 1. Identificación (COMPLETADO) -->
@@ -220,26 +221,26 @@
 
         <!-- RESUMEN DE COMPRA MINI -->
         <div class="checkout-summary-card">
-          <h3 style="margin: 0 0 12px; font-size: 15px; font-family: var(--serif); border-bottom: 1px solid var(--line); padding-bottom: 8px;">
+          <h3 class="m-0-0-12 fs-15 font-serif border-b-line pb-8">
             Resumen de la cesta
           </h3>
-          <div id="checkout-mini-items" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;">
+          <div class="d-flex flex-column gap-8 mb-14" id="checkout-mini-items">
             <!-- Rellenado dinámicamente por TunaCart.renderMiniCheckoutSummary() -->
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 6px;">
+          <div class="d-flex justify-between fs-13 c-muted mb-6">
             <span>Subtotal</span>
-            <span id="checkout-subtotal-val" style="font-weight: 600; color: var(--ink);">0.00 €</span>
+            <span class="fw-600 c-ink" id="checkout-subtotal-val">0.00 €</span>
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 10px;">
+          <div class="d-flex justify-between fs-13 c-muted mb-10">
             <span>Envío</span>
-            <span id="checkout-shipping-val" style="font-weight: 600; color: var(--ink);">4.50 €</span>
+            <span class="fw-600 c-ink" id="checkout-shipping-val">4.50 €</span>
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; border-top: 1px solid var(--line); padding-top: 10px; color: var(--accent);">
+          <div class="d-flex justify-between fs-16 fw-500 border-t-line pt-10 c-accent">
             <span>Total a pagar</span>
             <span id="checkout-total-val">0.00 €</span>
           </div>
-          <div style="margin-top: 14px; text-align: center;">
-            <a href="Cesta.html" style="font-size: 12px; color: var(--accent); text-decoration: underline;">
+          <div class="mt-14 text-center">
+            <a class="enlace-subrayado" href="Cesta.html">
               Modificar cesta de la compra
             </a>
           </div>
@@ -254,13 +255,13 @@
   <footer class="site-footer">
     <div class="footer-grid">
       <div class="footer-col">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-          <img src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho" style="height:44px; filter:brightness(1.2);">
+        <div class="footer-marca">
+          <img class="footer-logo" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
         </div>
         <p>
           Agrupación musical tradicional universitaria de la <strong>Facultad de Derecho de la Universidad de Almería</strong>. Fundada en el verano de 1993. Portadora de la alegría, la música y el buen hacer estudiantil.
         </p>
-        <p style="font-size:12px; color:var(--gold);">
+        <p class="footer-direccion">
           Edificio CAE · Universidad de Almería · La Cañada de San Urbano, 04120 Almería
         </p>
       </div>
@@ -287,10 +288,10 @@
       <div class="footer-col">
         <h4>Contacto Oficial</h4>
         <p>
-          <strong>Teléfono:</strong> <a href="tel:685995510" style="color:#fff;">685 99 55 10</a><br>
-          <strong>Email:</strong> <a href="mailto:tunaderechoalmeria@hotmail.es" style="color:#eed793;">tunaderechoalmeria@hotmail.es</a><br>
-          <strong>Instagram:</strong> <a href="https://instagram.com/tunaderechoalmeria" target="_blank" style="color:#eed793;">@tunaderechoalmeria</a><br>
-          <strong>YouTube:</strong> <a href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank" style="color:#eed793;">Tuna Derecho Almería</a>
+          <strong>Teléfono:</strong> <a class="enlace-blanco" href="tel:685995510">685 99 55 10</a><br>
+          <strong>Email:</strong> <a class="enlace-claro" href="mailto:tunaderechoalmeria@hotmail.es">tunaderechoalmeria@hotmail.es</a><br>
+          <strong>Instagram:</strong> <a class="enlace-claro" href="https://instagram.com/tunaderechoalmeria" target="_blank">@tunaderechoalmeria</a><br>
+          <strong>YouTube:</strong> <a class="enlace-claro" href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank">Tuna Derecho Almería</a>
         </p>
       </div>
     </div>
@@ -298,7 +299,7 @@
       <div>
         © 1993 - 2026 Tuna de la Facultad de Derecho de Almería. Todos los derechos reservados.
       </div>
-      <div style="display:flex; gap:16px;">
+      <div class="footer-legal">
         <span>Tecnologías Web · UAL</span>
         <span>Aviso Legal</span>
         <span>Política de Privacidad</span>
