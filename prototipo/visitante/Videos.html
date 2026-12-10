@@ -128,14 +128,30 @@
       ));
     }
 
+    function getLang() {
+      if (typeof TunaI18n !== 'undefined' && TunaI18n.current) return TunaI18n.current;
+      const m = document.cookie.match(/(?:^|;\s*)tuna_lang=(es|en|fr)/);
+      if (m) return m[1];
+      const ls = localStorage.getItem('tuna_lang');
+      if (ls) return ls;
+      return document.documentElement.lang || 'es';
+    }
+
+    function textoPorIdioma(texto, lang) {
+      if (typeof texto === 'object' && texto !== null) {
+        return texto[lang] || texto.es || Object.values(texto)[0];
+      }
+      return texto;
+    }
+
     async function cargarVideos() {
       const lista = document.getElementById('lista-videos');
       const reproductor = document.getElementById('video-reproductor');
       const placeholder = document.getElementById('video-placeholder');
-      const info = document.getElementById('video-info');
       const tituloEl = document.getElementById('video-titulo');
       const descEl = document.getElementById('video-descripcion');
       const btnYt = document.getElementById('btn-youtube');
+      const lang = getLang();
 
       try {
         const resp = await fetch('../assets/data/videos.json');
@@ -151,8 +167,8 @@
           reproductor.play().catch(() => { /* El navegador puede bloquear el autoplay sin interacción previa */ });
           placeholder.style.display = 'none';
           reproductor.style.display = 'block';
-          tituloEl.textContent = video.titulo;
-          descEl.textContent = video.descripcion;
+          tituloEl.textContent = textoPorIdioma(video.titulo, lang);
+          descEl.textContent = textoPorIdioma(video.descripcion, lang);
           if (video.youtube) {
             btnYt.href = video.youtube;
             btnYt.style.display = 'inline-flex';
@@ -165,13 +181,13 @@
         };
 
         lista.innerHTML = videos.map((video, idx) => `
-          <div class="video-item border-line p-8 rounded-6 bg-card cursor-pointer pos-relative" data-idx="${idx}" role="button" tabindex="0" aria-label="Seleccionar ${esc(video.titulo)}">
+          <div class="video-item border-line p-8 rounded-6 bg-card cursor-pointer pos-relative" data-idx="${idx}" role="button" tabindex="0" aria-label="Seleccionar ${esc(textoPorIdioma(video.titulo, lang))}">
             <div class="miniatura pos-relative bg-000 rounded-4 border-line flex-none w-120 h-68 overflow-hidden">
               <div class="play-icon">▶</div>
             </div>
             <div class="detalles flex-1 min-w-0">
-              <div class="titulo">${esc(video.titulo)}</div>
-              <div class="descripcion">${esc(video.descripcion)}</div>
+              <div class="titulo">${esc(textoPorIdioma(video.titulo, lang))}</div>
+              <div class="descripcion">${esc(textoPorIdioma(video.descripcion, lang))}</div>
             </div>
           </div>
         `).join('');
@@ -189,6 +205,12 @@
 
         // Reproducir el primer vídeo por defecto
         seleccionar(videos[0], 0);
+
+        // Re-renderizar si el usuario cambia de idioma desde el switcher de la cabecera
+        const langObserver = new MutationObserver(() => {
+          cargarVideos();
+        });
+        langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
       } catch (e) {
         console.error('Error cargando los vídeos:', e);
         lista.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);">Error al cargar los vídeos.</div>';

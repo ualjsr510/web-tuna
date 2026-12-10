@@ -445,6 +445,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  overflow-y: auto;
+  max-height: 60vh;
 }
 
 /* Cada elemento de la lista: clic para seleccionar el vídeo en el reproductor */
