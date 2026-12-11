@@ -439,46 +439,134 @@ const TunaAjaxFeatures = {
     const esc = TunaApp.format.esc;
 
     if (page === 'Miembros.html') {
-      const members = TunaDB.members.getAll();
-      const layout = document.querySelector('main > div:nth-of-type(2)');
-      const grid = layout?.querySelector('section');
-      const detailBox = layout?.querySelectorAll('section')[members.length > 0 ? members.length : 1] || layout?.lastElementChild?.querySelector('section');
-      if (!grid || members.length === 0) return;
+      const grid = document.getElementById('members-grid');
+      const detailBox = document.getElementById('member-detail-panel');
+      if (!grid) return;
 
-      const renderMemberCard = (m) => {
-        if (!detailBox) return;
-        const img = detailBox.querySelector('img');
-        const strong = detailBox.querySelector('strong');
-        const ps = detailBox.querySelectorAll('p');
-        if (img) img.src = m.foto_url || '../assets/img/galeria_catedral_nocturna.jpg';
-        if (strong) strong.textContent = m.nombre;
-        if (ps[0]) ps[0].textContent = `Instrumento: ${m.instrumento} · En la tuna desde ${m.anio_ingreso}`;
-        if (ps[1]) ps[1].textContent = m.biografia || 'Integrante activo de la Tuna de la Facultad de Derecho de Almería.';
+      const getLang = () => TunaI18n.current || document.documentElement.lang || 'es';
+      const localized = (val, lang) => {
+        if (val && typeof val === 'object') {
+          return val[lang] || val.es || Object.values(val)[0] || '';
+        }
+        return String(val ?? '');
+      };
+      const resolvePhoto = (m) => {
+        const raw = m.foto || m.foto_url || '';
+        if (!raw) return '../assets/img/galeria_catedral_nocturna.jpg';
+        if (/^(https?:\/\/|\.\.?\/|\/)/i.test(raw)) return raw;
+        return `../assets/members_info/${raw}`;
+      };
+      const formatMeta = (instr, anio, lang) => {
+        const yearText = anio ? String(anio) : '—';
+        if (lang === 'en') return `Instrument: ${instr} · In the tuna since ${yearText}`;
+        if (lang === 'fr') return `Instrument : ${instr} · Dans la tuna depuis ${yearText}`;
+        return `Instrumento: ${instr} · En la tuna desde ${yearText}`;
       };
 
-      grid.innerHTML = members.map((m, idx) => `
-        <section class="tarjeta">
-          <div class="d-flex gap-12 items-center">
-            <div class="tuna-photo-frame w-80 h-80 rounded-50pct border-2-gold flex-none shadow-shadow-sm">
-              <img class="rounded-50pct" src="${esc(m.foto_url || '../assets/img/galeria_catedral_nocturna.jpg')}" alt="${esc(m.nombre)}" loading="lazy">
-            </div>
-            <div class="d-flex flex-column gap-4">
-              <strong class="fs-14">${esc(m.nombre)}</strong>
-              <p class="texto-ayuda">${esc(m.instrumento)} (${esc(m.anio_ingreso)})</p>
-              <a class="etiqueta" href="#ficha" data-mem-idx="${idx}">Ver ficha</a>
-            </div>
-          </div>
-        </section>
-      `).join('');
+      const fetchMembers = async () => {
+        for (const url of ['../list_members.php', '../assets/members_info/members.json']) {
+          try {
+            const resp = await fetch(url);
+            if (!resp.ok) continue;
+            const data = await resp.json();
+            if (Array.isArray(data) && data.length > 0) return data;
+          } catch (_) {
+            // Probar siguiente origen
+          }
+        }
+        return TunaDB.members.getAll();
+      };
 
-      grid.querySelectorAll('[data-mem-idx]').forEach(link => {
-        link.addEventListener('click', (e) => {
-          e.preventDefault();
-          const m = members[Number(link.getAttribute('data-mem-idx'))];
-          if (m) renderMemberCard(m);
+      let members = [];
+      let selectedIdx = 0;
+
+      const renderMemberCard = (idx, shouldScrollOnMobile = false) => {
+        const m = members[idx];
+        if (!m || !detailBox) return;
+        selectedIdx = idx;
+        const lang = getLang();
+        const instr = localized(m.instrumento, lang);
+        const bio = localized(m.biografia, lang) || 'Integrante activo de la Tuna de la Facultad de Derecho de Almería.';
+        const photoUrl = resolvePhoto(m);
+
+        const img = document.getElementById('member-detail-img') || detailBox.querySelector('img');
+        const nameEl = document.getElementById('member-detail-name') || detailBox.querySelector('strong');
+        const metaEl = document.getElementById('member-detail-meta') || detailBox.querySelectorAll('p')[0];
+        const bioEl = document.getElementById('member-detail-bio') || detailBox.querySelectorAll('p')[1];
+
+        if (img) {
+          img.src = photoUrl;
+          img.alt = m.nombre || 'Ficha del miembro de la Tuna';
+        }
+        if (nameEl) nameEl.textContent = m.nombre || '—';
+        if (metaEl) metaEl.textContent = formatMeta(instr, m.anio_ingreso, lang);
+        if (bioEl) bioEl.textContent = bio;
+
+        grid.querySelectorAll('.member-card').forEach((card) => {
+          card.classList.toggle('active', Number(card.getAttribute('data-mem-idx')) === idx);
         });
+
+        if (shouldScrollOnMobile && window.innerWidth <= 960) {
+          detailBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+
+      const renderGrid = () => {
+        if (members.length === 0) {
+          grid.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--muted);">No hay miembros disponibles.</div>';
+          return;
+        }
+        const lang = getLang();
+        grid.innerHTML = members.map((m, idx) => {
+          const instr = localized(m.instrumento, lang);
+          const photoUrl = resolvePhoto(m);
+          return `
+            <section class="tarjeta rounded-12 member-card" data-mem-idx="${idx}">
+              <div class="d-flex gap-12 items-center">
+                <div class="tuna-photo-frame w-80 h-80 rounded-50pct border-2-gold flex-none shadow-shadow-sm">
+                  <img class="rounded-50pct" src="${esc(photoUrl)}" alt="${esc(m.nombre)}" loading="lazy">
+                </div>
+                <div class="d-flex flex-column gap-4 min-w-0">
+                  <strong class="fs-14">${esc(m.nombre)}</strong>
+                  <p class="texto-ayuda">${esc(instr)} (${esc(m.anio_ingreso)})</p>
+                  <a class="etiqueta" href="#member-detail-panel" data-mem-idx="${idx}">Ver ficha</a>
+                </div>
+              </div>
+            </section>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('a[data-mem-idx]').forEach((link) => {
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const idx = Number(link.getAttribute('data-mem-idx'));
+            renderMemberCard(idx, true);
+          });
+        });
+
+        renderMemberCard(selectedIdx < members.length ? selectedIdx : 0, false);
+      };
+
+      const backBtn = document.getElementById('member-back-btn');
+      backBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
-      renderMemberCard(members[0]);
+
+      fetchMembers().then((loaded) => {
+        members = Array.isArray(loaded) ? loaded : [];
+        renderGrid();
+
+        let lastLang = getLang();
+        const langObserver = new MutationObserver(() => {
+          const nextLang = getLang();
+          if (nextLang !== lastLang) {
+            lastLang = nextLang;
+            renderGrid();
+          }
+        });
+        langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+      });
     }
 
     if (page === 'Certamenes.html') {

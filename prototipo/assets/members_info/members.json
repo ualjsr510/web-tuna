@@ -1,0 +1,92 @@
+[
+  {
+    "nombre": "Álvaro Ramos",
+    "foto": "alvaro_ramos.jpg",
+    "instrumento": {
+      "es": "Guitarra",
+      "en": "Guitar",
+      "fr": "Guitare"
+    },
+    "anio_ingreso": 2019,
+    "biografia": {
+      "es": "Toca la guitarra desde los 12 años y se unió a la tuna en su primer curso de universidad. Coordina los arreglos armónicos en rondas nocturnas.",
+      "en": "He has played guitar since age 12 and joined the tuna in his first year at university. Coordinates harmonic arrangements during night serenades.",
+      "fr": "Il joue de la guitare depuis l'âge de 12 ans et a rejoint la tuna dès sa première année d'université. Il coordonne les arrangements harmoniques lors des sérénades nocturnes."
+    }
+  },
+  {
+    "nombre": "Daniel Cortés",
+    "foto": "daniel_cortes.jpg",
+    "instrumento": {
+      "es": "Bandurria",
+      "en": "Bandurria",
+      "fr": "Bandurria"
+    },
+    "anio_ingreso": 2021,
+    "biografia": {
+      "es": "Primera bandurria solista en certámenes nacionales. Apasionado de los pasodobles clásicos y la música popular española.",
+      "en": "Lead solo bandurria at national competitions. Passionate about classic pasodobles and traditional Spanish folk music.",
+      "fr": "Première bandurria soliste lors des concours nationaux. Passionné par les pasodobles classiques et la musique populaire espagnole."
+    }
+  },
+  {
+    "nombre": "Irene Vega",
+    "foto": "irene_vega.jpg",
+    "instrumento": {
+      "es": "Laúd",
+      "en": "Lute",
+      "fr": "Luth"
+    },
+    "anio_ingreso": 2022,
+    "biografia": {
+      "es": "Arreglista de boleros y pasacalles. Aporta la base melódica de la cuerda grave en las actuaciones oficiales de la facultad.",
+      "en": "Arranger of boleros and street parades. Provides the melodic bass-string foundation at official faculty performances.",
+      "fr": "Arrangeuse de boléros et de défilés. Elle assure la base mélodique des cordes graves lors des représentations officielles de la faculté."
+    }
+  },
+  {
+    "nombre": "Hugo Santos",
+    "foto": "hugo_santos.jpg",
+    "instrumento": {
+      "es": "Pandero",
+      "en": "Tambourine",
+      "fr": "Tambourin"
+    },
+    "anio_ingreso": 2023,
+    "biografia": {
+      "es": "Especialista en baile de pandero acrobático y animación de pasacalles en bodas, rondas y certámenes universitarios.",
+      "en": "Specialist in acrobatic tambourine dancing and leading street parades at weddings, serenades, and university competitions.",
+      "fr": "Spécialiste de la danse acrobatique du tambourin et de l'animation des défilés lors des mariages, sérénades et concours universitaires."
+    }
+  },
+  {
+    "nombre": "Nuria Lara",
+    "foto": "nuria_lara.jpg",
+    "instrumento": {
+      "es": "Acordeón",
+      "en": "Accordion",
+      "fr": "Accordéon"
+    },
+    "anio_ingreso": 2024,
+    "biografia": {
+      "es": "Aporta armonía tradicional y colorido en rondas nocturnas, serenatas y repertorio hispanoamericano.",
+      "en": "Brings traditional harmony and colour to night serenades and our Hispano-American repertoire.",
+      "fr": "Elle apporte une harmonie traditionnelle et de la couleur aux sérénades nocturnes et au répertoire hispano-américain."
+    }
+  },
+  {
+    "nombre": "Diego Marín",
+    "foto": "diego_marin.jpg",
+    "instrumento": {
+      "es": "Voz",
+      "en": "Vocals",
+      "fr": "Chant"
+    },
+    "anio_ingreso": 2020,
+    "biografia": {
+      "es": "Solista vocal de serenatas, boleros y actos académicos solemnes en la Universidad de Almería.",
+      "en": "Lead vocalist for serenades, boleros, and formal academic ceremonies at the University of Almería.",
+      "fr": "Soliste vocal pour les sérénades, boléros et cérémonies académiques solennelles à l'Université d'Almería."
+    }
+  }
+]

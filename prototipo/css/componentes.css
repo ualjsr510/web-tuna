@@ -934,4 +934,24 @@
 .collapse-collapse { border-collapse: collapse; }
 .ellipsis-ellipsis { text-overflow: ellipsis; }
 .transicion-transform { transition: transform 0.2s; }
+/* Tarjeta interactiva de miembro en Miembros.html */
+.member-card {
+  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.member-card:hover {
+  border-color: var(--gold);
+  background: #fffaf2;
+}
+
+.member-card.active {
+  border-color: var(--gold);
+  background: rgba(205, 187, 156, 0.14);
+  box-shadow: var(--shadow-sm);
+}
+
+.member-card.active .etiqueta {
+  color: var(--accent);
+}
+
 .text-shadow-oscura { text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8); }
