@@ -259,6 +259,8 @@ TunaI18n.addRows([
   ["Acordeón", "Accordion", "Accordéon"],
   ["Voz", "Vocals", "Chant"],
   ["Guitarra", "Guitar", "Guitare"],
+  ["Cargando miembros…", "Loading members…", "Chargement des membres…"],
+  ["No hay miembros disponibles.", "No members available.", "Aucun membre disponible."],
   ["Ficha del miembro", "Member profile", "Fiche du membre"],
   ["Ficha del miembro de la Tuna", "Tuna member profile", "Fiche du membre de la tuna"],
   ["Instrumento: {0} · En la tuna desde {1}", "Instrument: {0} · In the tuna since {1}", "Instrument : {0} · Dans la tuna depuis {1}"],

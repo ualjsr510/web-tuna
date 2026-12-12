@@ -463,7 +463,11 @@ const TunaAjaxFeatures = {
         return `Instrumento: ${instr} · En la tuna desde ${yearText}`;
       };
 
-      const fetchMembers = async () => {
+      // Fotos de relleno y biografía de ejemplo que trae la base de datos: no son datos puestos por el admin
+      const isStockPhoto = (url) => !url || /\/assets\/img\/(galeria_|tuna_oficial_grupo)/.test(url);
+      const SEED_BIO = 'Toca desde los 12 años y se unió a la tuna en su primer curso de universidad.';
+
+      const fetchProfiles = async () => {
         for (const url of ['../list_members.php', '../assets/members_info/members.json']) {
           try {
             const resp = await fetch(url);
@@ -474,7 +478,29 @@ const TunaAjaxFeatures = {
             // Probar siguiente origen
           }
         }
-        return TunaDB.members.getAll();
+        return [];
+      };
+
+      // Con MySQL, la lista (altas, cambios y bajas) es la del panel de administración y
+      // assets/members_info solo completa cada ficha, buscándola por nombre. Sin MySQL se usa el JSON entero.
+      const loadMembers = async () => {
+        const profiles = await fetchProfiles();
+        const dbMembers = TunaDB.members.getAll();
+        if (!TunaDB.state.connectedMysql) return profiles.length > 0 ? profiles : dbMembers;
+
+        const key = (name) => String(name ?? '').trim().toLowerCase();
+        const byName = new Map(profiles.map((p) => [key(p.nombre), p]));
+        return dbMembers.map((m) => {
+          const p = byName.get(key(m.nombre));
+          if (!p) return m;
+          const bio = String(m.biografia ?? '').trim();
+          return {
+            ...m,
+            instrumento: key(p.instrumento?.es) === key(m.instrumento) ? p.instrumento : m.instrumento,
+            foto: isStockPhoto(m.foto_url) ? p.foto : '',
+            biografia: !bio || bio === SEED_BIO ? p.biografia : bio
+          };
+        });
       };
 
       let members = [];
@@ -499,21 +525,23 @@ const TunaAjaxFeatures = {
           img.alt = m.nombre || 'Ficha del miembro de la Tuna';
         }
         if (nameEl) nameEl.textContent = m.nombre || '—';
-        if (metaEl) metaEl.textContent = formatMeta(instr, m.anio_ingreso, lang);
+        // Si el instrumento no trae traducciones, se escribe en español y lo traduce TunaI18n
+        const metaLang = typeof m.instrumento === 'object' ? lang : 'es';
+        if (metaEl) metaEl.textContent = formatMeta(instr, m.anio_ingreso, metaLang);
         if (bioEl) bioEl.textContent = bio;
 
         grid.querySelectorAll('.member-card').forEach((card) => {
           card.classList.toggle('active', Number(card.getAttribute('data-mem-idx')) === idx);
         });
 
-        if (shouldScrollOnMobile && window.innerWidth <= 960) {
+        if (shouldScrollOnMobile && window.innerWidth <= 980) {
           detailBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       };
 
       const renderGrid = () => {
         if (members.length === 0) {
-          grid.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--muted);">No hay miembros disponibles.</div>';
+          grid.innerHTML = '<div class="members-estado">No hay miembros disponibles.</div>';
           return;
         }
         const lang = getLang();
@@ -529,18 +557,18 @@ const TunaAjaxFeatures = {
                 <div class="d-flex flex-column gap-4 min-w-0">
                   <strong class="fs-14">${esc(m.nombre)}</strong>
                   <p class="texto-ayuda">${esc(instr)} (${esc(m.anio_ingreso)})</p>
-                  <a class="etiqueta" href="#member-detail-panel" data-mem-idx="${idx}">Ver ficha</a>
+                  <a class="etiqueta" href="#member-detail-panel">Ver ficha</a>
                 </div>
               </div>
             </section>
           `;
         }).join('');
 
-        grid.querySelectorAll('a[data-mem-idx]').forEach((link) => {
-          link.addEventListener('click', (e) => {
+        // Responde toda la tarjeta; el enlace «Ver ficha» queda dentro para el teclado
+        grid.querySelectorAll('.member-card').forEach((card) => {
+          card.addEventListener('click', (e) => {
             e.preventDefault();
-            const idx = Number(link.getAttribute('data-mem-idx'));
-            renderMemberCard(idx, true);
+            renderMemberCard(Number(card.getAttribute('data-mem-idx')), true);
           });
         });
 
@@ -553,7 +581,7 @@ const TunaAjaxFeatures = {
         grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
-      fetchMembers().then((loaded) => {
+      loadMembers().then((loaded) => {
         members = Array.isArray(loaded) ? loaded : [];
         renderGrid();
 
