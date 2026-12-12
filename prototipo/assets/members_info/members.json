@@ -1,5 +1,6 @@
 [
   {
+    "id": 1,
     "nombre": "Álvaro Ramos",
     "foto": "alvaro_ramos.jpg",
     "instrumento": {
@@ -15,6 +16,7 @@
     }
   },
   {
+    "id": 2,
     "nombre": "Daniel Cortés",
     "foto": "daniel_cortes.jpg",
     "instrumento": {
@@ -30,6 +32,7 @@
     }
   },
   {
+    "id": 3,
     "nombre": "Irene Vega",
     "foto": "irene_vega.jpg",
     "instrumento": {
@@ -45,6 +48,7 @@
     }
   },
   {
+    "id": 4,
     "nombre": "Hugo Santos",
     "foto": "hugo_santos.jpg",
     "instrumento": {
@@ -60,6 +64,7 @@
     }
   },
   {
+    "id": 5,
     "nombre": "Nuria Lara",
     "foto": "nuria_lara.jpg",
     "instrumento": {
@@ -75,6 +80,7 @@
     }
   },
   {
+    "id": 6,
     "nombre": "Diego Marín",
     "foto": "diego_marin.jpg",
     "instrumento": {

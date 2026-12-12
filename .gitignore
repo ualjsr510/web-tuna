@@ -20,3 +20,6 @@ prototipo.zip
 
 # Credenciales locales MySQL XAMPP
 app/Config/db.local.php
+
+# Fotos de miembros subidas desde el panel
+prototipo/assets/members_uploads/

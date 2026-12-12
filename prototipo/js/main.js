@@ -482,7 +482,7 @@ const TunaAjaxFeatures = {
       };
 
       // Con MySQL, la lista (altas, cambios y bajas) es la del panel de administración y
-      // assets/members_info solo completa cada ficha, buscándola por nombre. Sin MySQL se usa el JSON entero.
+      // assets/members_info solo completa cada ficha, buscándola por id (o por nombre si no lo trae). Sin MySQL se usa el JSON entero.
       const loadMembers = async () => {
         const profiles = await fetchProfiles();
         const dbMembers = TunaDB.members.getAll();
@@ -490,8 +490,9 @@ const TunaAjaxFeatures = {
 
         const key = (name) => String(name ?? '').trim().toLowerCase();
         const byName = new Map(profiles.map((p) => [key(p.nombre), p]));
+        const byId = new Map(profiles.filter((p) => p.id).map((p) => [Number(p.id), p]));
         return dbMembers.map((m) => {
-          const p = byName.get(key(m.nombre));
+          const p = byId.get(Number(m.id)) || byName.get(key(m.nombre));
           if (!p) return m;
           const bio = String(m.biografia ?? '').trim();
           return {

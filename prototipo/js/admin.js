@@ -710,11 +710,24 @@ const TunaAdmin = {
   // =========================================================================
   // 6. CRUD COMPLETO DE MIEMBROS (MiembroNuevo.html, MiembrosGestion.html)
   // =========================================================================
+  // Foto elegida en el formulario: undefined si no hay ninguna, null si no es válida
+  readMemberPhoto(input) {
+    const file = input?.files?.[0];
+    if (!file) return undefined;
+    let error = '';
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) error = 'La foto debe ser una imagen JPG, PNG o WebP.';
+    else if (file.size > 5 * 1024 * 1024) error = 'La foto no puede superar los 5 MB.';
+    if (!error) return file;
+    if (window.TunaValidator) TunaValidator.setFieldError(input, error);
+    else TunaApp.showToast(error, 'error');
+    return null;
+  },
+
   initMemberCreatePage() {
     const formCard = document.querySelector('main > section');
     if (!formCard) return;
     const inputs = formCard.querySelectorAll('input');
-    const [nombreEl, instrEl, anioEl] = inputs;
+    const [nombreEl, instrEl, anioEl, fotoEl] = inputs;
     const bioEl = formCard.querySelector('textarea');
     const saveBtn = formCard.querySelector('button[type="button"]');
 
@@ -732,9 +745,12 @@ const TunaAdmin = {
         if (window.TunaValidator) TunaValidator.setFieldError(anioEl, `El año de ingreso debe estar entre 1993 (fundación) y ${maxYr}.`);
         ok = false;
       }
+      const foto = this.readMemberPhoto(fotoEl);
+      if (foto === null) ok = false;
       if (!ok) return;
 
       const res = await TunaDB.members.createAsync({
+        foto,
         nombre: nombreEl.value.trim(),
         instrumento: instrEl.value.trim(),
         anio_ingreso: yr,
@@ -757,7 +773,7 @@ const TunaAdmin = {
     const searchBtn = searchInput?.nextElementSibling;
     const filterBar = searchInput?.parentElement;
     const tbody = main.querySelector('table tbody');
-    const countP = main.querySelector('table')?.nextElementSibling;
+    const countP = main.querySelector('.texto-ayuda');
     const detailSection = main.querySelectorAll('section')[0];
     if (!tbody || !detailSection) return;
 
@@ -782,7 +798,8 @@ const TunaAdmin = {
       `);
     }
 
-    const [editName, editInstr, editYear] = detailSection.querySelectorAll('input');
+    const [editName, editInstr, editYear, editPhoto] = detailSection.querySelectorAll('input');
+    const editBio = detailSection.querySelector('textarea');
     const saveBtn = detailSection.querySelector('button[type="button"]');
     const deleteToggleLink = detailSection.querySelectorAll('a[data-noop="1"]')[0];
     const confirmBox = detailSection.querySelector('section');
@@ -797,6 +814,8 @@ const TunaAdmin = {
       editName.value = m.nombre || '';
       editInstr.value = m.instrumento || '';
       editYear.value = m.anio_ingreso || 2020;
+      if (editPhoto) editPhoto.value = '';
+      if (editBio) editBio.value = m.biografia || '';
       if (confirmBox) confirmBox.style.display = 'none';
     };
 
@@ -847,19 +866,25 @@ const TunaAdmin = {
         if (window.TunaValidator) TunaValidator.setFieldError(editYear, 'Año fuera de rango (1993 - actual).');
         ok = false;
       }
+      const foto = this.readMemberPhoto(editPhoto);
+      if (foto === null) ok = false;
       if (!ok) return;
 
       const res = await TunaDB.members.updateAsync({
+        foto,
         id: selectedMember.id,
         nombre: editName.value.trim(),
         instrumento: editInstr.value.trim(),
         anio_ingreso: yr,
-        biografia: selectedMember.biografia || ''
+        biografia: editBio ? editBio.value.trim() : (selectedMember.biografia || '')
       });
-      if (res.success) {
-        TunaApp.showToast(`Miembro «${editName.value.trim()}» actualizado en MySQL`, 'success');
-        loadTable();
+      if (!res.success) {
+        TunaApp.showToast(res.error || 'Error al actualizar el miembro.', 'error');
+        return;
       }
+      if (res.member) selectMember(res.member);
+      TunaApp.showToast(`Miembro «${editName.value.trim()}» actualizado en MySQL`, 'success');
+      loadTable();
     });
 
     deleteToggleLink?.removeAttribute('data-noop');

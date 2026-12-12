@@ -93,11 +93,19 @@ const TunaDB = {
     const fetchOpts = { method: method.toUpperCase(), credentials: 'same-origin', headers };
 
     if (!isGet) {
-      headers['Content-Type'] = 'application/json';
       if (this.state.csrfToken) {
         headers['X-CSRF-Token'] = this.state.csrfToken;
       }
-      fetchOpts.body = JSON.stringify({ ...payload, _csrf: this.state.csrfToken });
+      if (Object.values(payload).some((v) => v instanceof File)) {
+        // Con ficheros se envía como formulario; el Content-Type (con su boundary) lo pone el navegador
+        const form = new FormData();
+        Object.entries(payload).forEach(([k, v]) => { if (v !== undefined && v !== null) form.append(k, v); });
+        form.append('_csrf', this.state.csrfToken || '');
+        fetchOpts.body = form;
+      } else {
+        headers['Content-Type'] = 'application/json';
+        fetchOpts.body = JSON.stringify({ ...payload, _csrf: this.state.csrfToken });
+      }
     }
 
     const response = await fetch(url, fetchOpts);
