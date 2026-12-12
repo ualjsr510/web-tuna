@@ -967,3 +967,15 @@
 }
 
 .text-shadow-oscura { text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8); }
+
+/* Gráficas y totales del panel de administración */
+.grafica { display: flex; align-items: stretch; gap: 8px; height: 170px; padding: 0 6px; }
+.grafica-mes { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; min-width: 0; text-align: center; }
+.grafica-mes > .texto-mini { border-top: 1px solid var(--accent); padding-top: 4px; }
+.grafica-barra { flex: none; height: calc((100% - 22px) * var(--valor, 0)); background: var(--gold); border-radius: 3px 3px 0 0; }
+
+@media (max-width: 900px) {
+  .rejilla-totales { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+[hidden] { display: none !important; }

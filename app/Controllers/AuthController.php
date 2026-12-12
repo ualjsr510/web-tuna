@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\Mailer;
 use App\Core\Security;
 use App\Core\Validator;
 use App\Models\UserModel;
@@ -178,6 +179,78 @@ class AuthController extends Controller
         Security::audit((int)$current['id'], 'PROFILE_UPDATED', 'usuarios', (string)$current['id'], 'Datos personales actualizados');
 
         $this->json(['success' => true, 'user' => $updated]);
+    }
+
+    private const RESET_TTL_SECONDS = 3600;
+    private const RESET_MAX_PER_WINDOW = 3;
+
+    /** Firma del enlace: depende del hash actual, así que deja de valer al cambiar la contraseña. */
+    private function resetSignature(int $userId, int $expires, string $passwordHash): string
+    {
+        return hash_hmac('sha256', "reset|{$userId}|{$expires}", $passwordHash);
+    }
+
+    public function requestPasswordReset(): never
+    {
+        $input = $this->getInput();
+        $this->requirePostAndCsrf($input);
+
+        $v = new Validator();
+        $email = $v->email('email', $input['email'] ?? '');
+        if ($v->hasErrors()) {
+            $this->json(['success' => false, 'error' => $v->firstError(), 'errors' => $v->getErrors()], 422);
+        }
+
+        $user = (new UserModel())->findByEmail($email);
+        if ($user && Security::countRecentAudit('PASSWORD_RESET_REQUEST', (string)$user['id'], 15) < self::RESET_MAX_PER_WINDOW) {
+            $id = (int)$user['id'];
+            $expires = time() + self::RESET_TTL_SECONDS;
+            $token = $id . '.' . $expires . '.' . $this->resetSignature($id, $expires, (string)$user['password_hash']);
+            $base = Mailer::baseUrl();
+            Security::audit($id, 'PASSWORD_RESET_REQUEST', 'usuarios', (string)$id, 'Solicitud de recuperación de contraseña');
+            if ($base !== null) {
+                Mailer::send(
+                    (string)$user['email'],
+                    'Recupera tu contraseña · Tuna de Derecho de Almería',
+                    "Hola, {$user['nombre']}:\n\n"
+                    . "Hemos recibido una solicitud para cambiar tu contraseña. Abre este enlace para elegir una nueva:\n\n"
+                    . "{$base}/prototipo/visitante/RecuperarContrasena.html#token={$token}\n\n"
+                    . "El enlace caduca en una hora y solo se puede usar una vez. Si no lo has pedido tú, ignora este correo.\n"
+                );
+            } else {
+                error_log('Recuperar contraseña: define TUNA_BASE_URL con la dirección pública de la web.');
+            }
+        }
+
+        // La respuesta es la misma exista o no la cuenta, para no revelar qué correos están registrados
+        $this->json(['success' => true, 'message' => 'Si el correo está registrado, recibirás un enlace para cambiar la contraseña.']);
+    }
+
+    public function resetPassword(): never
+    {
+        $input = $this->getInput();
+        $this->requirePostAndCsrf($input);
+
+        $v = new Validator();
+        $newPwd = $v->strongPassword('newPassword', $input['newPassword'] ?? '', 6);
+        if ($newPwd !== (string)($input['confirmPassword'] ?? '')) {
+            $v->addError('confirmPassword', 'La confirmación no coincide con la nueva contraseña.');
+        }
+        if ($v->hasErrors()) {
+            $this->json(['success' => false, 'error' => $v->firstError(), 'errors' => $v->getErrors()], 422);
+        }
+
+        $userModel = new UserModel();
+        $valid = preg_match('/^(\d{1,10})\.(\d{10})\.([a-f0-9]{64})$/', (string)($input['token'] ?? ''), $m) === 1
+            && (int)$m[2] >= time();
+        $hash = $valid ? $userModel->getPasswordHashById((int)$m[1]) : null;
+        if (!$hash || !hash_equals($this->resetSignature((int)$m[1], (int)$m[2], $hash), $m[3])) {
+            $this->json(['success' => false, 'error' => 'El enlace no es válido o ha caducado. Solicita uno nuevo.'], 422);
+        }
+
+        $userModel->updatePassword((int)$m[1], $newPwd);
+        Security::audit((int)$m[1], 'PASSWORD_RESET', 'usuarios', $m[1], 'Contraseña restablecida con enlace de recuperación');
+        $this->json(['success' => true, 'message' => 'Contraseña cambiada. Ya puedes iniciar sesión.']);
     }
 
     public function changePassword(): never

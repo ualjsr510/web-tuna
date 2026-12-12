@@ -57,6 +57,12 @@ La aplicación cuenta con una capa ORM client-side (`prototipo/js/db.js`) conect
 - **Cliente de prueba:** `marta.gil@ual.es` · Clave: `cliente123`
 - **Administrador:** `admin@derechoual.es` · Clave: `admin123`
 
+### Notas de despliegue
+
+- `install.php` solo se abre desde el propio servidor (`http://localhost/...`).
+- **Recuperar contraseña:** si el servidor no tiene correo configurado (lo normal en XAMPP), el mensaje con el enlace se guarda en `storage/correo/*.eml`. En un servidor público hay que definir la variable de entorno `TUNA_BASE_URL` con la dirección de la web.
+- Las imágenes subidas desde el panel se guardan en `prototipo/assets/*_uploads/` y no van a git: hay que copiarlas junto con la base de datos.
+
 ---
 
 ## Ramas del Repositorio

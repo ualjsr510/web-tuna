@@ -10,6 +10,19 @@ const TunaAdmin = {
     return user ? `${user.nombre} ${user.apellidos || ''}`.trim() : (fallback || 'Cliente web');
   },
 
+  // Imagen elegida en el formulario: undefined si no hay ninguna, null si no es válida
+  readImageFile(input) {
+    const file = input?.files?.[0];
+    if (!file) return undefined;
+    let error = '';
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) error = 'La foto debe ser una imagen JPG, PNG o WebP.';
+    else if (file.size > 5 * 1024 * 1024) error = 'La foto no puede superar los 5 MB.';
+    if (!error) return file;
+    if (window.TunaValidator) TunaValidator.setFieldError(input, error);
+    else TunaApp.showToast(error, 'error');
+    return null;
+  },
+
   exportJsonFile(filename, data) {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -30,6 +43,7 @@ const TunaAdmin = {
     const f = TunaApp.format;
     const contracts = TunaDB.contracts.getAll();
     const orders = TunaDB.orders.getAll();
+    this.renderStats(contracts, orders);
 
     const lc = document.getElementById('admin-last-contracts');
     if (lc) {
@@ -91,6 +105,41 @@ const TunaAdmin = {
       `;
       main.insertAdjacentHTML('beforeend', auditHtml);
     }
+  },
+
+  // Totales y gráficas de los últimos 12 meses, calculados con los datos de MySQL
+  renderStats(contracts, orders) {
+    const f = TunaApp.format;
+    const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const now = new Date();
+    const thisMonth = monthKey(now);
+    const months = Array.from({ length: 12 }, (_, i) => monthKey(new Date(now.getFullYear(), now.getMonth() - 11 + i, 1)));
+    // «created» llega como dd/mm/aaaa
+    const contractMonth = (c) => String(c.created || '').split('/').reverse().slice(0, 2).join('-');
+    const orderMonth = (o) => String(o.date || '').slice(0, 7);
+    // Las transferencias pendientes aún no se han cobrado y los pedidos devueltos se han reembolsado
+    const paid = orders.filter((o) => !['Pendiente', 'Devuelto'].includes(o.status));
+    const sum = (list) => list.reduce((acc, o) => acc + Number(o.total || 0), 0);
+
+    const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    set('stat-contracts', contracts.filter((c) => c.status === 'Pendiente').length);
+    set('stat-orders', orders.filter((o) => ['Pendiente', 'En preparación'].includes(o.status)).length);
+    set('stat-income', f.money(sum(paid.filter((o) => orderMonth(o) === thisMonth))));
+    set('stat-clients', TunaDB.users.getAll().filter((u) => u.rol === 'cliente' && String(u.fechaRegistro || '').startsWith(thisMonth)).length);
+
+    const chart = (id, values, label) => {
+      const box = document.getElementById(id);
+      if (!box) return;
+      const max = Math.max(...values, 1);
+      box.innerHTML = values.map((v, i) => {
+        const [year, month] = months[i].split('-');
+        const text = `${month}/${year}: ${label(v)}`;
+        return `<div class="grafica-mes" title="${f.esc(text)}" role="img" aria-label="${f.esc(text)}"><div class="grafica-barra"></div><span class="texto-mini">${month}</span></div>`;
+      }).join('');
+      box.querySelectorAll('.grafica-barra').forEach((bar, i) => { bar.style.setProperty('--valor', values[i] / max); });
+    };
+    chart('chart-contracts', months.map((m) => contracts.filter((c) => contractMonth(c) === m).length), String);
+    chart('chart-sales', months.map((m) => sum(paid.filter((o) => orderMonth(o) === m))), (v) => f.money(v));
   },
 
   // =========================================================================
@@ -477,7 +526,7 @@ const TunaAdmin = {
     if (!formCard) return;
 
     const inputs = formCard.querySelectorAll('input');
-    const [nombreEl, precioEl, stockEl] = inputs;
+    const [nombreEl, precioEl, stockEl, imagenEl] = inputs;
     const catSel = formCard.querySelector('select');
     const descEl = formCard.querySelector('textarea');
     const saveBtn = formCard.querySelector('button[type="button"]');
@@ -513,9 +562,12 @@ const TunaAdmin = {
         if (window.TunaValidator) TunaValidator.setFieldError(descEl, 'Escribe una descripción de al menos 10 caracteres.');
         ok = false;
       }
+      const imagen = this.readImageFile(imagenEl);
+      if (imagen === null) ok = false;
       if (!ok) return;
 
       const res = await TunaDB.products.createAsync({
+        imagen,
         nombre: nombreEl.value.trim(),
         categoria: catSel?.value || 'indumentaria',
         precio: pVal,
@@ -541,7 +593,7 @@ const TunaAdmin = {
     const searchBtn = searchInput?.nextElementSibling;
     const filterBar = searchInput?.parentElement;
     const tbody = main.querySelector('table tbody');
-    const countP = main.querySelector('table')?.nextElementSibling;
+    const countP = main.querySelector('.texto-ayuda');
     const detailSection = main.querySelectorAll('section')[0];
 
     if (!tbody || !detailSection) return;
@@ -575,7 +627,7 @@ const TunaAdmin = {
     }
 
     const detailInputs = detailSection.querySelectorAll('input');
-    const [editName, editPrice, editStock] = detailInputs;
+    const [editName, editPrice, editStock, editImage] = detailInputs;
     if (editPrice) editPrice.step = '0.01';
     const editDesc = detailSection.querySelector('textarea');
     const saveBtn = detailSection.querySelector('button[type="button"]');
@@ -595,6 +647,7 @@ const TunaAdmin = {
       editPrice.value = Number(prod.precio || 0).toFixed(2);
       editStock.value = prod.stock ?? 0;
       editDesc.value = prod.descripcion || '';
+      if (editImage) editImage.value = '';
       if (confirmBox) confirmBox.style.display = 'none';
     };
 
@@ -657,9 +710,12 @@ const TunaAdmin = {
         if (window.TunaValidator) TunaValidator.setFieldError(editDesc, 'La descripción debe tener al menos 10 caracteres.');
         ok = false;
       }
+      const imagen = this.readImageFile(editImage);
+      if (imagen === null) ok = false;
       if (!ok) return;
 
       const res = await TunaDB.products.updateAsync({
+        imagen,
         id: selectedProduct.id,
         nombre: editName.value.trim(),
         precio: pVal,
@@ -668,6 +724,7 @@ const TunaAdmin = {
         categoria: selectedProduct.categoria
       });
       if (res.success) {
+        if (res.product) selectProduct(res.product);
         TunaApp.showToast(`Producto «${editName.value.trim()}» actualizado en MySQL`, 'success');
         loadTable();
       } else {
@@ -710,19 +767,6 @@ const TunaAdmin = {
   // =========================================================================
   // 6. CRUD COMPLETO DE MIEMBROS (MiembroNuevo.html, MiembrosGestion.html)
   // =========================================================================
-  // Foto elegida en el formulario: undefined si no hay ninguna, null si no es válida
-  readMemberPhoto(input) {
-    const file = input?.files?.[0];
-    if (!file) return undefined;
-    let error = '';
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) error = 'La foto debe ser una imagen JPG, PNG o WebP.';
-    else if (file.size > 5 * 1024 * 1024) error = 'La foto no puede superar los 5 MB.';
-    if (!error) return file;
-    if (window.TunaValidator) TunaValidator.setFieldError(input, error);
-    else TunaApp.showToast(error, 'error');
-    return null;
-  },
-
   initMemberCreatePage() {
     const formCard = document.querySelector('main > section');
     if (!formCard) return;
@@ -745,7 +789,7 @@ const TunaAdmin = {
         if (window.TunaValidator) TunaValidator.setFieldError(anioEl, `El año de ingreso debe estar entre 1993 (fundación) y ${maxYr}.`);
         ok = false;
       }
-      const foto = this.readMemberPhoto(fotoEl);
+      const foto = this.readImageFile(fotoEl);
       if (foto === null) ok = false;
       if (!ok) return;
 
@@ -866,7 +910,7 @@ const TunaAdmin = {
         if (window.TunaValidator) TunaValidator.setFieldError(editYear, 'Año fuera de rango (1993 - actual).');
         ok = false;
       }
-      const foto = this.readMemberPhoto(editPhoto);
+      const foto = this.readImageFile(editPhoto);
       if (foto === null) ok = false;
       if (!ok) return;
 
@@ -937,7 +981,7 @@ const TunaAdmin = {
     }
 
     const inputs = formCard.querySelectorAll('input');
-    const [nombreEl, fechaEl, lugarEl] = inputs;
+    const [nombreEl, fechaEl, lugarEl, cartelEl] = inputs;
     const premiosEl = formCard.querySelector('textarea');
     const saveBtn = formCard.querySelector('button[type="button"]');
 
@@ -956,9 +1000,12 @@ const TunaAdmin = {
         if (window.TunaValidator) TunaValidator.setFieldError(lugarEl, 'Indica la ciudad o sede del certamen (ej. Granada).');
         ok = false;
       }
+      const cartel = this.readImageFile(cartelEl);
+      if (cartel === null) ok = false;
       if (!ok) return;
 
       const res = await TunaDB.contests.createAsync({
+        cartel,
         nombre: nombreEl.value.trim(),
         fecha: fechaEl.value,
         lugar: lugarEl.value.trim(),
@@ -981,7 +1028,7 @@ const TunaAdmin = {
     const searchBtn = searchInput?.nextElementSibling;
     const filterBar = searchInput?.parentElement;
     const tbody = main.querySelector('table tbody');
-    const countP = main.querySelector('table')?.nextElementSibling;
+    const countP = main.querySelector('.texto-ayuda');
     const detailSection = main.querySelectorAll('section')[0];
     if (!tbody || !detailSection) return;
 
@@ -1007,7 +1054,7 @@ const TunaAdmin = {
       });
     }
 
-    const [editName, editDate, editLugar] = detailSection.querySelectorAll('input');
+    const [editName, editDate, editLugar, editCartel] = detailSection.querySelectorAll('input');
     const editPremios = detailSection.querySelector('textarea');
     const saveBtn = detailSection.querySelector('button[type="button"]');
     const deleteToggleLink = detailSection.querySelectorAll('a[data-noop="1"]')[0];
@@ -1024,6 +1071,7 @@ const TunaAdmin = {
       editDate.value = c.fecha || '';
       editLugar.value = c.lugar || '';
       editPremios.value = c.premios || '';
+      if (editCartel) editCartel.value = '';
       if (confirmBox) confirmBox.style.display = 'none';
     };
 
@@ -1079,19 +1127,25 @@ const TunaAdmin = {
         if (window.TunaValidator) TunaValidator.setFieldError(editLugar, 'Indica la ciudad.');
         ok = false;
       }
+      const cartel = this.readImageFile(editCartel);
+      if (cartel === null) ok = false;
       if (!ok) return;
 
       const res = await TunaDB.contests.updateAsync({
+        cartel,
         id: selectedContest.id,
         nombre: editName.value.trim(),
         fecha: editDate.value,
         lugar: editLugar.value.trim(),
         premios: editPremios.value.trim()
       });
-      if (res.success) {
-        TunaApp.showToast(`Certamen «${editName.value.trim()}» actualizado en MySQL`, 'success');
-        loadTable();
+      if (!res.success) {
+        TunaApp.showToast(res.error || 'Error al guardar cambios.', 'error');
+        return;
       }
+      if (res.contest) selectContest(res.contest);
+      TunaApp.showToast(`Certamen «${editName.value.trim()}» actualizado en MySQL`, 'success');
+      loadTable();
     });
 
     deleteToggleLink?.removeAttribute('data-noop');

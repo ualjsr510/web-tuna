@@ -309,11 +309,11 @@
       const cityEl = document.getElementById('ship-city');
       const provinceEl = document.getElementById('ship-province');
 
-      if (nameEl) nameEl.value = (user ? `${user.nombre} ${user.apellidos || ''}` : saved.name) || 'Marta Gil Sánchez';
-      if (phoneEl) phoneEl.value = (user && user.telefono ? user.telefono : saved.phone) || '685 99 55 10';
-      if (streetEl) streetEl.value = saved.street || 'Calle Real 12, 2ºB';
-      if (postalEl) postalEl.value = saved.postalCode || '04001';
-      if (cityEl) cityEl.value = saved.city || 'Almería';
+      if (nameEl) nameEl.value = (user ? `${user.nombre} ${user.apellidos || ''}` : saved.name) || '';
+      if (phoneEl) phoneEl.value = (user && user.telefono ? user.telefono : saved.phone) || '';
+      if (streetEl) streetEl.value = saved.street || '';
+      if (postalEl) postalEl.value = saved.postalCode || '';
+      if (cityEl) cityEl.value = saved.city || '';
       if (provinceEl) provinceEl.value = saved.province || 'Almería';
     });
 

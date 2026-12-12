@@ -108,149 +108,10 @@
       <!-- CATÁLOGO PRINCIPAL Y FICHA DETALLADA (LAYOUT EN 2 COLUMNAS RESPONSIVE) -->
       <div class="cat-main-layout d-flex gap-24 items-start apilar-tablet">
         
-        <!-- REJILLA DE PRODUCTOS (8 PRODUCTOS CLAVE DEL WIREFRAME) -->
+        <!-- REJILLA DE PRODUCTOS (la rellena js/catalog.js) -->
         <div class="flex-1 min-w-0">
           <section id="catalog-grid" class="responsive-grid-3 d-grid cols-3 gap-18 rejilla-movil">
-            
-            <!-- Producto 1 -->
-            <article class="catalog-card" data-cat="indumentaria" data-name="Capa tradicional de paño" data-price="25">
-              <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
-                <img src="../assets/img/prod_capa.jpg" alt="Capa tradicional" loading="lazy">
-                <span class="badge-gold pos-absolute top-6 left-6">Más vendido</span>
-              </div>
-              <div class="d-flex flex-column gap-4 flex-1">
-                <span class="fs-11 c-muted fw-600">Indumentaria</span>
-                <strong class="fs-14 c-ink">Capa tradicional de paño</strong>
-                <span class="fs-11_5 c-gold-dark">★★★★★ 4.9 (42)</span>
-                <span class="fs-16 fw-500 c-accent font-serif mt-4">25,00 €</span>
-              </div>
-              <div class="d-flex gap-8 mt-auto">
-                <button class="btn btn-soft btn-sm flex-1" type="button" onclick="selectCatalogProduct('prod-1', 'Capa tradicional de paño', 25.00, '../assets/img/prod_capa.jpg', 'Confeccionada en paño negro de máxima calidad con forro interior rojo púrpura de la Facultad de Derecho. Incluye tirantes de sujeción reforzados y espacio preparado para cintas.', 'S|M|L|XL|A medida')">Ver detalle</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="addToCart('Capa tradicional de paño', 25.00)">+ Cesta</button>
-              </div>
-            </article>
-
-            <!-- Producto 2 -->
-            <article class="catalog-card" data-cat="musica" data-name="CD 'Veinticinco Años de Ronda'" data-price="12">
-              <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
-                <img src="../assets/img/prod_cd_vinilo.jpg" alt="CD XXV Aniversario" loading="lazy">
-                <span class="badge-accent pos-absolute top-6 left-6">Nuevo</span>
-              </div>
-              <div class="d-flex flex-column gap-4 flex-1">
-                <span class="fs-11 c-muted fw-600">Música</span>
-                <strong class="fs-14 c-ink">CD 'XXV Aniversario'</strong>
-                <span class="fs-11_5 c-gold-dark">★★★★★ 5.0 (28)</span>
-                <span class="fs-16 fw-500 c-accent font-serif mt-4">12,00 €</span>
-              </div>
-              <div class="d-flex gap-8 mt-auto">
-                <button class="btn btn-soft btn-sm flex-1" type="button" onclick="selectCatalogProduct('prod-2', 'CD XXV Aniversario', 12.00, '../assets/img/prod_cd_vinilo.jpg', 'Grabación oficial conmemorativa del XXV Aniversario. 16 temas clásicos y piezas galardonadas en certámenes nacionales con libreto ilustrado de 20 páginas.', 'CD Físico|Edición Digipack|Descarga Digital FLAC')">Ver detalle</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="addToCart('CD XXV Aniversario', 12.00)">+ Cesta</button>
-              </div>
-            </article>
-
-            <!-- Producto 3 -->
-            <article class="catalog-card" data-cat="indumentaria" data-name="Sudadera 'Derecho Almería'" data-price="28">
-              <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
-                <img src="../assets/img/prod_sudadera.jpg" alt="Sudadera Derecho" loading="lazy">
-                <span class="badge-gold pos-absolute top-6 left-6">Popular</span>
-              </div>
-              <div class="d-flex flex-column gap-4 flex-1">
-                <span class="fs-11 c-muted fw-600">Indumentaria</span>
-                <strong class="fs-14 c-ink">Sudadera 'Derecho Almería'</strong>
-                <span class="fs-11_5 c-gold-dark">★★★★★ 4.8 (35)</span>
-                <span class="fs-16 fw-500 c-accent font-serif mt-4">28,00 €</span>
-              </div>
-              <div class="d-flex gap-8 mt-auto">
-                <button class="btn btn-soft btn-sm flex-1" type="button" onclick="selectCatalogProduct('prod-3', 'Sudadera Derecho Almería', 28.00, '../assets/img/prod_sudadera.jpg', 'Algodón orgánico 320g color granate institucional con el escudo bordado en hilo dorado y tipografía universitaria. Corte unisex con capucha ajustable.', 'XS|S|M|L|XL|XXL')">Ver detalle</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="addToCart('Sudadera Derecho Almería', 28.00)">+ Cesta</button>
-              </div>
-            </article>
-
-            <!-- Producto 4 -->
-            <article class="catalog-card" data-cat="instrumentos" data-name="Pandero decorado con cintas" data-price="18">
-              <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
-                <img src="../assets/img/prod_pandero.jpg" alt="Pandero decorado" loading="lazy">
-              </div>
-              <div class="d-flex flex-column gap-4 flex-1">
-                <span class="fs-11 c-muted fw-600">Instrumentos</span>
-                <strong class="fs-14 c-ink">Pandero decorado</strong>
-                <span class="fs-11_5 c-gold-dark">★★★★☆ 4.7 (19)</span>
-                <span class="fs-16 fw-500 c-accent font-serif mt-4">18,00 €</span>
-              </div>
-              <div class="d-flex gap-8 mt-auto">
-                <button class="btn btn-soft btn-sm flex-1" type="button" onclick="selectCatalogProduct('prod-4', 'Pandero decorado con cintas', 18.00, '../assets/img/prod_pandero.jpg', 'Pandereta de madera de haya con sonajas de latón y piel de cabra tensada a mano, decorada con cintas bicolores roja y amarilla de 80 cm.', '20 cm|25 cm (Estándar)|28 cm')">Ver detalle</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="addToCart('Pandero decorado', 18.00)">+ Cesta</button>
-              </div>
-            </article>
-
-            <!-- Producto 5 -->
-            <article class="catalog-card" data-cat="recuerdos" data-name="Parche oficial bordado UAL" data-price="6">
-              <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
-                <img src="../assets/img/prod_parche.jpg" alt="Parche bordado" loading="lazy">
-              </div>
-              <div class="d-flex flex-column gap-4 flex-1">
-                <span class="fs-11 c-muted fw-600">Recuerdos</span>
-                <strong class="fs-14 c-ink">Parche oficial bordado</strong>
-                <span class="fs-11_5 c-gold-dark">★★★★★ 4.9 (53)</span>
-                <span class="fs-16 fw-500 c-accent font-serif mt-4">6,00 €</span>
-              </div>
-              <div class="d-flex gap-8 mt-auto">
-                <button class="btn btn-soft btn-sm flex-1" type="button" onclick="selectCatalogProduct('prod-5', 'Parche oficial bordado UAL', 6.00, '../assets/img/prod_parche.jpg', 'Emblema oficial de la Tuna de Derecho de Almería con hilo de oro y seda sobre fondo negro. Apto para coser en capa, jubón o mochila.', '8 cm redondo|10 cm escudo')">Ver detalle</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="addToCart('Parche bordado', 6.00)">+ Cesta</button>
-              </div>
-            </article>
-
-            <!-- Producto 6 -->
-            <article class="catalog-card" data-cat="indumentaria" data-name="Camiseta de la tuna" data-price="15">
-              <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
-                <img src="../assets/img/prod_camiseta_escudo.jpg" alt="Camiseta de la tuna" loading="lazy">
-              </div>
-              <div class="d-flex flex-column gap-4 flex-1">
-                <span class="fs-11 c-muted fw-600">Indumentaria</span>
-                <strong class="fs-14 c-ink">Camiseta de la tuna</strong>
-                <span class="fs-11_5 c-gold-dark">★★★★☆ 4.6 (22)</span>
-                <span class="fs-16 fw-500 c-accent font-serif mt-4">15,00 €</span>
-              </div>
-              <div class="d-flex gap-8 mt-auto">
-                <button class="btn btn-soft btn-sm flex-1" type="button" onclick="selectCatalogProduct('prod-6', 'Camiseta de la tuna', 15.00, '../assets/img/prod_camiseta_escudo.jpg', 'Camiseta 100% algodón suave de alta densidad con serigrafía del escudo de Derecho en el pecho y lema de la tuna en la espalda.', 'S|M|L|XL')">Ver detalle</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="addToCart('Camiseta de la tuna', 15.00)">+ Cesta</button>
-              </div>
-            </article>
-
-            <!-- Producto 7 -->
-            <article class="catalog-card" data-cat="instrumentos" data-name="Cinta de colores con dedicatoria" data-price="4">
-              <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
-                <img src="../assets/img/prod_taza_cintas.jpg" alt="Cinta de colores" loading="lazy">
-              </div>
-              <div class="d-flex flex-column gap-4 flex-1">
-                <span class="fs-11 c-muted fw-600">Instrumentos</span>
-                <strong class="fs-14 c-ink">Cinta de colores</strong>
-                <span class="fs-11_5 c-gold-dark">★★★★★ 4.9 (64)</span>
-                <span class="fs-16 fw-500 c-accent font-serif mt-4">4,00 €</span>
-              </div>
-              <div class="d-flex gap-8 mt-auto">
-                <button class="btn btn-soft btn-sm flex-1" type="button" onclick="selectCatalogProduct('prod-7', 'Cinta de colores', 4.00, '../assets/img/prod_taza_cintas.jpg', 'Cinta de raso de 1 metro de longitud con orla dorada. Posibilidad de incluir dedicatoria personalizada bordada o estampada.', 'Rojo Derecho|Blanco Almería|Oro Gala|Multicolor')">Ver detalle</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="addToCart('Cinta de colores', 4.00)">+ Cesta</button>
-              </div>
-            </article>
-
-            <!-- Producto 8 -->
-            <article class="catalog-card" data-cat="musica" data-name="Cancionero impreso ilustrado" data-price="12">
-              <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
-                <img src="../assets/img/prod_cancionero.jpg" alt="Cancionero impreso" loading="lazy">
-              </div>
-              <div class="d-flex flex-column gap-4 flex-1">
-                <span class="fs-11 c-muted fw-600">Música</span>
-                <strong class="fs-14 c-ink">Cancionero impreso</strong>
-                <span class="fs-11_5 c-gold-dark">★★★★☆ 4.8 (17)</span>
-                <span class="fs-16 fw-500 c-accent font-serif mt-4">12,00 €</span>
-              </div>
-              <div class="d-flex gap-8 mt-auto">
-                <button class="btn btn-soft btn-sm flex-1" type="button" onclick="selectCatalogProduct('prod-8', 'Cancionero impreso ilustrado', 12.00, '../assets/img/prod_cancionero.jpg', 'Libro encuadernado de 140 páginas con acordes, tablaturas y letras de más de 80 canciones tradicionales de tuna, boleros y pasodobles.', 'Edición Rústica|Edición Tapa Dura')">Ver detalle</button>
-                <button class="btn btn-primary btn-sm" type="button" onclick="addToCart('Cancionero impreso', 12.00)">+ Cesta</button>
-              </div>
-            </article>
-
+            <p class="texto-ayuda">No se ha podido cargar el catálogo. Vuelve a intentarlo en unos minutos.</p>
           </section>
         </div>
 
@@ -258,7 +119,7 @@
         <aside id="catalog-detail-panel" class="tuna-card cat-detail-panel w-360 flex-none p-20 gap-14 border-2-line pos-sticky top-90">
           <div class="d-flex justify-between items-center border-b-line pb-8">
             <span class="badge-gold">Ficha del producto</span>
-            <span class="fs-11 c-16a34a fw-500">● En Stock</span>
+            <span class="fs-11 c-16a34a fw-500" id="cat-detail-stock">● En Stock</span>
           </div>
 
           <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
@@ -269,7 +130,7 @@
             <h2 class="m-0 fs-18 c-ink" id="cat-detail-title">Capa tradicional de paño</h2>
             <div class="d-flex justify-between items-baseline mt-4">
               <span class="fs-22 fw-500 c-accent font-serif" id="cat-detail-price">25,00 €</span>
-              <span class="etiqueta c-gold-dark">★★★★★ (42 valoraciones)</span>
+              <span class="etiqueta c-gold-dark" id="cat-detail-rating">★★★★★ (42 valoraciones)</span>
             </div>
           </div>
 
@@ -294,7 +155,7 @@
             </label>
           </div>
 
-          <button class="btn btn-primary" type="button" onclick="addToCart(document.getElementById('cat-detail-title').textContent, parseFloat(document.getElementById('cat-detail-price').textContent))">
+          <button class="btn btn-primary" type="button" id="cat-detail-add" onclick="addSelectedToCart()">
             Añadir a la cesta
           </button>
 

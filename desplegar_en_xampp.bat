@@ -13,7 +13,7 @@ if not exist "C:\xampp\htdocs" (
 )
 
 echo Copiando/sincronizando proyecto en C:\xampp\htdocs\tuna ...
-robocopy . "C:\xampp\htdocs\tuna" /MIR /XD .git wireframes_tuna diagramas_tuna_png arboles mockup members_uploads >nul
+robocopy . "C:\xampp\htdocs\tuna" /MIR /XD .git wireframes_tuna diagramas_tuna_png arboles mockup *_uploads storage /XF db.local.php >nul
 
 echo.
 echo [OK] Proyecto publicado en C:\xampp\htdocs\tuna

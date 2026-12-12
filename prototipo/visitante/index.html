@@ -258,10 +258,10 @@
     <section class="home-section">
       <div class="home-section-title">
         <h2>Ofertas de la tienda</h2>
-        <a href="Catalogo.html">Ver catálogo completo (8 productos) <span class="link-arrow" aria-hidden="true"></span></a>
+        <a href="Catalogo.html">Ver catálogo completo <span class="link-arrow" aria-hidden="true"></span></a>
       </div>
       <div class="responsive-grid-3 d-grid cols-3 gap-20">
-        <article class="tuna-card tuna-card-hover offer-card">
+        <article class="tuna-card tuna-card-hover offer-card" data-product="prod-oferta-1">
           <div class="tuna-photo-frame aspect-16-x-10 rounded-8 foto-proporcion">
             <img src="../assets/img/prod_cd_vinilo.jpg" alt="Pack Conmemorativo XXV Aniversario" loading="lazy">
           </div>
@@ -275,7 +275,7 @@
           </div>
         </article>
 
-        <article class="tuna-card tuna-card-hover offer-card">
+        <article class="tuna-card tuna-card-hover offer-card" data-product="prod-1">
           <div class="tuna-photo-frame aspect-16-x-10 rounded-8 foto-proporcion">
             <img src="../assets/img/prod_capa.jpg" alt="Capa tradicional de paño" loading="lazy">
           </div>
@@ -284,12 +284,12 @@
           <div class="price"><span>25.00 €</span><s>32.00 €</s></div>
           <p>Paño de lana de alta densidad con vivos granates y cuello de terciopelo</p>
           <div class="offer-actions">
-            <a href="Catalogo.html" class="btn btn-outline flex-1">Detalles</a>
+            <a href="Catalogo.html?producto=prod-1" class="btn btn-outline flex-1">Detalles</a>
             <button type="button" class="btn btn-primary" onclick="TunaCart.addItem({id:'prod-1', name:'Capa tradicional de paño', price:25.00, img:'../assets/img/prod_capa.jpg', size:'M', qty:1})">Añadir</button>
           </div>
         </article>
 
-        <article class="tuna-card tuna-card-hover offer-card">
+        <article class="tuna-card tuna-card-hover offer-card" data-product="prod-3">
           <div class="tuna-photo-frame aspect-16-x-10 rounded-8 foto-proporcion">
             <img src="../assets/img/prod_sudadera.jpg" alt="Sudadera Oficial Derecho" loading="lazy">
           </div>
@@ -298,7 +298,7 @@
           <div class="price"><span>28.00 €</span><s>35.00 €</s></div>
           <p>Algodón grueso con serigrafía dorada de la Tuna de Derecho y capucha reforzada</p>
           <div class="offer-actions">
-            <a href="Catalogo.html" class="btn btn-outline flex-1">Detalles</a>
+            <a href="Catalogo.html?producto=prod-3" class="btn btn-outline flex-1">Detalles</a>
             <button type="button" class="btn btn-primary" onclick="TunaCart.addItem({id:'prod-3', name:'Sudadera Derecho Almería', price:28.00, img:'../assets/img/prod_sudadera.jpg', size:'L', qty:1})">Añadir</button>
           </div>
         </article>

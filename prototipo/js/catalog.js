@@ -6,54 +6,63 @@
 let currentFilterCat = 'todos';
 let selectedCatalogProductObj = null;
 
+const catalogProducts = () => TunaDB.products.getAll().filter(p => p.en_catalogo !== false);
+const productOptions = (p) => String(p.opciones || 'Estándar').split('|');
+
+function ratingStars(p) {
+  if (!p.valoracion || !p.num_valoraciones) return '';
+  const full = Math.round(p.valoracion);
+  return `${'★'.repeat(full)}${'☆'.repeat(5 - full)}`;
+}
+
+// Pinta las tarjetas con los productos de MySQL; las del HTML solo se ven si no hay datos
 function syncDynamicCatalogFromMySQL() {
-  const grid = document.querySelector('.catalog-grid');
-  const products = TunaDB.products.getAll().filter(p => p.en_catalogo !== false);
+  const grid = document.getElementById('catalog-grid');
+  const products = catalogProducts();
   if (!grid || products.length === 0) return;
 
   const esc = TunaApp.format.esc;
   grid.innerHTML = products.map((p) => {
     const inStock = Number(p.stock) > 0;
-    const img = p.imagen_url || '../assets/img/prod_capa.jpg';
-    const sizes = p.opciones || 'Estándar';
-    const badge = p.etiqueta ? `<span class="badge-gold pos-absolute top-10 left-10 z-2">${esc(p.etiqueta)}</span>` : '';
-    const stockBadge = inStock
-      ? `<span class="fs-11 c-2b8a3e fw-600">En stock (${p.stock})</span>`
-      : `<span class="fs-11 c-c92a2a fw-600">Agotado</span>`;
-
+    const stars = ratingStars(p);
     return `
-      <article class="catalog-card catalog-card-item tuna-card pos-relative d-flex flex-column gap-10 p-14 cursor-pointer"
-               data-id="${esc(p.codigo || p.id)}"
-               data-name="${esc(p.nombre)}"
-               data-cat="${esc(p.categoria)}"
-               data-price="${Number(p.precio).toFixed(2)}"
-               data-stock="${inStock ? 'true' : 'false'}"
-              
-               onclick="selectCatalogProduct('${esc(p.codigo || p.id)}', '${esc(p.nombre).replace(/'/g, "\\'")}', ${Number(p.precio)}, '${esc(img)}', '${esc(p.descripcion).replace(/'/g, "\\'")}', '${esc(sizes)}')">
-        ${badge}
-        <div class="tuna-photo-frame aspect-4-x-3 rounded-6 border-line foto-proporcion">
-          <img src="${esc(img)}" alt="${esc(p.nombre)}" loading="lazy">
+      <article class="catalog-card" data-id="${esc(p.codigo)}" data-name="${esc(p.nombre)}" data-cat="${esc(p.categoria)}"
+               data-price="${Number(p.precio)}" data-stock="${inStock}">
+        <div class="tuna-photo-frame aspect-16-x-10 rounded-6 foto-proporcion">
+          <img src="${esc(p.imagen_url || '../assets/img/prod_capa.jpg')}" alt="${esc(p.nombre)}" loading="lazy">
+          ${p.etiqueta ? `<span class="badge-gold pos-absolute top-6 left-6">${esc(p.etiqueta)}</span>` : ''}
         </div>
-        <div class="d-flex justify-between items-center gap-6">
-          <span class="fs-11 c-muted fw-700">${esc(p.categoria_nombre || p.categoria)}</span>
-          ${stockBadge}
+        <div class="d-flex flex-column gap-4 flex-1">
+          <span class="fs-11 c-muted fw-600">${esc(p.categoria_nombre || p.categoria)}</span>
+          <strong class="fs-14 c-ink">${esc(p.nombre)}</strong>
+          ${stars ? `<span class="fs-11_5 c-gold-dark">${stars} ${p.valoracion.toFixed(1)} (${p.num_valoraciones})</span>` : ''}
+          <span class="fs-16 fw-500 c-accent font-serif mt-4">${TunaApp.format.money(p.precio)}</span>
         </div>
-        <h3 class="titulo-bloque c-ink">${esc(p.nombre)}</h3>
-        <div class="d-flex justify-between items-center mt-auto pt-8 border-t-line-soft">
-          <strong class="fs-16 c-accent">${Number(p.precio).toFixed(2)} €</strong>
-          <button type="button" class="btn btn-primary btn-sm" ${!inStock ? 'disabled' : ''}
-                  onclick="event.stopPropagation(); addToCartByCode('${esc(p.codigo || p.id)}', '${esc(p.nombre).replace(/'/g, "\\'")}', ${Number(p.precio)}, '${esc(img)}', '${esc(sizes.split('|')[0])}')">
-            ${inStock ? '+ Añadir' : 'Sin stock'}
-          </button>
+        <div class="d-flex gap-8 mt-auto">
+          <button class="btn btn-soft btn-sm flex-1" type="button" data-catalog-action="detail">Ver detalle</button>
+          <button class="btn btn-primary btn-sm" type="button" data-catalog-action="add" ${inStock ? '' : 'disabled'}>${inStock ? '+ Cesta' : 'Agotado'}</button>
         </div>
       </article>
     `;
   }).join('');
 
-  if (products[0]) {
-    const first = products[0];
-    selectCatalogProduct(first.codigo || first.id, first.nombre, Number(first.precio), first.imagen_url || '../assets/img/prod_capa.jpg', first.descripcion, first.opciones || 'Estándar', true);
-  }
+  grid.addEventListener('click', (e) => {
+    const action = e.target.closest('[data-catalog-action]')?.getAttribute('data-catalog-action');
+    const product = action && TunaDB.products.getById(e.target.closest('[data-id]').getAttribute('data-id'));
+    if (!product) return;
+    if (action === 'detail') selectCatalogProduct(product);
+    else addProductToCart(product);
+  });
+
+  document.querySelectorAll('.cat-pill-btn[data-cat]').forEach((btn) => {
+    const cat = btn.getAttribute('data-cat');
+    const count = cat === 'all' ? products.length : products.filter(p => p.categoria === cat).length;
+    btn.textContent = `${btn.textContent.trim().replace(/\s*\(\d+\)$/, '')} (${count})`;
+  });
+
+  // ?producto=prod-3 abre directamente esa ficha (enlaces de la portada)
+  const wanted = TunaDB.products.getById(new URLSearchParams(window.location.search).get('producto'));
+  selectCatalogProduct(wanted || products[0], !wanted);
 }
 
 function setCategoryTab(cat) {
@@ -104,66 +113,66 @@ function filterCatalog() {
     }
   });
 
-  const countBadge = document.getElementById('catalog-results-badge');
-  if (countBadge) countBadge.textContent = `${visibleCount} productos encontrados`;
+  const countBadge = document.getElementById('catalog-count-badge');
+  if (countBadge) countBadge.textContent = `${visibleCount} ${visibleCount === 1 ? 'producto encontrado' : 'productos encontrados'}`;
 }
 
-function selectCatalogProduct(id, name, price, img, desc, sizesStr, silent = false) {
-  selectedCatalogProductObj = { id, name, price, img };
-  const titleEl = document.getElementById('cat-detail-title');
-  const priceEl = document.getElementById('cat-detail-price');
-  const imgEl = document.getElementById('cat-detail-img');
-  const descEl = document.getElementById('cat-detail-desc');
-  const sizeSel = document.getElementById('cat-detail-size');
+function selectCatalogProduct(product, silent = false) {
+  selectedCatalogProductObj = product;
+  const el = (id) => document.getElementById(id);
+  const inStock = Number(product.stock) > 0;
+  const stars = ratingStars(product);
+  const esc = TunaApp.format.esc;
 
-  if (titleEl) titleEl.textContent = name;
-  if (priceEl) priceEl.textContent = Number(price).toFixed(2) + ' €';
-  if (imgEl) imgEl.src = img;
-  if (descEl) descEl.textContent = desc;
-
-  if (sizeSel && sizesStr) {
-    sizeSel.innerHTML = sizesStr.split('|').map(s => `<option value="${TunaApp.format.esc(s)}">${TunaApp.format.esc(s)}</option>`).join('');
-  }
+  el('cat-detail-title').textContent = product.nombre;
+  el('cat-detail-price').textContent = TunaApp.format.money(product.precio);
+  el('cat-detail-img').src = product.imagen_url || '../assets/img/prod_capa.jpg';
+  el('cat-detail-img').alt = product.nombre;
+  el('cat-detail-desc').textContent = product.descripcion || '';
+  el('cat-detail-rating').textContent = stars ? `${stars} (${product.num_valoraciones} valoraciones)` : '';
+  el('cat-detail-stock').textContent = inStock ? '● En Stock' : 'Agotado';
+  el('cat-detail-stock').classList.toggle('c-16a34a', inStock);
+  el('cat-detail-stock').classList.toggle('c-c92a2a', !inStock);
+  el('cat-detail-size').innerHTML = productOptions(product).map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+  el('cat-detail-size').value = defaultOption(product);
+  el('cat-detail-qty').value = 1;
+  el('cat-detail-qty').max = Math.max(1, Math.min(10, Number(product.stock) || 1));
+  el('cat-detail-add').disabled = !inStock;
 
   if (!silent) {
-    const panel = document.getElementById('catalog-detail-panel');
+    const panel = el('catalog-detail-panel');
     if (panel) {
       panel.style.boxShadow = '0 0 0 3px var(--gold)';
       panel.style.transition = 'box-shadow 0.3s ease';
       setTimeout(() => { panel.style.boxShadow = 'var(--shadow-sm)'; }, 600);
+      if (window.innerWidth <= 980) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-    TunaApp.showToast(`Mostrando ficha de «${name}»`);
+    TunaApp.showToast(`Mostrando ficha de «${product.nombre}»`);
   }
 }
 
-function addToCartByCode(code, title, price, img, size) {
+// Opción al añadir desde la tarjeta: la talla M o la marcada como estándar, si existen
+function defaultOption(product) {
+  const options = productOptions(product);
+  return options.find(o => o === 'M' || /estándar/i.test(o)) || options[0];
+}
+
+function addProductToCart(product, size = defaultOption(product), qty = 1) {
   TunaCart.addItem({
-    id: code,
-    name: title,
-    price: parseFloat(price),
-    img: img || '../assets/img/prod_capa.jpg',
-    size: size || 'Estándar',
-    qty: 1
+    id: product.codigo,
+    name: product.nombre,
+    price: product.precio,
+    img: product.imagen_url || '../assets/img/prod_capa.jpg',
+    size,
+    qty
   });
 }
 
-function addToCart(title, price, img, size) {
-  const currentTitle = title || selectedCatalogProductObj?.name || document.getElementById('cat-detail-title')?.textContent || 'Capa tradicional de paño';
-  const currentPrice = price !== undefined ? price : (selectedCatalogProductObj?.price || parseFloat(document.getElementById('cat-detail-price')?.textContent || '25'));
-  const currentImg = img || selectedCatalogProductObj?.img || document.getElementById('cat-detail-img')?.getAttribute('src') || '../assets/img/prod_capa.jpg';
-  const currentSize = size || document.getElementById('cat-detail-size')?.value || 'Estándar';
-
-  const matched = TunaDB.products.getAll().find(p => p.nombre.toLowerCase() === currentTitle.toLowerCase().trim());
-  const code = matched ? matched.codigo : (selectedCatalogProductObj?.id || 'prod-1');
-
-  TunaCart.addItem({
-    id: code,
-    name: currentTitle,
-    price: currentPrice,
-    img: currentImg,
-    size: currentSize,
-    qty: 1
-  });
+function addSelectedToCart() {
+  if (!selectedCatalogProductObj) return;
+  const qtyEl = document.getElementById('cat-detail-qty');
+  const qty = Math.min(Number(qtyEl.max) || 10, Math.max(1, parseInt(qtyEl.value, 10) || 1));
+  addProductToCart(selectedCatalogProductObj, document.getElementById('cat-detail-size').value, qty);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

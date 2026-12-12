@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Security;
+use App\Core\SimplePdf;
 use App\Core\Validator;
 use App\Models\ContractModel;
 
@@ -72,6 +73,55 @@ class ContractController extends Controller
 
         Security::audit($user ? (int)$user['id'] : null, 'CONTRACT_CREATED', 'contratos', (string)($created['id'] ?? ''), "Solicitud de contrato: {$service}");
         $this->json(['success' => true, 'contract' => $created]);
+    }
+
+    public function downloadPdf(): never
+    {
+        $user = $this->requireAuth();
+        $contract = (new ContractModel())->getByCode(Security::clean($_GET['id'] ?? ''));
+        if (!$contract || (($user['rol'] ?? '') !== 'admin' && $contract['userId'] !== (int)$user['id'])) {
+            $this->json(['success' => false, 'error' => 'Este contrato no existe o no pertenece a tu cuenta.'], 404);
+        }
+
+        $pdf = new SimplePdf();
+        $pdf->text('Tuna de la Facultad de Derecho de Almería', 16, true);
+        $pdf->text('Edificio CAE · Universidad de Almería · 04120 Almería');
+        $pdf->text('685 99 55 10 · tunaderechoalmeria@hotmail.es');
+        $pdf->space(18);
+        $pdf->text("Contrato de actuación {$contract['id']}", 14, true);
+        $pdf->space(6);
+        foreach ([
+            'Estado'             => $contract['status'],
+            'Fecha de solicitud' => $contract['created'],
+            'Contratante'        => $contract['clientName'],
+            'Correo'             => $contract['email'],
+            'Teléfono'           => $contract['phone'] ?: 'No indicado',
+            'Evento'             => $contract['service'],
+            'Fecha y hora'       => date('d/m/Y', (int)strtotime((string)$contract['date'])) . ' ' . $contract['time'],
+            'Lugar'              => $contract['location'],
+            'Asistentes'         => (string)$contract['guests'],
+            'Duración'           => $contract['hours'] . ' h',
+            'Presupuesto'        => $contract['price'],
+            'Observaciones'      => $contract['notes'] ?: 'Sin observaciones',
+        ] as $label => $value) {
+            $pdf->text("{$label}: {$value}");
+            $pdf->space(3);
+        }
+        $pdf->space(12);
+        if ($contract['status'] === 'Pendiente') {
+            $pdf->text('Solicitud pendiente de confirmación por la tuna: todavía no es un contrato en firme.', 10);
+        } elseif ($contract['status'] === 'Rechazado') {
+            $pdf->text('Solicitud rechazada: este documento no tiene validez como contrato.', 10);
+        } else {
+            $pdf->space(30);
+            $pdf->text('Firma del contratante:                                        Firma de la tuna:');
+        }
+
+        Security::sendSecurityHeaders();
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="contrato_' . preg_replace('/[^A-Za-z0-9\-]/', '', (string)$contract['id']) . '.pdf"');
+        echo $pdf->output();
+        exit;
     }
 
     public function updateStatus(): never

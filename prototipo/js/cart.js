@@ -4,6 +4,9 @@
  * Registra la venta atómicamente en `pedidos`, `pedido_lineas`, `producto_opciones` (stock), `pagos` y `facturas`.
  */
 
+// Versiones anteriores guardaban aquí el número completo y el CVV de la tarjeta
+localStorage.removeItem('tuna_checkout_payment_details');
+
 if (!localStorage.getItem('tuna_cart_initialized_empty_v1')) {
   localStorage.setItem('tuna_cart', JSON.stringify([]));
   localStorage.setItem('tuna_cart_initialized_empty_v1', 'true');
@@ -13,7 +16,13 @@ const TunaCart = {
   getCart() {
     const raw = localStorage.getItem('tuna_cart');
     if (!raw) return [];
-    try { return JSON.parse(raw) || []; } catch (_) { return []; }
+    let cart;
+    try { cart = JSON.parse(raw) || []; } catch (_) { return []; }
+    // El precio que vale es el de la base de datos, que es el que cobra el servidor
+    return cart.map((item) => {
+      const product = TunaDB.state.connectedMysql ? TunaDB.products.getById(item.id) : null;
+      return product ? { ...item, name: product.nombre, price: Number(product.precio), img: product.imagen_url || item.img } : item;
+    });
   },
 
   saveCart(cart) {
@@ -182,13 +191,13 @@ const TunaCart = {
       try { return JSON.parse(raw); } catch (_) {}
     }
     return {
-      name: user ? `${user.nombre} ${user.apellidos || ''}`.trim() : 'Marta Gil Navarro',
-      email: user?.email || 'marta.gil@ual.es',
-      street: user?.direccion || 'Calle de la Reina, 14, 2ºA',
-      city: user?.ciudad || 'Almería',
-      postalCode: user?.cp || '04001',
-      province: 'Almería',
-      phone: user?.telefono || '600 123 456',
+      name: user ? `${user.nombre} ${user.apellidos || ''}`.trim() : '',
+      email: user?.email || '',
+      street: user?.direccion || '',
+      city: user?.direccion ? (user.ciudad || '') : '',
+      postalCode: user?.direccion ? (user.cp || '') : '',
+      province: user?.provincia || 'Almería',
+      phone: user?.telefono || '',
       shippingType: 'standard',
       notes: ''
     };
@@ -196,7 +205,8 @@ const TunaCart = {
 
   savePaymentMethod(method, details = {}) {
     localStorage.setItem('tuna_checkout_payment', method);
-    localStorage.setItem('tuna_checkout_payment_details', JSON.stringify(details));
+    // Solo datos enmascarados y solo durante esta sesión: nunca el número completo ni el CVV
+    sessionStorage.setItem('tuna_checkout_payment_details', JSON.stringify(details));
   },
 
   getPaymentMethod() {
@@ -205,7 +215,7 @@ const TunaCart = {
 
   getPaymentDetails() {
     try {
-      return JSON.parse(localStorage.getItem('tuna_checkout_payment_details') || '{}');
+      return JSON.parse(sessionStorage.getItem('tuna_checkout_payment_details') || '{}');
     } catch (_) {
       return {};
     }
@@ -239,7 +249,7 @@ const TunaCart = {
 
     const res = await TunaDB.orders.checkoutAsync({
       destinatario: addr.name,
-      email: user?.email || addr.email || 'cliente.tienda@ual.es',
+      email: user?.email || addr.email || '',
       telefono: addr.phone,
       direccion: addr.street,
       cp: addr.postalCode,
@@ -255,7 +265,8 @@ const TunaCart = {
 
     if (res.success && res.order) {
       localStorage.setItem('tuna_last_confirmed_order', JSON.stringify(res.order));
-      localStorage.removeItem('tuna_cart');
+      ['tuna_cart', 'tuna_checkout_address', 'tuna_checkout_payment'].forEach((k) => localStorage.removeItem(k));
+      sessionStorage.removeItem('tuna_checkout_payment_details');
       this.updateHeaderBadge();
     }
     return res;
@@ -328,7 +339,11 @@ const TunaCart = {
     if (!order) {
       order = TunaDB.orders.getAll()[0];
     }
-    if (!order) return;
+    // Sin pedido no hay recibo que enseñar (el del HTML es solo la plantilla)
+    if (!order) {
+      window.location.replace('Tienda.html');
+      return;
+    }
 
     const esc = TunaApp.format.esc;
     const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
@@ -374,6 +389,11 @@ window.addEventListener('DOMContentLoaded', () => {
   // Paso 2: DireccionEnvio.html
   if (document.getElementById('ship-name')) {
     const saved = TunaCart.getShippingAddress();
+    // Sin cuenta ni correo no habría forma de avisar al comprador: se vuelve al paso 1
+    if (!TunaDB.auth.getCurrentUser() && !saved.email) {
+      window.location.replace('AccesoPedido.html');
+      return;
+    }
     const fill = (id, v) => { const el = document.getElementById(id); if (el && !el.value) el.value = v || ''; };
     fill('ship-name', saved.name);
     fill('ship-phone', saved.phone);
@@ -413,6 +433,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (!ok) return;
 
       TunaCart.saveShippingAddress({
+        email: saved.email,
         name: nameEl.value.trim(),
         phone: phoneEl.value.trim(),
         street: streetEl.value.trim(),
@@ -426,12 +447,9 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // Paso 3: MetodoPago.html (cambiar tarjeta de prueba por PAN Luhn válido y validar entradas)
+  // Paso 3: MetodoPago.html
   const cardNumEl = document.getElementById('card-num');
   if (cardNumEl) {
-    if (cardNumEl.value === '4532 8900 1234 5678') {
-      cardNumEl.value = '4111 1111 1111 1111';
-    }
     window.handlePaymentSubmit = function (event) {
       if (event) event.preventDefault();
       if (window.TunaValidator) TunaValidator.clearAllErrors(document);
@@ -445,7 +463,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const expEl = document.getElementById('card-exp');
         const cvvEl = document.getElementById('card-cvv');
         const holderEl = document.getElementById('card-holder');
-        if (window.TunaValidator && !TunaValidator.passesLuhn(cardNumEl.value)) {
+        if (window.TunaValidator && (cardNumEl.value.replace(/\D/g, '').length < 13 || !TunaValidator.passesLuhn(cardNumEl.value))) {
           TunaValidator.setFieldError(cardNumEl, 'Número de tarjeta inválido (algoritmo de Luhn). Prueba con 4111 1111 1111 1111.');
           ok = false;
         }
@@ -460,9 +478,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (holderEl && window.TunaValidator && !TunaValidator.validatePersonName(holderEl, 'El titular de la tarjeta', 3)) {
           ok = false;
         }
-        details.cardNumber = cardNumEl.value;
-        details.cardExpiry = expEl?.value || '';
-        details.cardCvv = cvvEl?.value || '';
+        details.cardLast4 = cardNumEl.value.replace(/\D/g, '').slice(-4);
       } else if (norm === 'Bizum') {
         const bizEl = document.getElementById('bizum-phone');
         if (bizEl && window.TunaValidator && !TunaValidator.validatePhone(bizEl, true)) ok = false;

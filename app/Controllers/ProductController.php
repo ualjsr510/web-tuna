@@ -45,7 +45,7 @@ class ProductController extends Controller
             'descripcion' => $desc,
             'categoria'   => Security::clean($input['categoria'] ?? 'indumentaria'),
             'opciones'    => Security::clean($input['opciones'] ?? 'Estándar'),
-            'imagen_url'  => Security::clean($input['imagen_url'] ?? '../assets/img/prod_capa.jpg'),
+            'imagen_url'  => $this->storeUploadedImage('imagen', 'products_uploads', 'producto') ?: Security::clean($input['imagen_url'] ?? '../assets/img/prod_capa.jpg'),
         ]);
 
         Security::audit((int)$admin['id'], 'PRODUCT_CREATED', 'productos', (string)($created['id'] ?? ''), "Alta producto: {$nombre}");
@@ -77,7 +77,7 @@ class ProductController extends Controller
             'stock'       => $stock,
             'descripcion' => $desc,
             'categoria'   => Security::clean($input['categoria'] ?? ''),
-            'imagen_url'  => Security::clean($input['imagen_url'] ?? ''),
+            'imagen_url'  => $this->storeUploadedImage('imagen', 'products_uploads', 'producto') ?: Security::clean($input['imagen_url'] ?? ''),
         ]);
 
         Security::audit((int)$admin['id'], 'PRODUCT_UPDATED', 'productos', (string)$id, "Modificación producto: {$nombre}");

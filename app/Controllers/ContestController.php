@@ -41,6 +41,7 @@ class ContestController extends Controller
             'fecha'   => $fecha,
             'lugar'   => $lugar,
             'premios' => $premios,
+            'cartel_url' => $this->storeUploadedImage('cartel', 'contests_uploads', 'cartel'),
         ]);
 
         Security::audit((int)$admin['id'], 'CONTEST_CREATED', 'certamenes', (string)($created['id'] ?? ''), "Alta certamen: {$nombre}");
@@ -70,6 +71,7 @@ class ContestController extends Controller
             'fecha'   => $fecha,
             'lugar'   => $lugar,
             'premios' => $premios,
+            'cartel_url' => $this->storeUploadedImage('cartel', 'contests_uploads', 'cartel'),
         ]);
 
         Security::audit((int)$admin['id'], 'CONTEST_UPDATED', 'certamenes', (string)$id, "Modificación certamen: {$nombre}");

@@ -598,6 +598,20 @@ const TunaAjaxFeatures = {
       });
     }
 
+    // Ofertas de la portada: precios y disponibilidad de MySQL
+    document.querySelectorAll('[data-product]').forEach((card) => {
+      if (!TunaDB.state.connectedMysql) return;
+      const p = TunaDB.products.getById(card.getAttribute('data-product'));
+      if (!p) { card.remove(); return; }
+      const [now, before] = card.querySelectorAll('.price > *');
+      const discount = card.querySelector('.offer-meta b');
+      now.textContent = TunaApp.format.money(p.precio);
+      before.textContent = p.precio_anterior ? TunaApp.format.money(p.precio_anterior) : '';
+      if (p.precio_anterior) discount.textContent = `-${Math.round(100 - (p.precio * 100) / p.precio_anterior)} %`;
+      else card.querySelector('.offer-meta').remove();
+      card.querySelector('button').disabled = Number(p.stock) <= 0;
+    });
+
     if (page === 'Certamenes.html') {
       const contests = TunaDB.contests.getAll();
       const layout = document.querySelector('main > div:nth-of-type(2)');
@@ -609,6 +623,8 @@ const TunaAjaxFeatures = {
         if (!detailBox) return;
         const strong = detailBox.querySelector('strong');
         const ps = detailBox.querySelectorAll('p');
+        const poster = detailBox.querySelector('img');
+        if (poster && c.cartel_url) poster.src = c.cartel_url;
         if (strong) strong.textContent = c.nombre;
         if (ps[0]) ps[0].textContent = `${TunaApp.format.date(c.fecha)} · ${c.lugar}`;
         if (ps[1]) ps[1].textContent = c.premios ? `Premios obtenidos: ${c.premios}` : 'Participación oficial de la Tuna de Derecho UAL.';

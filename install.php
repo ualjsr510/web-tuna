@@ -9,6 +9,13 @@ use App\Core\Security;
 Security::startSecureSession();
 Security::sendSecurityHeaders();
 
+// Muestra tablas y puede reinstalar la base de datos: solo se atiende desde el propio equipo.
+if (!Security::isLocalRequest()) {
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Acceso denegado: install.php solo está disponible desde el propio servidor (http://localhost).');
+}
+
 $message = '';
 $error = '';
 

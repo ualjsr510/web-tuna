@@ -5,6 +5,39 @@ namespace App\Core;
 
 abstract class Controller
 {
+    private const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+    private const IMAGE_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+
+    /**
+     * Guarda la imagen enviada en $field dentro de prototipo/assets/$folder y devuelve su ruta web,
+     * o '' si no se envió ninguna. El nombre y la extensión los pone el servidor según el contenido real.
+     */
+    protected function storeUploadedImage(string $field, string $folder, string $prefix): string
+    {
+        $file = $_FILES[$field] ?? null;
+        if (!is_array($file) || $file['error'] === UPLOAD_ERR_NO_FILE) {
+            return '';
+        }
+        if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+            || (int)$file['size'] > self::IMAGE_MAX_BYTES) {
+            $this->json(['success' => false, 'error' => 'La foto no puede superar los 5 MB.'], 422);
+        }
+        $info = $file['error'] === UPLOAD_ERR_OK && is_uploaded_file($file['tmp_name'])
+            ? @getimagesize($file['tmp_name'])
+            : false;
+        $ext = self::IMAGE_TYPES[$info['mime'] ?? ''] ?? null;
+        if ($ext === null) {
+            $this->json(['success' => false, 'error' => 'La foto debe ser una imagen JPG, PNG o WebP.'], 422);
+        }
+
+        $dir = dirname(__DIR__, 2) . '/prototipo/assets/' . $folder;
+        $name = $prefix . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+        if ((!is_dir($dir) && !@mkdir($dir, 0775, true)) || !@move_uploaded_file($file['tmp_name'], "{$dir}/{$name}")) {
+            $this->json(['success' => false, 'error' => 'No se pudo guardar la foto en el servidor.'], 500);
+        }
+        return "../assets/{$folder}/{$name}";
+    }
+
     protected function getInput(): array
     {
         $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
