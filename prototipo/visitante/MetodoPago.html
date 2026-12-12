@@ -97,23 +97,23 @@
               <div class="d-flex flex-column gap-12 pt-10 border-t-line-soft" id="card-inputs-panel">
                 <label class="d-flex flex-column gap-5">
                   <span class="etiqueta c-ink">Número de tarjeta</span>
-                  <input class="control p-0-12 rounded-5" type="text" id="card-num" placeholder="4532 •••• •••• 1234" value="4532 8900 1234 5678">
+                  <input class="control p-0-12 rounded-5" type="text" id="card-num" placeholder="4532 •••• •••• 1234" inputmode="numeric" autocomplete="cc-number">
                 </label>
 
                 <div class="d-grid cols-1fr-1fr gap-14">
                   <label class="d-flex flex-column gap-5">
                     <span class="etiqueta c-ink">Caducidad (MM/AA)</span>
-                    <input class="control p-0-12 rounded-5" type="text" id="card-exp" placeholder="12/28" value="12/28">
+                    <input class="control p-0-12 rounded-5" type="text" id="card-exp" placeholder="12/28" autocomplete="cc-exp">
                   </label>
                   <label class="d-flex flex-column gap-5">
                     <span class="etiqueta c-ink">CVV / CVC</span>
-                    <input class="control p-0-12 rounded-5" type="password" id="card-cvv" placeholder="•••" value="894" maxlength="4">
+                    <input class="control p-0-12 rounded-5" type="password" id="card-cvv" placeholder="•••" autocomplete="cc-csc" maxlength="4">
                   </label>
                 </div>
 
                 <label class="d-flex flex-column gap-5">
                   <span class="etiqueta c-ink">Titular de la tarjeta</span>
-                  <input class="control p-0-12 rounded-5" type="text" id="card-holder" placeholder="Marta Gil Sánchez" value="Marta Gil Sánchez">
+                  <input class="control p-0-12 rounded-5" type="text" id="card-holder" placeholder="Marta Gil Sánchez" autocomplete="cc-name">
                 </label>
               </div>
             </label>
@@ -133,7 +133,7 @@
               <div class="d-none pt-8" id="bizum-inputs-panel">
                 <label class="d-flex flex-column gap-5">
                   <span class="etiqueta c-ink">Número de teléfono asociado a Bizum</span>
-                  <input class="control p-0-12 rounded-5" type="tel" id="bizum-phone" placeholder="685 99 55 10" value="685 99 55 10">
+                  <input class="control p-0-12 rounded-5" type="tel" id="bizum-phone" placeholder="600 123 456">
                 </label>
               </div>
             </label>
@@ -318,8 +318,8 @@
       const addr = TunaCart.getShippingAddress();
       const nameEl = document.getElementById('payment-dest-name');
       const addrEl = document.getElementById('payment-dest-address');
-      if (nameEl) nameEl.textContent = addr.name || 'Marta Gil Sánchez';
-      if (addrEl) addrEl.textContent = `${addr.street || 'Calle Real 12'}, ${addr.postalCode || '04001'} ${addr.city || 'Almería'}`;
+      if (nameEl) nameEl.textContent = addr.name || '';
+      if (addrEl) addrEl.textContent = addr.shippingType === 'pickup' ? 'Recogida en Edificio CAE · Universidad de Almería' : `${addr.street}, ${addr.postalCode} ${addr.city}`;
     });
 
     function togglePaymentFields() {

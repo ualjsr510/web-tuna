@@ -182,6 +182,13 @@ const TunaForms = {
         valid = false;
       }
     }
+    const user = TunaDB.auth.getCurrentUser();
+    const contact = ['name', 'email', 'phone'].map((k) => document.getElementById(`contract-${k}`));
+    if (!user) {
+      if (!TunaValidator.validatePersonName(contact[0], 'Tu nombre y apellidos', 3)) valid = false;
+      if (!TunaValidator.validateEmail(contact[1])) valid = false;
+      if (!TunaValidator.validatePhone(contact[2], true)) valid = false;
+    }
     if (privCheck && !privCheck.checked) {
       TunaValidator.setFieldError(privCheck.parentElement, 'Debes aceptar las condiciones de contratación y la Política de Privacidad.');
       valid = false;
@@ -192,7 +199,6 @@ const TunaForms = {
       return;
     }
 
-    const user = TunaDB.auth.getCurrentUser();
     const payload = {
       service: serviceEl?.value || 'Actuación',
       date: dateEl?.value || todayIso,
@@ -204,9 +210,9 @@ const TunaForms = {
       location: locEl?.value.trim() || 'Almería Capital',
       price: document.getElementById('quote-total-price')?.textContent || null,
       notes: notesEl?.value.trim() || '',
-      clientName: user ? `${user.nombre} ${user.apellidos || ''}`.trim() : 'Solicitante Web',
-      email: user ? user.email : 'contacto.web@ual.es',
-      phone: user?.telefono || '685 99 55 10',
+      clientName: user ? `${user.nombre} ${user.apellidos || ''}`.trim() : contact[0].value.trim(),
+      email: user ? user.email : contact[1].value.trim(),
+      phone: user ? (user.telefono || '') : contact[2].value.trim(),
       privacidad: true
     };
 
@@ -365,6 +371,38 @@ const TunaForms = {
     }
   },
 
+  // Paso 1: pedir el enlace. Paso 2: elegir contraseña, solo al llegar desde el enlace (#token=...)
+  initPasswordReset() {
+    const token = new URLSearchParams(window.location.hash.slice(1)).get('token');
+    const el = (id) => document.getElementById(id);
+    el('reset-request').hidden = Boolean(token);
+    el('reset-confirm').hidden = !token;
+
+    const send = async (btn, action, payload) => {
+      btn.disabled = true;
+      const res = await TunaDB.request('auth', action, payload);
+      btn.disabled = false;
+      TunaApp.showToast(res.success ? res.message : (res.error || 'No se pudo completar la operación.'), res.success ? 'success' : 'error');
+      return res.success;
+    };
+
+    el('reset-send').addEventListener('click', async () => {
+      if (!TunaValidator.validateEmail(el('reset-email'))) return;
+      if (await send(el('reset-send'), 'requestPasswordReset', { email: el('reset-email').value.trim() })) el('reset-sent').hidden = false;
+    });
+
+    el('reset-save').addEventListener('click', async () => {
+      TunaValidator.clearAllErrors(el('reset-confirm'));
+      if (!TunaValidator.validateStrongPassword(el('reset-pass'), 6)) return;
+      if (el('reset-pass2').value !== el('reset-pass').value) {
+        TunaValidator.setFieldError(el('reset-pass2'), 'Las dos contraseñas no coinciden. Escribe la misma contraseña.');
+        return;
+      }
+      const ok = await send(el('reset-save'), 'resetPassword', { token, newPassword: el('reset-pass').value, confirmPassword: el('reset-pass2').value });
+      if (ok) setTimeout(() => { window.location.href = 'Acceso.html'; }, 1200);
+    });
+  },
+
   bindAccountPages() {
     const page = window.location.pathname.split('/').pop();
     const user = TunaDB.auth.getCurrentUser();
@@ -486,7 +524,10 @@ const TunaForms = {
       if (btn) btn.addEventListener('click', (e) => this.submitJoinForm(e, card));
     }
 
+    if (page === 'RecuperarContrasena.html') this.initPasswordReset();
+
     if (page === 'FormularioContratacion.html') {
+      document.getElementById('contract-contact').hidden = Boolean(TunaDB.auth.getCurrentUser());
       const card = document.querySelector('main section');
       const priv = card?.querySelector('input[type="checkbox"]');
       if (priv && priv.parentElement) {
@@ -495,6 +536,11 @@ const TunaForms = {
       const btn = card?.querySelector('button[type="button"]');
       if (btn) btn.addEventListener('click', (e) => this.submitContractForm(e, card));
     }
+
+    // El aviso se quita al escribir: si se quitara al perder el foco, el botón se movería y se perdería el clic
+    document.addEventListener('input', (e) => {
+      if (e.target.classList?.contains('input-invalid')) TunaValidator.clearFieldError(e.target);
+    });
 
     // Validación en vivo al perder el foco (blur) en inputs de formularios
     document.querySelectorAll('main input[type="email"]').forEach(el => {

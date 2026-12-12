@@ -9,7 +9,7 @@ Options -Indexes
 DirectoryIndex index.php index.html
 
 # 3. Bloquear acceso HTTP directo a ficheros SQL, bases de datos y configuración
-<FilesMatch "\.(sql|db|sqlite|ini|log|sh|py)$">
+<FilesMatch "\.(sql|db|sqlite|ini|log|sh|py|eml)$">
     Require all denied
 </FilesMatch>
 

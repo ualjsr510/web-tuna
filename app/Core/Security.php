@@ -122,6 +122,14 @@ class Security
         return htmlspecialchars((string)($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
+    /** true si la petición viene del propio equipo y no ha pasado por un proxy. */
+    public static function isLocalRequest(): bool
+    {
+        return in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
+            && empty($_SERVER['HTTP_X_FORWARDED_FOR'])
+            && empty($_SERVER['HTTP_FORWARDED']);
+    }
+
     public static function clientIp(): string
     {
         return substr((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'), 0, 45);
@@ -175,6 +183,17 @@ class Security
             ]);
         } catch (\Throwable) {
         }
+    }
+
+    /** Veces que se ha registrado una acción sobre una entidad en los últimos minutos. */
+    public static function countRecentAudit(string $action, string $entityId, int $minutes): int
+    {
+        $stmt = Database::getConnection()->prepare("
+            SELECT COUNT(*) FROM auditoria_seguridad
+             WHERE accion = :accion AND entidad_id = :eid AND creado_en >= (NOW() - INTERVAL :mins MINUTE)
+        ");
+        $stmt->execute([':accion' => $action, ':eid' => $entityId, ':mins' => $minutes]);
+        return (int)$stmt->fetchColumn();
     }
 
     public static function audit(?int $userId, string $action, ?string $entity, ?string $entityId, string $detail): void

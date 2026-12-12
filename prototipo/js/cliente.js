@@ -142,6 +142,7 @@ const TunaCliente = {
     });
     const st = document.querySelector('[data-field="status"]');
     if (st) st.innerHTML = f.contractBadge(contract.status);
+    document.getElementById('contract-download').href = TunaDB.apiUrl('contract', 'downloadPdf', { id: contract.id });
   },
 
   renderOrderDetail(user) {

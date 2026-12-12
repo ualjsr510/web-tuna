@@ -180,16 +180,21 @@ class Validator
                 }
                 return '**** **** **** ' . substr($pan, -4);
             }
-            return '**** **** **** 4242';
+            // El navegador valida la tarjeta y solo envía sus 4 últimos dígitos
+            $last4 = (string)($details['cardLast4'] ?? '');
+            if (!preg_match('/^\d{4}$/', $last4)) {
+                $this->addError('cardNumber', 'Vuelve al paso «Método de pago» e introduce los datos de la tarjeta.');
+                return '';
+            }
+            return '**** **** **** ' . $last4;
         }
 
         if ($method === 'Bizum') {
             $bizumPhone = preg_replace('/[\s\-\.]/', '', (string)($details['bizumPhone'] ?? '')) ?? '';
-            if ($bizumPhone !== '' && !preg_match('/^(\+34)?[67]\d{8}$/', $bizumPhone)) {
+            if (!preg_match('/^(\+34)?[67]\d{8}$/', $bizumPhone)) {
                 $this->addError('bizumPhone', 'Para Bizum debes indicar un móvil válido de 9 dígitos que empiece por 6 o 7.');
             }
-            $last3 = $bizumPhone !== '' ? substr($bizumPhone, -3) : '510';
-            return '+34 6** *** ' . $last3;
+            return '+34 *** *** ' . substr($bizumPhone, -3);
         }
 
         if ($method === 'Transferencia') {

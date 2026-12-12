@@ -13,6 +13,7 @@ class ProductModel extends Model
             SELECT p.id, p.codigo, p.nombre, p.descripcion,
                    c.id AS categoria_id, c.slug AS categoria, c.nombre AS categoria_nombre,
                    p.precio, p.precio_anterior, p.imagen_url, p.etiqueta,
+                   p.valoracion, p.num_valoraciones,
                    p.en_catalogo, p.destacado_portada,
                    IFNULL(GROUP_CONCAT(o.nombre ORDER BY o.orden, o.id SEPARATOR '|'), 'Estándar') AS opciones,
                    IFNULL(SUM(o.stock), 0) AS stock_total
@@ -78,6 +79,8 @@ class ProductModel extends Model
             $r['categoria_id'] = (int)$r['categoria_id'];
             $r['precio'] = (float)$r['precio'];
             $r['precio_anterior'] = $r['precio_anterior'] !== null ? (float)$r['precio_anterior'] : null;
+            $r['valoracion'] = $r['valoracion'] !== null ? (float)$r['valoracion'] : null;
+            $r['num_valoraciones'] = (int)$r['num_valoraciones'];
             $r['stock'] = (int)$r['stock_total'];
             $r['en_catalogo'] = (bool)$r['en_catalogo'];
             $r['destacado_portada'] = (bool)$r['destacado_portada'];
@@ -166,6 +169,7 @@ class ProductModel extends Model
                    SET nombre = :nombre,
                        descripcion = :desc,
                        categoria_id = :catId,
+                       precio_anterior = IF(precio_anterior > :precioNuevo, precio_anterior, NULL),
                        precio = :precio,
                        imagen_url = COALESCE(NULLIF(:img, ''), imagen_url)
                  WHERE id = :id AND activo = 1
@@ -174,6 +178,7 @@ class ProductModel extends Model
                 ':nombre' => $data['nombre'],
                 ':desc'   => $data['descripcion'],
                 ':catId'  => $catId,
+                ':precioNuevo' => $data['precio'], // si el nuevo precio alcanza al anterior, deja de ser oferta
                 ':precio' => $data['precio'],
                 ':img'    => $data['imagen_url'] ?? '',
                 ':id'     => $id,
@@ -181,14 +186,18 @@ class ProductModel extends Model
 
             if (isset($data['stock'])) {
                 $targetStock = max(0, (int)$data['stock']);
-                $opts = $this->db->prepare("SELECT id FROM producto_opciones WHERE producto_id = :pid ORDER BY orden ASC, id ASC");
+                $opts = $this->db->prepare("SELECT id, stock FROM producto_opciones WHERE producto_id = :pid ORDER BY orden ASC, id ASC");
                 $opts->execute([':pid' => $id]);
-                $optIds = $opts->fetchAll(\PDO::FETCH_COLUMN);
+                $optStock = $opts->fetchAll(\PDO::FETCH_KEY_PAIR);
+                // Las opciones sin stock definido (a medida, descargas) no tienen límite y no se tocan
+                $limited = array_filter($optStock, static fn($st) => $st !== null);
+                $optIds = array_keys($limited ?: $optStock);
 
                 if (empty($optIds)) {
                     $ins = $this->db->prepare("INSERT INTO producto_opciones (producto_id, nombre, stock, orden) VALUES (:pid, 'Estándar', :st, 1)");
                     $ins->execute([':pid' => $id, ':st' => $targetStock]);
-                } else {
+                } elseif ((int)array_sum($optStock) !== $targetStock) {
+                    // Solo se reparte de nuevo si cambia el total: así no se pierde el stock de cada talla
                     $per = (int)floor($targetStock / count($optIds));
                     $rem = $targetStock % count($optIds);
                     $upd = $this->db->prepare("UPDATE producto_opciones SET stock = :st WHERE id = :oid");

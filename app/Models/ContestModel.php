@@ -79,7 +79,8 @@ class ContestModel extends Model
                SET nombre = :nombre,
                    fecha = :fecha,
                    lugar = :lugar,
-                   premios = :premios
+                   premios = :premios,
+                   cartel_url = COALESCE(NULLIF(:cartel, ''), cartel_url)
              WHERE id = :id
         ");
         $stmt->execute([
@@ -87,6 +88,7 @@ class ContestModel extends Model
             ':fecha'   => $data['fecha'],
             ':lugar'   => $data['lugar'],
             ':premios' => !empty($data['premios']) ? $data['premios'] : null,
+            ':cartel'  => $data['cartel_url'] ?? '',
             ':id'      => $id,
         ]);
         foreach ($this->getAll() as $c) {

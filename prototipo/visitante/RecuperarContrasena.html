@@ -45,7 +45,7 @@
 
     
 
-<main class="pagina relleno-movil"><div class="flex-none"><h1 class="pagina-titulo">Recuperar contraseña</h1><p class="pagina-subtitulo">Te enviaremos un enlace para crear una nueva</p></div><section class="rejilla-2 rejilla-movil"><section class="tarjeta rounded-12"><h2 class="titulo-bloque">1. Solicitar enlace</h2><label class="campo"><span class="etiqueta">Correo electrónico</span><input class="control rounded-8" type="email" placeholder="correo@ejemplo.com"></label><button class="btn btn-primary" type="button">Enviar enlace de recuperación</button></section><section class="tarjeta rounded-12"><h2 class="titulo-bloque">2. Nueva contraseña (desde el enlace del correo)</h2><label class="campo"><span class="etiqueta">Nueva contraseña</span><input class="control rounded-8" type="password" placeholder="••••••••"></label><label class="campo"><span class="etiqueta">Repetir contraseña</span><input class="control rounded-8" type="password" placeholder="••••••••"></label><button class="btn btn-primary" type="button">Guardar contraseña</button></section></section></main>
+<main class="pagina relleno-movil"><div class="flex-none"><h1 class="pagina-titulo">Recuperar contraseña</h1><p class="pagina-subtitulo">Te enviaremos un enlace para crear una nueva</p></div><section class="rejilla-2 rejilla-movil"><section class="tarjeta rounded-12" id="reset-request"><h2 class="titulo-bloque">Solicitar enlace</h2><label class="campo"><span class="etiqueta">Correo electrónico</span><input class="control rounded-8" type="email" id="reset-email" autocomplete="email" placeholder="correo@ejemplo.com"></label><button class="btn btn-primary" type="button" id="reset-send">Enviar enlace de recuperación</button><p class="texto-ayuda" id="reset-sent" role="status" hidden>Revisa tu correo: el enlace caduca en una hora.</p></section><section class="tarjeta rounded-12" id="reset-confirm" hidden><h2 class="titulo-bloque">Nueva contraseña</h2><label class="campo"><span class="etiqueta">Nueva contraseña</span><input class="control rounded-8" type="password" id="reset-pass" autocomplete="new-password" placeholder="••••••••"></label><label class="campo"><span class="etiqueta">Repetir contraseña</span><input class="control rounded-8" type="password" id="reset-pass2" autocomplete="new-password" placeholder="••••••••"></label><button class="btn btn-primary" type="button" id="reset-save">Guardar contraseña</button></section></section></main>
 
     
 
@@ -113,5 +113,6 @@
   <script src="../api.php?controller=bootstrap&action=state"></script>
   <script src="../js/db.js"></script>
   <script src="../js/main.js"></script>
+  <script src="../js/forms.js"></script>
 </body>
 </html>

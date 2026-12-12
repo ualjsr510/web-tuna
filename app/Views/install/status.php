@@ -89,7 +89,7 @@ use App\Core\Security;
                     <tr style="border-bottom:1px solid var(--line-soft);">
                       <?php foreach ($liveCols as $col): ?>
                         <?php
-                          $val = $row[$col] ?? 'NULL';
+                          $val = in_array($col, ['password_hash', 'session_token', 'ip_hash'], true) ? '••••••' : ($row[$col] ?? 'NULL');
                           $strVal = is_string($val) && mb_strlen($val) > 68 ? (mb_substr($val, 0, 65) . '…') : (string)$val;
                         ?>
                         <td style="padding:7px 10px; vertical-align:top; color:var(--ink-2);"><?= Security::esc($strVal) ?></td>

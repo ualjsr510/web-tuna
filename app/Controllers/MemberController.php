@@ -10,39 +10,6 @@ use App\Models\MemberModel;
 
 class MemberController extends Controller
 {
-    private const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
-    private const PHOTO_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-
-    /**
-     * Guarda la foto enviada en el campo `foto` y devuelve su ruta web, o '' si no se envió ninguna.
-     * El nombre y la extensión los pone el servidor según el contenido real, nunca el cliente.
-     */
-    private function storeUploadedPhoto(): string
-    {
-        $file = $_FILES['foto'] ?? null;
-        if (!is_array($file) || $file['error'] === UPLOAD_ERR_NO_FILE) {
-            return '';
-        }
-        if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
-            || (int)$file['size'] > self::PHOTO_MAX_BYTES) {
-            $this->json(['success' => false, 'error' => 'La foto no puede superar los 5 MB.'], 422);
-        }
-        $info = $file['error'] === UPLOAD_ERR_OK && is_uploaded_file($file['tmp_name'])
-            ? @getimagesize($file['tmp_name'])
-            : false;
-        $ext = self::PHOTO_TYPES[$info['mime'] ?? ''] ?? null;
-        if ($ext === null) {
-            $this->json(['success' => false, 'error' => 'La foto debe ser una imagen JPG, PNG o WebP.'], 422);
-        }
-
-        $dir = dirname(__DIR__, 2) . '/prototipo/assets/members_uploads';
-        $name = 'miembro_' . bin2hex(random_bytes(8)) . '.' . $ext;
-        if ((!is_dir($dir) && !@mkdir($dir, 0775, true)) || !@move_uploaded_file($file['tmp_name'], "{$dir}/{$name}")) {
-            $this->json(['success' => false, 'error' => 'No se pudo guardar la foto en el servidor.'], 500);
-        }
-        return '../assets/members_uploads/' . $name;
-    }
-
     public function list(): never
     {
         $model = new MemberModel();
@@ -75,7 +42,7 @@ class MemberController extends Controller
             'instrumento'  => $instr,
             'anio_ingreso' => $anio,
             'biografia'    => $bio,
-            'foto_url'     => $this->storeUploadedPhoto() ?: Security::clean($input['foto_url'] ?? ''),
+            'foto_url'     => $this->storeUploadedImage('foto', 'members_uploads', 'miembro') ?: Security::clean($input['foto_url'] ?? ''),
         ]);
 
         Security::audit((int)$admin['id'], 'MEMBER_CREATED', 'miembros', (string)($created['id'] ?? ''), "Alta miembro: {$nombre}");
@@ -105,7 +72,7 @@ class MemberController extends Controller
             'instrumento'  => $instr,
             'anio_ingreso' => $anio,
             'biografia'    => $bio,
-            'foto_url'     => $this->storeUploadedPhoto() ?: Security::clean($input['foto_url'] ?? ''),
+            'foto_url'     => $this->storeUploadedImage('foto', 'members_uploads', 'miembro') ?: Security::clean($input['foto_url'] ?? ''),
         ]);
 
         Security::audit((int)$admin['id'], 'MEMBER_UPDATED', 'miembros', (string)$id, "Modificación miembro: {$nombre}");
