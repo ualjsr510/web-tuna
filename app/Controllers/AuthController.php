@@ -83,6 +83,9 @@ class AuthController extends Controller
         $v = new Validator();
         $nombre    = $v->personName('nombre', $input['nombre'] ?? '', 'El nombre', 2);
         $apellidos = $v->personName('apellidos', $input['apellidos'] ?? '', 'Los apellidos', 2);
+        $dni       = $v->dni('dni', $input['dni'] ?? '', true);
+        $fechaNac  = $v->birthDate('fecha_nacimiento', $input['fecha_nacimiento'] ?? '', true);
+        $direccion = $v->requiredText('direccion', $input['direccion'] ?? '', 'La dirección fiscal', 5, 250);
         $email     = $v->email('email', $input['email'] ?? '');
         $telefono  = $v->phone('telefono', $input['telefono'] ?? '', true);
         $password  = $v->strongPassword('password', $input['password'] ?? '', 6);
@@ -102,12 +105,15 @@ class AuthController extends Controller
         }
 
         $created = $userModel->create([
-            'email'     => $email,
-            'password'  => $password,
-            'nombre'    => $nombre,
-            'apellidos' => $apellidos,
-            'telefono'  => $telefono,
-            'rol'       => 'cliente',
+            'email'            => $email,
+            'password'         => $password,
+            'nombre'           => $nombre,
+            'apellidos'        => $apellidos,
+            'dni'              => $dni,
+            'fecha_nacimiento' => $fechaNac,
+            'direccion'        => $direccion,
+            'telefono'         => $telefono,
+            'rol'              => 'cliente',
         ]);
 
         session_regenerate_id(true);
@@ -153,6 +159,8 @@ class AuthController extends Controller
         $direccion = Security::clean($input['direccion'] ?? ($current['direccion'] ?? ''));
         $ciudad    = Security::clean($input['ciudad'] ?? ($current['ciudad'] ?? 'Almería'));
         $cp        = !empty($input['cp']) ? $v->postalCode('cp', $input['cp']) : ($current['cp'] ?? '04001');
+        $dni       = isset($input['dni']) ? $v->dni('dni', $input['dni'], false) : ($current['dni'] ?? '');
+        $fechaNac  = isset($input['fecha_nacimiento']) ? $v->birthDate('fecha_nacimiento', $input['fecha_nacimiento'], false) : ($current['fechaNacimiento'] ?? '');
 
         $userModel = new UserModel();
         $existing = $userModel->findByEmail($email);
@@ -165,13 +173,15 @@ class AuthController extends Controller
         }
 
         $userModel->updateProfile((int)$current['id'], [
-            'nombre'    => $nombre,
-            'apellidos' => $apellidos,
-            'email'     => $email,
-            'telefono'  => $telefono,
-            'direccion' => $direccion,
-            'ciudad'    => $ciudad,
-            'cp'        => $cp,
+            'nombre'           => $nombre,
+            'apellidos'        => $apellidos,
+            'dni'              => $dni,
+            'fecha_nacimiento' => $fechaNac,
+            'email'            => $email,
+            'telefono'         => $telefono,
+            'direccion'        => $direccion,
+            'ciudad'           => $ciudad,
+            'cp'               => $cp,
         ]);
 
         $updated = $userModel->findById((int)$current['id']);
@@ -281,5 +291,97 @@ class AuthController extends Controller
         Security::audit((int)$current['id'], 'PASSWORD_CHANGED', 'usuarios', (string)$current['id'], 'Contraseña actualizada con Bcrypt');
 
         $this->json(['success' => true, 'message' => 'Contraseña actualizada correctamente.']);
+    }
+
+    /**
+     * Validación AJAX en segundo plano (sin pulsar el botón de envío).
+     * Comprueba formato con Validator PHP y disponibilidad real en MySQL.
+     */
+    public function validateField(): never
+    {
+        $input = $this->getInput();
+        $this->requirePostAndCsrf($input);
+
+        $field   = strtolower(trim((string)($input['field'] ?? '')));
+        $value   = (string)($input['value'] ?? '');
+        $context = strtolower(trim((string)($input['context'] ?? 'generic')));
+
+        $v = new Validator();
+        $okMessage = 'Correcto';
+
+        switch ($field) {
+            case 'email':
+                $email = $v->email('email', $value);
+                if (!$v->hasErrors() && in_array($context, ['register', 'profile'], true)) {
+                    $existing = (new UserModel())->findByEmail($email);
+                    $me = $this->currentUser();
+                    if ($existing && (!$me || (int)$existing['id'] !== (int)$me['id'])) {
+                        $v->addError('email', 'Ya existe una cuenta registrada con este correo electrónico.');
+                    } else {
+                        $okMessage = 'Correo disponible';
+                    }
+                }
+                break;
+
+            case 'nombre':
+                $v->personName('nombre', $value, 'El nombre', 2);
+                break;
+
+            case 'apellidos':
+                $v->personName('apellidos', $value, 'Los apellidos', 2);
+                break;
+
+            case 'telefono':
+                $required = in_array($context, ['register', 'contract', 'shipping'], true);
+                $v->phone('telefono', $value, $required);
+                break;
+
+            case 'password':
+                $v->strongPassword('password', $value, 6);
+                $okMessage = 'Contraseña válida';
+                break;
+
+            case 'cp':
+                $v->postalCode('cp', $value);
+                $okMessage = 'Código postal válido';
+                break;
+
+            case 'fecha':
+                $v->dateFormat('fecha', $value, 'La fecha del evento', $context === 'contract');
+                $okMessage = 'Fecha disponible';
+                break;
+
+            case 'dni':
+                $v->dni('dni', $value, $context === 'register');
+                $okMessage = 'DNI/NIE válido';
+                break;
+
+            case 'fecha_nacimiento':
+                $v->birthDate('fecha_nacimiento', $value, $context === 'register');
+                $okMessage = 'Fecha válida';
+                break;
+
+            case 'direccion':
+                $v->requiredText('direccion', $value, 'La dirección fiscal', 5, 250);
+                $okMessage = 'Dirección válida';
+                break;
+
+            default:
+                $this->json(['success' => true, 'valid' => true, 'message' => '']);
+        }
+
+        if ($v->hasErrors()) {
+            $this->json([
+                'success' => true,
+                'valid'   => false,
+                'error'   => $v->firstError(),
+            ]);
+        }
+
+        $this->json([
+            'success' => true,
+            'valid'   => true,
+            'message' => $okMessage,
+        ]);
     }
 }

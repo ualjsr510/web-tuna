@@ -4,6 +4,18 @@
  */
 
 const TunaValidator = {
+  _hintAnchor(inputEl) {
+    return inputEl?.closest?.('.phone-input-group') || inputEl;
+  },
+
+  getPhoneValue(inputEl) {
+    const raw = (inputEl?.value || '').trim();
+    if (!raw) return '';
+    if (raw.startsWith('+')) return raw;
+    const prefix = inputEl?.closest?.('.phone-input-group')?.querySelector('.phone-prefix-select')?.value || '';
+    return prefix ? `${prefix} ${raw}` : raw;
+  },
+
   setFieldError(inputEl, message) {
     if (!inputEl) return;
     this.clearFieldError(inputEl);
@@ -13,25 +25,92 @@ const TunaValidator = {
     hint.className = 'field-error-hint';
     hint.setAttribute('role', 'alert');
     hint.textContent = '⚠ ' + message;
-    inputEl.insertAdjacentElement('afterend', hint);
+    this._hintAnchor(inputEl).insertAdjacentElement('afterend', hint);
   },
 
   clearFieldError(inputEl) {
     if (!inputEl) return;
-    inputEl.classList.remove('input-invalid');
+    inputEl.classList.remove('input-invalid', 'input-valid');
     inputEl.removeAttribute('aria-invalid');
-    const next = inputEl.nextElementSibling;
-    if (next && next.classList.contains('field-error-hint')) {
+    const next = this._hintAnchor(inputEl).nextElementSibling;
+    if (next && (next.classList.contains('field-error-hint') || next.classList.contains('field-valid-hint') || next.classList.contains('field-validating-hint'))) {
       next.remove();
     }
   },
 
+  setFieldValid(inputEl, message = 'Correcto') {
+    if (!inputEl) return;
+    this.clearFieldError(inputEl);
+    inputEl.classList.add('input-valid');
+    inputEl.setAttribute('aria-invalid', 'false');
+    if (message) {
+      const hint = document.createElement('span');
+      hint.className = 'field-valid-hint';
+      hint.textContent = '✓ ' + message;
+      this._hintAnchor(inputEl).insertAdjacentElement('afterend', hint);
+    }
+  },
+
+  setFieldValidating(inputEl) {
+    if (!inputEl) return;
+    this.clearFieldError(inputEl);
+    const hint = document.createElement('span');
+    hint.className = 'field-validating-hint';
+    hint.textContent = 'Comprobando...';
+    this._hintAnchor(inputEl).insertAdjacentElement('afterend', hint);
+  },
+
   clearAllErrors(scope = document) {
-    scope.querySelectorAll('.input-invalid').forEach(el => {
-      el.classList.remove('input-invalid');
+    scope.querySelectorAll('.input-invalid, .input-valid').forEach(el => {
+      el.classList.remove('input-invalid', 'input-valid');
       el.removeAttribute('aria-invalid');
     });
-    scope.querySelectorAll('.field-error-hint').forEach(el => el.remove());
+    scope.querySelectorAll('.field-error-hint, .field-valid-hint, .field-validating-hint').forEach(el => el.remove());
+  },
+
+  validateDni(inputEl, required = true) {
+    const raw = (inputEl?.value || '').trim().toUpperCase().replace(/[\s\-]/g, '');
+    if (!raw) {
+      if (required) {
+        this.setFieldError(inputEl, 'El DNI/NIE es obligatorio para la facturación (ej. 12345678Z).');
+        return false;
+      }
+      this.clearFieldError(inputEl);
+      return true;
+    }
+    if (!/^([0-9]{8}|[XYZ][0-9]{7})[A-Z]$/.test(raw)) {
+      this.setFieldError(inputEl, 'Formato de DNI/NIE no válido (ej. 12345678Z o X1234567L).');
+      return false;
+    }
+    const numPart = raw.slice(0, 8).replace('X', '0').replace('Y', '1').replace('Z', '2');
+    const expected = 'TRWAGMYFPDXBNJZSQVHLCKE'[Number(numPart) % 23];
+    if (raw[8] !== expected) {
+      this.setFieldError(inputEl, `La letra del DNI/NIE no coincide (corresponde ${expected}).`);
+      return false;
+    }
+    this.clearFieldError(inputEl);
+    return true;
+  },
+
+  validateBirthDate(inputEl, required = true) {
+    const val = (inputEl?.value || '').trim();
+    if (!val) {
+      if (required) {
+        this.setFieldError(inputEl, 'La fecha de nacimiento es obligatoria.');
+        return false;
+      }
+      this.clearFieldError(inputEl);
+      return true;
+    }
+    const dt = new Date(`${val}T00:00:00`);
+    const today = new Date();
+    const age = (today - dt) / (365.25 * 24 * 3600 * 1000);
+    if (Number.isNaN(dt.getTime()) || dt >= today || age < 14 || age > 120) {
+      this.setFieldError(inputEl, 'Introduce una fecha de nacimiento válida (mayor de 14 años).');
+      return false;
+    }
+    this.clearFieldError(inputEl);
+    return true;
   },
 
   validateEmail(inputEl) {
@@ -63,18 +142,23 @@ const TunaValidator = {
   },
 
   validatePhone(inputEl, required = true) {
-    const val = (inputEl?.value || '').trim();
+    const val = this.getPhoneValue(inputEl);
     if (!val) {
       if (required) {
-        this.setFieldError(inputEl, 'Introduce un teléfono de contacto de 9 dígitos (ej. 685 99 55 10).');
+        this.setFieldError(inputEl, 'Introduce un teléfono de contacto válido (ej. +34 685 99 55 10).');
         return false;
       }
       this.clearFieldError(inputEl);
       return true;
     }
-    const digits = val.replace(/[\s\-.]/g, '');
-    if (!/^(\+34)?[6789]\d{8}$/.test(digits)) {
-      this.setFieldError(inputEl, 'Teléfono no válido: escribe 9 dígitos empezando por 6, 7, 8 o 9 (ej. 600 123 456).');
+    const digits = val.replace(/[\s\-.()]/g, '');
+    if (digits.startsWith('+34') || !digits.startsWith('+')) {
+      if (!/^(\+34)?[6789]\d{8}$/.test(digits)) {
+        this.setFieldError(inputEl, 'Teléfono español no válido: escribe 9 dígitos empezando por 6, 7, 8 o 9 (ej. 600 123 456).');
+        return false;
+      }
+    } else if (!/^\+\d{1,3}\d{7,14}$/.test(digits)) {
+      this.setFieldError(inputEl, 'Teléfono internacional no válido: escribe entre 7 y 14 dígitos tras el prefijo.');
       return false;
     }
     this.clearFieldError(inputEl);
@@ -169,6 +253,9 @@ const TunaForms = {
       if (!dateEl.value || dateEl.value < todayIso) {
         TunaValidator.setFieldError(dateEl, `Selecciona una fecha futura válida a partir de hoy (${todayIso}).`);
         valid = false;
+      } else if (window.TunaCalendar && this._bookingCalendar?.isDateBooked?.(dateEl.value)) {
+        TunaValidator.setFieldError(dateEl, 'Esa fecha ya está reservada. Selecciona otro día libre en el calendario.');
+        valid = false;
       }
     }
     if (locEl && locEl.value.trim().length < 3) {
@@ -212,17 +299,23 @@ const TunaForms = {
       notes: notesEl?.value.trim() || '',
       clientName: user ? `${user.nombre} ${user.apellidos || ''}`.trim() : contact[0].value.trim(),
       email: user ? user.email : contact[1].value.trim(),
-      phone: user ? (user.telefono || '') : contact[2].value.trim(),
+      phone: user ? (user.telefono || '') : TunaValidator.getPhoneValue(contact[2]),
       privacidad: true
     };
 
     const res = await TunaDB.contracts.createAsync(payload);
     if (!res.success) {
+      if (res.errors?.date && dateEl) TunaValidator.setFieldError(dateEl, res.errors.date);
       TunaApp.showToast(res.error || 'Revisa los datos del formulario.', 'error');
       return;
     }
 
-    TunaApp.showToast(`Solicitud registrada en MySQL. Código: ${res.contract.id}`, 'success');
+    if (Array.isArray(res.bookedDates)) {
+      TunaDB.state.bookedDates = res.bookedDates;
+      this._bookingCalendar?.refresh?.();
+    }
+
+    TunaApp.showToast(`Solicitud registrada (${res.contract.id}). Fecha bloqueada y correo de confirmación enviado.`, 'success');
     setTimeout(() => {
       if (TunaDB.auth.getCurrentUser()) {
         window.location.href = '../cliente/Contratos.html';
@@ -261,7 +354,7 @@ const TunaForms = {
     const res = await TunaDB.members.applyJoinAsync({
       nombre: nameEl?.value.trim() || 'Aspirante',
       email: emailEl?.value.trim() || 'aspirante@ual.es',
-      telefono: telEl?.value.trim() || '',
+      telefono: TunaValidator.getPhoneValue(telEl),
       instrumento: instEl?.value || 'Guitarra',
       experiencia: expEl?.value.trim() || '',
       privacidad: true
@@ -300,8 +393,11 @@ const TunaForms = {
     if (res.success) {
       TunaApp.showToast(`Sesión iniciada como ${res.user.nombre}`, 'success');
       const currentPage = window.location.pathname.split('/').pop();
+      const nextParam = new URLSearchParams(window.location.search).get('next');
       setTimeout(() => {
-        if (res.user.rol === 'admin') {
+        if (nextParam && /^[A-Za-z0-9_.\-]+\.html$/.test(nextParam)) {
+          window.location.href = nextParam;
+        } else if (res.user.rol === 'admin') {
           window.location.href = '../admin/index.html';
         } else if (currentPage === 'AccesoPedido.html') {
           window.location.href = 'DireccionEnvio.html';
@@ -325,6 +421,9 @@ const TunaForms = {
 
     const nombreEl    = root.querySelector('#reg-nombre');
     const apellidosEl = root.querySelector('#reg-apellidos');
+    const dniEl       = root.querySelector('#reg-dni');
+    const fnacEl      = root.querySelector('#reg-fnac');
+    const dirEl       = root.querySelector('#reg-direccion');
     const emailEl     = root.querySelector('#reg-email');
     const telEl       = root.querySelector('#reg-tel') || root.querySelector('input[type="tel"]');
     const passEls     = root.querySelectorAll('input[type="password"]');
@@ -335,8 +434,14 @@ const TunaForms = {
     let ok = true;
     if (!TunaValidator.validatePersonName(nombreEl, 'El nombre', 2)) ok = false;
     if (!TunaValidator.validatePersonName(apellidosEl, 'Los apellidos', 2)) ok = false;
+    if (dniEl && !TunaValidator.validateDni(dniEl, true)) ok = false;
+    if (fnacEl && !TunaValidator.validateBirthDate(fnacEl, true)) ok = false;
     if (!TunaValidator.validateEmail(emailEl)) ok = false;
     if (!TunaValidator.validatePhone(telEl, true)) ok = false;
+    if (dirEl && dirEl.value.trim().length < 5) {
+      TunaValidator.setFieldError(dirEl, 'Introduce tu dirección fiscal completa para la factura.');
+      ok = false;
+    }
     if (!TunaValidator.validateStrongPassword(passEl, 6)) ok = false;
     if (pass2El && pass2El.value !== passEl.value) {
       TunaValidator.setFieldError(pass2El, 'Las dos contraseñas no coinciden. Escribe la misma contraseña.');
@@ -355,8 +460,11 @@ const TunaForms = {
     const res = await TunaDB.auth.registerAsync({
       nombre: nombreEl.value.trim(),
       apellidos: apellidosEl.value.trim(),
+      dni: dniEl ? dniEl.value.trim().toUpperCase() : '',
+      fecha_nacimiento: fnacEl ? fnacEl.value : '',
+      direccion: dirEl ? dirEl.value.trim() : '',
       email: emailEl.value.trim(),
-      telefono: telEl ? telEl.value.trim() : '',
+      telefono: TunaValidator.getPhoneValue(telEl),
       password: passEl.value,
       passwordConfirm: pass2El ? pass2El.value : passEl.value,
       privacidad: true
@@ -364,9 +472,14 @@ const TunaForms = {
 
     if (res.success) {
       TunaApp.showToast(`Cuenta creada en MySQL para ${res.user.nombre}`, 'success');
-      setTimeout(() => { window.location.href = '../cliente/index.html'; }, 550);
+      const nextParam = new URLSearchParams(window.location.search).get('next');
+      const dest = (nextParam && /^[A-Za-z0-9_.\-]+\.html$/.test(nextParam)) ? nextParam : '../cliente/index.html';
+      setTimeout(() => { window.location.href = dest; }, 550);
     } else {
       if (res.errors?.email) TunaValidator.setFieldError(emailEl, res.errors.email);
+      if (res.errors?.dni && dniEl) TunaValidator.setFieldError(dniEl, res.errors.dni);
+      if (res.errors?.fecha_nacimiento && fnacEl) TunaValidator.setFieldError(fnacEl, res.errors.fecha_nacimiento);
+      if (res.errors?.direccion && dirEl) TunaValidator.setFieldError(dirEl, res.errors.direccion);
       TunaApp.showToast(res.error || 'Error al registrar la cuenta.', 'error');
     }
   },
@@ -410,11 +523,21 @@ const TunaForms = {
 
     if (page === 'CuentaDatos.html') {
       const inputs = document.querySelectorAll('main input');
-      const [nomEl, apeEl, mailEl, telEl] = inputs;
+      const nomEl  = document.getElementById('acc-nombre') || inputs[0];
+      const apeEl  = document.getElementById('acc-apellidos') || inputs[1];
+      const dniEl  = document.getElementById('acc-dni');
+      const fnacEl = document.getElementById('acc-fnac');
+      const mailEl = document.getElementById('acc-email') || inputs[2];
+      const telEl  = document.getElementById('acc-tel') || inputs[3];
+      const dirEl  = document.getElementById('acc-direccion');
+
       if (nomEl) nomEl.value = user.nombre || '';
       if (apeEl) apeEl.value = user.apellidos || '';
+      if (dniEl) dniEl.value = user.dni || '';
+      if (fnacEl) fnacEl.value = user.fechaNacimiento || '';
       if (mailEl) mailEl.value = user.email || '';
       if (telEl) telEl.value = user.telefono || '';
+      if (dirEl) dirEl.value = user.direccion || '';
 
       const btn = document.querySelector('main button[type="button"]');
       if (btn) {
@@ -423,6 +546,8 @@ const TunaForms = {
           let ok = true;
           if (!TunaValidator.validatePersonName(nomEl, 'El nombre', 2)) ok = false;
           if (!TunaValidator.validatePersonName(apeEl, 'Los apellidos', 2)) ok = false;
+          if (dniEl && !TunaValidator.validateDni(dniEl, false)) ok = false;
+          if (fnacEl && !TunaValidator.validateBirthDate(fnacEl, false)) ok = false;
           if (!TunaValidator.validateEmail(mailEl)) ok = false;
           if (!TunaValidator.validatePhone(telEl, false)) ok = false;
           if (!ok) return;
@@ -430,8 +555,11 @@ const TunaForms = {
           const res = await TunaDB.users.updateProfileAsync({
             nombre: nomEl.value.trim(),
             apellidos: apeEl.value.trim(),
+            dni: dniEl ? dniEl.value.trim().toUpperCase() : '',
+            fecha_nacimiento: fnacEl ? fnacEl.value : '',
+            direccion: dirEl ? dirEl.value.trim() : '',
             email: mailEl.value.trim(),
-            telefono: telEl.value.trim()
+            telefono: TunaValidator.getPhoneValue(telEl)
           });
           if (res.success) {
             TunaApp.showToast('Información personal actualizada en MySQL.', 'success');
@@ -526,9 +654,29 @@ const TunaForms = {
 
     if (page === 'RecuperarContrasena.html') this.initPasswordReset();
 
+    if (page === 'Contratacion.html') {
+      const pubCal = document.getElementById('public-booking-calendar');
+      if (pubCal && window.TunaCalendar) {
+        TunaCalendar.mount(pubCal, { mode: 'public' });
+      }
+    }
+
     if (page === 'FormularioContratacion.html') {
       document.getElementById('contract-contact').hidden = Boolean(TunaDB.auth.getCurrentUser());
-      const card = document.querySelector('main section');
+      const card = document.getElementById('contract-form-card') || document.querySelector('main section');
+      const dateInput = card?.querySelector('input[type="date"]');
+      const urlDate = new URLSearchParams(window.location.search).get('fecha');
+      if (dateInput && urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
+        dateInput.value = urlDate;
+      }
+      const calEl = document.getElementById('booking-calendar-container');
+      if (calEl && window.TunaCalendar) {
+        this._bookingCalendar = TunaCalendar.mount(calEl, {
+          mode: 'booking',
+          dateInput,
+          initialDate: dateInput?.value || ''
+        });
+      }
       const priv = card?.querySelector('input[type="checkbox"]');
       if (priv && priv.parentElement) {
         priv.parentElement.innerHTML = `<input type="checkbox" id="ctr-privacidad"> <span>Acepto las condiciones de contratación y la <a class="td-underline fw-600" href="PoliticaPrivacidad.html" target="_blank">Política de Privacidad</a></span>`;
@@ -542,12 +690,144 @@ const TunaForms = {
       if (e.target.classList?.contains('input-invalid')) TunaValidator.clearFieldError(e.target);
     });
 
-    // Validación en vivo al perder el foco (blur) en inputs de formularios
-    document.querySelectorAll('main input[type="email"]').forEach(el => {
-      el.addEventListener('blur', () => { if (el.value) TunaValidator.validateEmail(el); });
+    // Añadir selector de prefijo telefónico internacional en todos los campos tel
+    this.enhancePhoneInputs();
+
+    // Validación AJAX en segundo plano (sin pulsar el botón de envío)
+    this.bindBackgroundAjaxValidation();
+  },
+
+  enhancePhoneInputs() {
+    const PREFIXES = [
+      { code: '+34', label: 'ES +34' },
+      { code: '+33', label: 'FR +33' },
+      { code: '+44', label: 'UK +44' },
+      { code: '+351', label: 'PT +351' },
+      { code: '+49', label: 'DE +49' },
+      { code: '+39', label: 'IT +39' },
+      { code: '+1', label: 'US +1' },
+      { code: '+52', label: 'MX +52' },
+      { code: '+54', label: 'AR +54' },
+      { code: '+57', label: 'CO +57' },
+    ];
+
+    document.querySelectorAll('main input[type="tel"]').forEach((input) => {
+      if (input.closest('.phone-input-group')) return;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'phone-input-group';
+
+      const sel = document.createElement('select');
+      sel.className = 'phone-prefix-select';
+      sel.setAttribute('aria-label', 'Prefijo telefónico');
+      sel.innerHTML = PREFIXES.map((p) => `<option value="${p.code}">${p.label}</option>`).join('');
+
+      // Si el teléfono precargado ya incluye un prefijo conocido, seleccionarlo y limpiar el input
+      const existing = (input.value || '').trim();
+      const matched = PREFIXES.find((p) => existing.startsWith(p.code));
+      if (matched) {
+        sel.value = matched.code;
+        input.value = existing.slice(matched.code.length).trim();
+      }
+
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(sel);
+      wrap.appendChild(input);
+
+      sel.addEventListener('change', () => {
+        if (input.value.trim()) {
+          input.dispatchEvent(new Event('blur', { bubbles: true }));
+        }
+      });
     });
-    document.querySelectorAll('main input[type="tel"]').forEach(el => {
-      el.addEventListener('blur', () => { if (el.value) TunaValidator.validatePhone(el, false); });
+  },
+
+  bindBackgroundAjaxValidation() {
+    const page = window.location.pathname.split('/').pop() || '';
+    const contextMap = {
+      'Registro.html': 'register',
+      'Acceso.html': 'login',
+      'AccesoPedido.html': 'login',
+      'AccesoContratacion.html': 'login',
+      'Formulario.html': 'join',
+      'FormularioContratacion.html': 'contract',
+      'DireccionEnvio.html': 'shipping',
+      'CuentaDatos.html': 'profile',
+      'CuentaPassword.html': 'profile',
+    };
+    const context = contextMap[page] || 'generic';
+    if (context === 'generic') return;
+
+    const inferField = (el) => {
+      const id = (el.id || el.name || '').toLowerCase();
+      const type = (el.type || '').toLowerCase();
+      const ph = (el.placeholder || '').toLowerCase();
+      if (type === 'email' || id.includes('email') || id.includes('correo')) return 'email';
+      if (type === 'tel' || id.includes('tel') || id.includes('phone') || ph.includes('600')) return 'telefono';
+      if (id.includes('dni') || id.includes('nif')) return 'dni';
+      if (id.includes('fnac') || id.includes('nacim')) return 'fecha_nacimiento';
+      if (id.includes('direccion') || id.includes('address')) return 'direccion';
+      if (type === 'date' || id.includes('fecha') || id.includes('date')) return 'fecha';
+      if (id.includes('cp') || id.includes('postal') || ph.includes('0400')) return 'cp';
+      if (id.includes('apellido')) return 'apellidos';
+      if (id.includes('nombre') || id.includes('name')) return 'nombre';
+      if (type === 'password') {
+        if (id.includes('confirm') || id.includes('repeat') || ph.includes('repite') || ph.includes('confirma')) return 'confirmPassword';
+        if (context === 'login' || id.includes('current') || id.includes('actual')) return null;
+        return 'password';
+      }
+      return null;
+    };
+
+    const runAjaxCheck = async (el, field) => {
+      const value = field === 'telefono' ? TunaValidator.getPhoneValue(el) : (el.value || '').trim();
+      if (!value) {
+        TunaValidator.clearFieldError(el);
+        return;
+      }
+
+      if (field === 'confirmPassword') {
+        const scope = el.closest('form, section') || document;
+        const pwds = [...scope.querySelectorAll('input[type="password"]')];
+        const primary = pwds.find((p) => p !== el && !(p.id || '').toLowerCase().includes('current') && !(p.id || '').toLowerCase().includes('actual'));
+        if (primary && primary.value !== el.value) {
+          TunaValidator.setFieldError(el, 'Las contraseñas no coinciden.');
+        } else if (primary && el.value.length >= 6) {
+          TunaValidator.setFieldValid(el, 'Las contraseñas coinciden');
+        }
+        return;
+      }
+
+      const seq = String((Number(el.dataset.ajaxSeq || 0) + 1));
+      el.dataset.ajaxSeq = seq;
+      TunaValidator.setFieldValidating(el);
+
+      try {
+        const res = await TunaDB.request('auth', 'validateField', { field, value, context }, 'POST');
+        if (el.dataset.ajaxSeq !== seq) return; // descartar respuestas antiguas
+        if (res.success && res.valid) {
+          TunaValidator.setFieldValid(el, res.message || 'Correcto');
+        } else if (res.error) {
+          TunaValidator.setFieldError(el, res.error);
+        }
+      } catch (_) {
+        if (el.dataset.ajaxSeq === seq) TunaValidator.clearFieldError(el);
+      }
+    };
+
+    document.querySelectorAll('main input').forEach((el) => {
+      const field = inferField(el);
+      if (!field) return;
+
+      let debounceTimer = null;
+      el.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => runAjaxCheck(el, field), 420);
+      });
+      el.addEventListener('blur', () => {
+        clearTimeout(debounceTimer);
+        runAjaxCheck(el, field);
+      });
     });
   }
 };

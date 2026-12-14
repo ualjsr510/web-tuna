@@ -107,16 +107,260 @@ const TunaAdmin = {
     }
   },
 
-  // Totales y gráficas de los últimos 12 meses, calculados con los datos de MySQL
+  renderHomeEditor() {
+    const main = document.querySelector('main');
+    if (!main || document.getElementById('admin-home-editor')) return;
+
+    const f = TunaApp.format;
+    const cfg = TunaDB.home?.getSettings?.() || {
+      portada_subtitulo: 'Facultad de Derecho · Universidad de Almería',
+      portada_titulo: 'Tuna de la Facultad de Derecho de Almería',
+      portada_descripcion: 'Rondas, serenatas y actuaciones para bodas y eventos en Almería desde 1993',
+      galardones: '18',
+      albumes_grabados: '4',
+      rondas_bodas: '+150',
+    };
+
+    const section = document.createElement('section');
+    section.id = 'admin-home-editor';
+    section.className = 'd-grid cols-2 gap-16 rejilla-movil';
+    section.innerHTML = `
+      <section class="tarjeta gap-12">
+        <div>
+          <h2 class="titulo-bloque">Información de la portada</h2>
+          <p class="texto-ayuda">Edita los textos y cifras principales que se muestran en la página de inicio.</p>
+        </div>
+        <form id="admin-home-settings-form" class="d-flex flex-column gap-10">
+          <label class="d-flex flex-column gap-4 fs-12 fw-600">
+            <span>Subtítulo superior</span>
+            <input type="text" id="home-cfg-subtitulo" class="campo" maxlength="120" value="${f.esc(cfg.portada_subtitulo || '')}" required>
+          </label>
+          <label class="d-flex flex-column gap-4 fs-12 fw-600">
+            <span>Título principal</span>
+            <input type="text" id="home-cfg-titulo" class="campo" maxlength="140" value="${f.esc(cfg.portada_titulo || '')}" required>
+          </label>
+          <label class="d-flex flex-column gap-4 fs-12 fw-600">
+            <span>Descripción destacada</span>
+            <textarea id="home-cfg-desc" class="campo" rows="2" maxlength="260" required>${f.esc(cfg.portada_descripcion || '')}</textarea>
+          </label>
+          <div class="d-grid cols-3 gap-10">
+            <label class="d-flex flex-column gap-4 fs-12 fw-600">
+              <span>Galardones</span>
+              <input type="text" id="home-cfg-galardones" class="campo" maxlength="20" value="${f.esc(cfg.galardones || '')}" required>
+            </label>
+            <label class="d-flex flex-column gap-4 fs-12 fw-600">
+              <span>Álbumes</span>
+              <input type="text" id="home-cfg-albumes" class="campo" maxlength="20" value="${f.esc(cfg.albumes_grabados || '')}" required>
+            </label>
+            <label class="d-flex flex-column gap-4 fs-12 fw-600">
+              <span>Rondas / bodas</span>
+              <input type="text" id="home-cfg-rondas" class="campo" maxlength="20" value="${f.esc(cfg.rondas_bodas || '')}" required>
+            </label>
+          </div>
+          <div class="d-flex gap-10 items-center">
+            <button type="submit" class="btn btn-primary fs-13">Guardar portada</button>
+            <a href="../visitante/index.html" target="_blank" class="fs-12">Ver portada</a>
+          </div>
+        </form>
+      </section>
+
+      <section class="tarjeta gap-12">
+        <div>
+          <h2 class="titulo-bloque">Próximas actuaciones (Portada)</h2>
+          <p class="texto-ayuda">Añade, edita o elimina las actuaciones que aparecen en la agenda de inicio.</p>
+        </div>
+        <form id="admin-perf-form" class="d-flex flex-column gap-10">
+          <input type="hidden" id="perf-id" value="">
+          <div class="d-grid cols-2 gap-10">
+            <label class="d-flex flex-column gap-4 fs-12 fw-600">
+              <span>Título de la actuación</span>
+              <input type="text" id="perf-titulo" class="campo" maxlength="150" placeholder="Ej. Ronda de Primavera" required>
+            </label>
+            <label class="d-flex flex-column gap-4 fs-12 fw-600">
+              <span>Lugar</span>
+              <input type="text" id="perf-lugar" class="campo" maxlength="150" placeholder="Ej. Plaza de la Catedral" required>
+            </label>
+          </div>
+          <div class="d-grid cols-2 gap-10">
+            <label class="d-flex flex-column gap-4 fs-12 fw-600">
+              <span>Fecha</span>
+              <input type="date" id="perf-fecha" class="campo" required>
+            </label>
+            <label class="d-flex flex-column gap-4 fs-12 fw-600">
+              <span>Hora</span>
+              <input type="time" id="perf-hora" class="campo" value="20:30">
+            </label>
+          </div>
+          <label class="d-flex items-center gap-8 fs-12">
+            <input type="checkbox" id="perf-publica" checked>
+            <span>Visible públicamente en la portada</span>
+          </label>
+          <div class="d-flex gap-8 flex-wrap">
+            <button type="submit" class="btn btn-primary fs-13" id="perf-submit-btn">Añadir actuación</button>
+            <button type="button" class="btn btn-outline fs-13" id="perf-cancel-btn" hidden>Cancelar edición</button>
+          </div>
+        </form>
+
+        <div class="table-responsive-wrap">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th class="tabla-cabecera">Fecha</th>
+                <th class="tabla-cabecera">Actuación</th>
+                <th class="tabla-cabecera">Estado</th>
+                <th class="tabla-cabecera"></th>
+              </tr>
+            </thead>
+            <tbody id="admin-perf-rows" class="db-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    `;
+
+    main.appendChild(section);
+
+    const settingsForm = section.querySelector('#admin-home-settings-form');
+    settingsForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        portada_subtitulo: section.querySelector('#home-cfg-subtitulo').value.trim(),
+        portada_titulo: section.querySelector('#home-cfg-titulo').value.trim(),
+        portada_descripcion: section.querySelector('#home-cfg-desc').value.trim(),
+        galardones: section.querySelector('#home-cfg-galardones').value.trim(),
+        albumes_grabados: section.querySelector('#home-cfg-albumes').value.trim(),
+        rondas_bodas: section.querySelector('#home-cfg-rondas').value.trim(),
+      };
+      const res = await TunaDB.home.updateSettingsAsync(payload);
+      if (!res.success) {
+        TunaApp.showToast(res.error || 'No se pudo actualizar la portada.', 'error');
+        return;
+      }
+      TunaApp.showToast('Información de la portada guardada en MySQL', 'success');
+    });
+
+    const perfForm = section.querySelector('#admin-perf-form');
+    const perfIdEl = section.querySelector('#perf-id');
+    const perfTituloEl = section.querySelector('#perf-titulo');
+    const perfLugarEl = section.querySelector('#perf-lugar');
+    const perfFechaEl = section.querySelector('#perf-fecha');
+    const perfHoraEl = section.querySelector('#perf-hora');
+    const perfPublicaEl = section.querySelector('#perf-publica');
+    const perfSubmitBtn = section.querySelector('#perf-submit-btn');
+    const perfCancelBtn = section.querySelector('#perf-cancel-btn');
+    const perfRows = section.querySelector('#admin-perf-rows');
+
+    const resetPerfForm = () => {
+      perfIdEl.value = '';
+      perfTituloEl.value = '';
+      perfLugarEl.value = '';
+      perfFechaEl.value = '';
+      perfHoraEl.value = '20:30';
+      perfPublicaEl.checked = true;
+      perfSubmitBtn.textContent = 'Añadir actuación';
+      perfCancelBtn.hidden = true;
+    };
+
+    const drawPerformances = () => {
+      const items = TunaDB.home.getPerformances();
+      perfRows.innerHTML = items.map((p) => `
+        <tr>
+          <td class="ws-nowrap fs-12">${f.esc(p.fecha)}${p.hora ? ` · ${f.esc(p.hora)}` : ''}</td>
+          <td class="fs-12"><strong>${f.esc(p.titulo)}</strong><br><span class="c-muted">${f.esc(p.lugar)}</span></td>
+          <td class="fs-12">${p.publica ? '<span class="badge badge-ok">Visible</span>' : '<span class="badge">Oculta</span>'}</td>
+          <td class="ws-nowrap">
+            <button type="button" class="btn btn-outline fs-12 p-4-8" data-perf-edit="${p.id}">Editar</button>
+            <button type="button" class="btn btn-outline fs-12 p-4-8" data-perf-del="${p.id}">Borrar</button>
+          </td>
+        </tr>
+      `).join('') || f.emptyRow(4, 'No hay actuaciones programadas.');
+    };
+
+    drawPerformances();
+
+    perfCancelBtn.addEventListener('click', resetPerfForm);
+
+    perfRows.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-perf-edit]');
+      if (editBtn) {
+        const id = Number(editBtn.getAttribute('data-perf-edit'));
+        const item = TunaDB.home.getPerformances().find((p) => p.id === id);
+        if (!item) return;
+        perfIdEl.value = String(item.id);
+        perfTituloEl.value = item.titulo;
+        perfLugarEl.value = item.lugar;
+        perfFechaEl.value = item.fecha;
+        perfHoraEl.value = item.hora || '';
+        perfPublicaEl.checked = Boolean(item.publica);
+        perfSubmitBtn.textContent = 'Guardar cambios';
+        perfCancelBtn.hidden = false;
+        perfTituloEl.focus();
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-perf-del]');
+      if (delBtn) {
+        const id = Number(delBtn.getAttribute('data-perf-del'));
+        const res = await TunaDB.home.deletePerformanceAsync(id);
+        if (!res.success) {
+          TunaApp.showToast(res.error || 'No se pudo eliminar la actuación.', 'error');
+          return;
+        }
+        if (Number(perfIdEl.value) === id) resetPerfForm();
+        drawPerformances();
+        TunaApp.showToast('Actuación eliminada de la portada', 'info');
+      }
+    });
+
+    perfForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = Number(perfIdEl.value || 0);
+      const payload = {
+        titulo: perfTituloEl.value.trim(),
+        lugar: perfLugarEl.value.trim(),
+        fecha: perfFechaEl.value,
+        hora: perfHoraEl.value,
+        publica: perfPublicaEl.checked,
+      };
+      const res = id > 0
+        ? await TunaDB.home.updatePerformanceAsync({ ...payload, id })
+        : await TunaDB.home.createPerformanceAsync(payload);
+
+      if (!res.success) {
+        TunaApp.showToast(res.error || 'No se pudo guardar la actuación.', 'error');
+        return;
+      }
+      resetPerfForm();
+      drawPerformances();
+      TunaApp.showToast(id > 0 ? 'Actuación actualizada en MySQL' : 'Nueva actuación añadida a la portada', 'success');
+    });
+  },
+
+  // Totales y gráficas SVG reales de los últimos 12 meses, calculados con los datos de MySQL
   renderStats(contracts, orders) {
     const f = TunaApp.format;
+    const MONTH_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
     const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const parseToMonthKey = (raw) => {
+      const s = String(raw || '').trim();
+      if (/^\d{4}-\d{2}/.test(s)) return s.slice(0, 7);
+      const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) return `${m[3]}-${m[2]}`;
+      return '';
+    };
+
     const now = new Date();
     const thisMonth = monthKey(now);
-    const months = Array.from({ length: 12 }, (_, i) => monthKey(new Date(now.getFullYear(), now.getMonth() - 11 + i, 1)));
-    // «created» llega como dd/mm/aaaa
-    const contractMonth = (c) => String(c.created || '').split('/').reverse().slice(0, 2).join('-');
-    const orderMonth = (o) => String(o.date || '').slice(0, 7);
+    const months = Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+      return {
+        key: monthKey(d),
+        short: MONTH_SHORT[d.getMonth()],
+        full: `${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`
+      };
+    });
+
+    const contractMonth = (c) => parseToMonthKey(c.created) || parseToMonthKey(c.date);
+    const orderMonth = (o) => parseToMonthKey(o.date);
     // Las transferencias pendientes aún no se han cobrado y los pedidos devueltos se han reembolsado
     const paid = orders.filter((o) => !['Pendiente', 'Devuelto'].includes(o.status));
     const sum = (list) => list.reduce((acc, o) => acc + Number(o.total || 0), 0);
@@ -127,19 +371,168 @@ const TunaAdmin = {
     set('stat-income', f.money(sum(paid.filter((o) => orderMonth(o) === thisMonth))));
     set('stat-clients', TunaDB.users.getAll().filter((u) => u.rol === 'cliente' && String(u.fechaRegistro || '').startsWith(thisMonth)).length);
 
-    const chart = (id, values, label) => {
-      const box = document.getElementById(id);
-      if (!box) return;
-      const max = Math.max(...values, 1);
-      box.innerHTML = values.map((v, i) => {
-        const [year, month] = months[i].split('-');
-        const text = `${month}/${year}: ${label(v)}`;
-        return `<div class="grafica-mes" title="${f.esc(text)}" role="img" aria-label="${f.esc(text)}"><div class="grafica-barra"></div><span class="texto-mini">${month}</span></div>`;
+    // 1) Gráfica SVG real de Contratos por mes (barras apiladas: Confirmados/Realizados + Pendientes)
+    const contractsBox = document.getElementById('chart-contracts');
+    if (contractsBox) {
+      const series = months.map((m) => {
+        const list = contracts.filter((c) => contractMonth(c) === m.key && c.status !== 'Rechazado');
+        const confirmed = list.filter((c) => c.status === 'Confirmado' || c.status === 'Realizado').length;
+        const pending = list.filter((c) => c.status === 'Pendiente').length;
+        return { ...m, total: confirmed + pending, confirmed, pending };
+      });
+
+      const total12 = series.reduce((a, s) => a + s.total, 0);
+      const totalConfirmed = series.reduce((a, s) => a + s.confirmed, 0);
+      const totalPending = series.reduce((a, s) => a + s.pending, 0);
+      const maxVal = Math.max(...series.map((s) => s.total), 4);
+      const yMax = Math.ceil(maxVal / 2) * 2;
+      const W = 520, H = 210, padL = 34, padR = 12, padT = 18, padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const step = plotW / series.length;
+      const barW = Math.max(14, Math.min(24, step * 0.58));
+
+      const yTicks = [0, Math.round(yMax / 2), yMax];
+      const gridLines = yTicks.map((tv) => {
+        const y = padT + plotH - (tv / yMax) * plotH;
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e6dccb" stroke-dasharray="${tv === 0 ? '0' : '3 3'}" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#6e5f57">${tv}</text>
+        `;
       }).join('');
-      box.querySelectorAll('.grafica-barra').forEach((bar, i) => { bar.style.setProperty('--valor', values[i] / max); });
-    };
-    chart('chart-contracts', months.map((m) => contracts.filter((c) => contractMonth(c) === m).length), String);
-    chart('chart-sales', months.map((m) => sum(paid.filter((o) => orderMonth(o) === m))), (v) => f.money(v));
+
+      const bars = series.map((s, idx) => {
+        const cx = padL + idx * step + step / 2;
+        const x = cx - barW / 2;
+        const hConf = (s.confirmed / yMax) * plotH;
+        const hPend = (s.pending / yMax) * plotH;
+        const yConf = padT + plotH - hConf;
+        const yPend = yConf - hPend;
+        const tip = `${s.full}: ${s.total} ${s.total === 1 ? 'contrato' : 'contratos'} (${s.confirmed} confirmados, ${s.pending} pendientes)`;
+
+        return `
+          <g class="admin-chart-bar-hit" tabindex="0" role="img" aria-label="${f.esc(tip)}" data-tip="${f.esc(tip)}">
+            <rect x="${(cx - step / 2).toFixed(1)}" y="${padT}" width="${step.toFixed(1)}" height="${plotH}" fill="transparent" />
+            ${hConf > 0 ? `<rect class="admin-chart-bar" x="${x.toFixed(1)}" y="${yConf.toFixed(1)}" width="${barW.toFixed(1)}" height="${hConf.toFixed(1)}" rx="${hPend > 0 ? '0' : '4'}" fill="#7a1f2b" />` : ''}
+            ${hPend > 0 ? `<rect class="admin-chart-bar" x="${x.toFixed(1)}" y="${yPend.toFixed(1)}" width="${barW.toFixed(1)}" height="${hPend.toFixed(1)}" rx="4" fill="#c59b3f" />` : ''}
+            ${s.total > 0 ? `<text x="${cx.toFixed(1)}" y="${(yPend - 5).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#181214">${s.total}</text>` : ''}
+            <text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#52443e">${s.short}</text>
+          </g>
+        `;
+      }).join('');
+
+      contractsBox.innerHTML = `
+        <div class="admin-chart-kpis">
+          <span>Total 12 meses: <strong>${total12}</strong></span>
+          <span>Confirmados/Realizados: <strong>${totalConfirmed}</strong></span>
+          <span>Pendientes: <strong>${totalPending}</strong></span>
+        </div>
+        <div class="admin-chart-svg-wrap">
+          <div class="admin-chart-tooltip" aria-live="polite"></div>
+          <svg class="admin-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfica de contratos por mes en los últimos 12 meses">
+            ${gridLines}
+            ${bars}
+          </svg>
+        </div>
+        <div class="admin-chart-legend">
+          <span class="admin-chart-legend-item"><span class="admin-chart-swatch" style="background:#7a1f2b"></span>Confirmados / Realizados</span>
+          <span class="admin-chart-legend-item"><span class="admin-chart-swatch" style="background:#c59b3f"></span>Pendientes</span>
+        </div>
+      `;
+      this._bindChartTooltip(contractsBox);
+    }
+
+    // 2) Gráfica SVG real de Ventas de la tienda por mes (área + línea + puntos interactivos)
+    const salesBox = document.getElementById('chart-sales');
+    if (salesBox) {
+      const series = months.map((m) => {
+        const list = paid.filter((o) => orderMonth(o) === m.key);
+        return { ...m, total: sum(list), count: list.length };
+      });
+
+      const total12 = series.reduce((a, s) => a + s.total, 0);
+      const totalOrders = series.reduce((a, s) => a + s.count, 0);
+      const avgTicket = totalOrders > 0 ? total12 / totalOrders : 0;
+      const rawMax = Math.max(...series.map((s) => s.total), 20);
+      const magnitude = Math.pow(10, Math.floor(Math.log10(rawMax)));
+      const yMax = Math.ceil(rawMax / (magnitude / 2)) * (magnitude / 2);
+
+      const W = 520, H = 210, padL = 48, padR = 16, padT = 18, padB = 28;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const step = plotW / (series.length - 1);
+
+      const yTicks = [0, yMax / 2, yMax];
+      const gridLines = yTicks.map((tv) => {
+        const y = padT + plotH - (tv / yMax) * plotH;
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e6dccb" stroke-dasharray="${tv === 0 ? '0' : '3 3'}" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#6e5f57">${Math.round(tv)} €</text>
+        `;
+      }).join('');
+
+      const points = series.map((s, idx) => ({
+        ...s,
+        x: padL + idx * step,
+        y: padT + plotH - (s.total / yMax) * plotH
+      }));
+
+      const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+      const dots = points.map((p) => {
+        const tip = `${p.full}: ${f.money(p.total)} (${p.count} ${p.count === 1 ? 'pedido' : 'pedidos'})`;
+        return `
+          <g class="admin-chart-bar-hit" tabindex="0" role="img" aria-label="${f.esc(tip)}" data-tip="${f.esc(tip)}">
+            <rect x="${(p.x - step / 2).toFixed(1)}" y="${padT}" width="${step.toFixed(1)}" height="${plotH}" fill="transparent" />
+            <circle class="admin-chart-bar" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.total > 0 ? 4.5 : 3}" fill="${p.total > 0 ? '#7a1f2b' : '#c59b3f'}" stroke="#ffffff" stroke-width="1.5" />
+            ${p.total > 0 ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#181214">${Math.round(p.total)}€</text>` : ''}
+            <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#52443e">${p.short}</text>
+          </g>
+        `;
+      }).join('');
+
+      salesBox.innerHTML = `
+        <div class="admin-chart-kpis">
+          <span>Ingresos 12 meses: <strong>${f.money(total12)}</strong></span>
+          <span>Pedidos cobrados: <strong>${totalOrders}</strong></span>
+          <span>Ticket medio: <strong>${f.money(avgTicket)}</strong></span>
+        </div>
+        <div class="admin-chart-svg-wrap">
+          <div class="admin-chart-tooltip" aria-live="polite"></div>
+          <svg class="admin-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfica de ventas de la tienda por mes en los últimos 12 meses">
+            <defs>
+              <linearGradient id="tunaSalesGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#7a1f2b" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#7a1f2b" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            ${gridLines}
+            <path d="${areaPath}" fill="url(#tunaSalesGrad)" />
+            <path d="${linePath}" fill="none" stroke="#7a1f2b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+            ${dots}
+          </svg>
+        </div>
+        <div class="admin-chart-legend">
+          <span class="admin-chart-legend-item"><span class="admin-chart-swatch" style="background:#7a1f2b"></span>Ingresos mensuales cobrados (€)</span>
+        </div>
+      `;
+      this._bindChartTooltip(salesBox);
+    }
+  },
+
+  _bindChartTooltip(container) {
+    const tipEl = container.querySelector('.admin-chart-tooltip');
+    if (!tipEl) return;
+    const show = (text) => { tipEl.textContent = text; tipEl.classList.add('is-visible'); };
+    const hide = () => { tipEl.classList.remove('is-visible'); };
+    container.querySelectorAll('.admin-chart-bar-hit').forEach((g) => {
+      const text = g.getAttribute('data-tip') || '';
+      g.addEventListener('mouseenter', () => show(text));
+      g.addEventListener('focus', () => show(text));
+      g.addEventListener('mouseleave', hide);
+      g.addEventListener('blur', hide);
+    });
   },
 
   // =========================================================================
@@ -162,14 +555,25 @@ const TunaAdmin = {
   },
 
   initContractsPage(tbody) {
+    const calBox = document.getElementById('admin-contracts-calendar');
+    if (calBox && window.TunaCalendar) {
+      TunaCalendar.mount(calBox, { mode: 'admin' });
+    }
+
     const searchInput = document.querySelector('main input[type="search"]');
-    const statusSel = document.querySelector('main select');
-    const searchBtn = document.querySelector('main button[type="button"]');
     const filterBar = searchInput?.parentElement;
+    const statusSel = filterBar?.querySelector('select') || document.querySelector('main select');
+    const searchBtn = filterBar?.querySelector('button[type="button"]');
+
+    if (searchInput) {
+      searchInput.setAttribute('aria-label', 'Buscar contratos');
+      searchInput.placeholder = 'Buscar por cliente, evento, lugar o nº...';
+    }
 
     if (statusSel) {
+      statusSel.setAttribute('aria-label', 'Filtrar por estado');
       statusSel.innerHTML = `
-        <option value="all">Todos los estados</option>
+        <option value="all">Estado: Todos</option>
         <option value="Pendiente">Pendiente</option>
         <option value="Confirmado">Confirmado</option>
         <option value="Realizado">Realizado</option>
@@ -180,13 +584,14 @@ const TunaAdmin = {
     let sortSel = null;
     if (filterBar && !document.getElementById('contracts-sort')) {
       filterBar.style.flexWrap = 'wrap';
+      if (searchBtn) searchBtn.remove();
       filterBar.insertAdjacentHTML('beforeend', `
-        <select class="h-38 border-line p-0-10 fs-13 bg-card" id="contracts-sort">
-          <option value="recent">Más recientes primero</option>
-          <option value="date_asc">Fecha evento (próximos)</option>
-          <option value="date_desc">Fecha evento (lejanos)</option>
+        <select class="control w-auto" id="contracts-sort" aria-label="Ordenar contratos">
+          <option value="recent">Orden: Últimas solicitudes</option>
+          <option value="date_asc">Fecha del evento: más antigua a más reciente</option>
+          <option value="date_desc">Fecha del evento: más reciente a más antigua</option>
         </select>
-        <button type="button" id="contracts-export-json" class="btn btn-outline h-38 p-0-12 fs-12">Exportar JSON</button>
+        <button type="button" id="contracts-export-json" class="btn btn-outline">Exportar JSON</button>
       `);
       sortSel = document.getElementById('contracts-sort');
       document.getElementById('contracts-export-json')?.addEventListener('click', () => {
@@ -204,7 +609,6 @@ const TunaAdmin = {
       tbody.innerHTML = this.contractRows(list) || TunaApp.format.emptyRow(6, 'No hay contratos que coincidan con los criterios.');
     };
 
-    searchBtn?.addEventListener('click', applyFilter);
     searchInput?.addEventListener('input', applyFilter);
     statusSel?.addEventListener('change', applyFilter);
     sortSel?.addEventListener('change', applyFilter);
@@ -359,9 +763,12 @@ const TunaAdmin = {
           Referencia pasarela: <code>${f.esc(pay.reference || '-')}</code> · Estado: <strong>${f.esc(pay.status || 'Completado')}</strong>
         </div>
         <div>
-          <strong class="d-block c-accent mb-4">Tabla MySQL <code>facturas</code></strong>
-          Nº Factura: <code>${f.esc(inv.invoiceNumber || '-')}</code><br>
-          Base imponible: ${f.money(inv.taxBase || 0)} + IVA (21%): ${f.money(inv.vatAmount || 0)}
+          <strong class="d-block c-accent mb-4">Factura oficial (MySQL <code>facturas</code>)</strong>
+          Nº Factura: <code>${f.esc(inv.invoiceNumber || '-')}</code> · Emitida: ${f.esc(inv.issuedAt || order.date || '-')}<br>
+          DNI / NIF: <strong>${f.esc(inv.clientDni || 'No facilitado')}</strong><br>
+          Dirección fiscal: ${f.esc(inv.fiscalAddress || order.address || '-')}<br>
+          Base imponible: ${f.money(inv.taxBase || 0)} + IVA (${f.esc(String(inv.vatRate || 21))}%): ${f.money(inv.vatAmount || 0)}<br>
+          <a class="btn btn-outline fs-12 mt-8" style="display:inline-flex" href="${TunaDB.apiUrl('order', 'downloadInvoicePdf', { id: order.id })}">Descargar Factura (PDF)</a>
         </div>
       `;
       document.getElementById('detail-items').closest('table')?.insertAdjacentElement('afterend', box);
@@ -1202,4 +1609,5 @@ document.addEventListener('DOMContentLoaded', () => {
   if (page === 'MiembrosGestion.html') TunaAdmin.initMembersManagePage();
   if (page === 'CertamenNuevo.html') TunaAdmin.initContestCreatePage();
   if (page === 'CertamenesGestion.html') TunaAdmin.initContestsManagePage();
+  if (page === 'Portada.html') TunaAdmin.renderHomeEditor();
 });

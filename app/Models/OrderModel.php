@@ -112,7 +112,7 @@ class OrderModel extends Model
 
         // 3. Cargar facturas asociadas
         $invStmt = $this->db->prepare("
-            SELECT pedido_id, numero_factura, base_imponible, iva_porcentaje, iva_importe, gastos_envio, total,
+            SELECT pedido_id, numero_factura, cliente_dni, direccion_fiscal, base_imponible, iva_porcentaje, iva_importe, gastos_envio, total,
                    DATE_FORMAT(emitida_en, '%Y-%m-%d %H:%i') AS emitida_en
               FROM facturas
              WHERE pedido_id IN ({$inPlaceholders})
@@ -122,6 +122,8 @@ class OrderModel extends Model
         foreach ($invStmt->fetchAll() as $inv) {
             $invoicesByOrder[(int)$inv['pedido_id']] = [
                 'invoiceNumber' => $inv['numero_factura'],
+                'clientDni'     => $inv['cliente_dni'] ?? '',
+                'fiscalAddress' => $inv['direccion_fiscal'] ?? '',
                 'taxBase'       => (float)$inv['base_imponible'],
                 'vatRate'       => (float)$inv['iva_porcentaje'],
                 'vatAmount'     => (float)$inv['iva_importe'],
@@ -310,13 +312,14 @@ class OrderModel extends Model
             $dirFiscal = sprintf('%s, %s %s', $payload['envio_direccion'], $payload['envio_cp'], $payload['envio_ciudad']);
 
             $insInv = $this->db->prepare("
-                INSERT INTO facturas (numero_factura, pedido_id, cliente_nombre, cliente_email, direccion_fiscal, base_imponible, iva_porcentaje, iva_importe, gastos_envio, total)
-                VALUES (:num, :pid, :cnombre, :cemail, :dir, :base, 21.00, :iva, :envio, :total)
+                INSERT INTO facturas (numero_factura, pedido_id, cliente_nombre, cliente_dni, cliente_email, direccion_fiscal, base_imponible, iva_porcentaje, iva_importe, gastos_envio, total)
+                VALUES (:num, :pid, :cnombre, :cdni, :cemail, :dir, :base, 21.00, :iva, :envio, :total)
             ");
             $insInv->execute([
                 ':num'     => $numFactura,
                 ':pid'     => $pedidoId,
                 ':cnombre' => $payload['cliente_nombre'],
+                ':cdni'    => !empty($payload['cliente_dni']) ? $payload['cliente_dni'] : null,
                 ':cemail'  => $payload['cliente_email'],
                 ':dir'     => $dirFiscal,
                 ':base'    => $baseImponible,

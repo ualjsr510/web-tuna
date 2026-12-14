@@ -7,6 +7,7 @@ use App\Controllers\AuthController;
 use App\Controllers\BootstrapController;
 use App\Controllers\ContestController;
 use App\Controllers\ContractController;
+use App\Controllers\HomeController;
 use App\Controllers\MemberController;
 use App\Controllers\OrderController;
 use App\Controllers\PrivacyController;
@@ -25,6 +26,7 @@ class Router
         'order'     => OrderController::class,
         'song'      => SongController::class,
         'privacy'   => PrivacyController::class,
+        'home'      => HomeController::class,
     ];
 
     public static function dispatch(): never

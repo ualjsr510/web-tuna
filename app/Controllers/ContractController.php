@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\Mailer;
 use App\Core\Security;
 use App\Core\SimplePdf;
 use App\Core\Validator;
@@ -29,6 +30,9 @@ class ContractController extends Controller
         $input = $this->getInput();
         $this->requirePostAndCsrf($input);
         $user = $this->currentUser();
+        if ($user && ($user['rol'] ?? '') === 'admin') {
+            $this->json(['success' => false, 'error' => 'Las cuentas de administrador no pueden solicitar contrataciones. Usa una cuenta de cliente.'], 403);
+        }
 
         $v = new Validator();
         $service  = $v->requiredText('service', $input['service'] ?? '', 'El tipo de actuación', 2, 100);
@@ -54,6 +58,11 @@ class ContractController extends Controller
         }
 
         $model = new ContractModel();
+        if ($model->isDateBooked($fecha)) {
+            $msg = 'Esa fecha ya está reservada. Por favor, elige otro día disponible en el calendario.';
+            $this->json(['success' => false, 'error' => $msg, 'errors' => ['date' => $msg]], 422);
+        }
+
         $created = $model->create([
             'usuario_id'        => $user ? (int)$user['id'] : null,
             'service'           => $service,
@@ -71,8 +80,29 @@ class ContractController extends Controller
             'observaciones'     => Security::clean($input['notes'] ?? ''),
         ]);
 
-        Security::audit($user ? (int)$user['id'] : null, 'CONTRACT_CREATED', 'contratos', (string)($created['id'] ?? ''), "Solicitud de contrato: {$service}");
-        $this->json(['success' => true, 'contract' => $created]);
+        // Enviar correo de confirmación de reserva al cliente
+        $fechaEs = date('d/m/Y', (int)strtotime($fecha));
+        $horaStr = Security::clean($input['time'] ?? '20:00');
+        $body = "Hola {$cnombre},\n\n"
+            . "Hemos recibido tu solicitud de reserva con la Tuna de la Facultad de Derecho de Almería y la fecha ha quedado bloqueada a la espera de confirmación.\n\n"
+            . "Resumen de tu solicitud:\n"
+            . "- Código de contrato: {$created['id']}\n"
+            . "- Servicio: {$created['service']}\n"
+            . "- Fecha y hora: {$fechaEs} a las {$horaStr} h\n"
+            . "- Lugar: {$lugar}\n"
+            . "- Presupuesto estimado: {$created['price']}\n"
+            . "- Estado actual: {$created['status']}\n\n"
+            . "Nos pondremos en contacto contigo muy pronto para confirmar todos los detalles.\n\n"
+            . "Un saludo cordial,\nTuna de la Facultad de Derecho de Almería\nTel: 685 99 55 10";
+        $mailSent = Mailer::send($cemail, "Solicitud de reserva recibida ({$created['id']}) — Tuna de Derecho Almería", $body);
+
+        Security::audit($user ? (int)$user['id'] : null, 'CONTRACT_CREATED', 'contratos', (string)($created['id'] ?? ''), "Solicitud de contrato: {$service} ({$fecha})");
+        $this->json([
+            'success'     => true,
+            'contract'    => $created,
+            'mailSent'    => $mailSent,
+            'bookedDates' => $model->getPublicBookedDates(),
+        ]);
     }
 
     public function downloadPdf(): never
@@ -139,8 +169,21 @@ class ContractController extends Controller
 
         $model = new ContractModel();
         $model->updateStatus($code, $status);
+        $updated = $model->getByCode($code);
+        if ($updated && !empty($updated['email'])) {
+            $fechaEs = date('d/m/Y', (int)strtotime((string)$updated['date']));
+            $body = "Hola {$updated['clientName']},\n\n"
+                . "El estado de tu solicitud de contratación {$code} ({$updated['service']} el {$fechaEs}) ha sido actualizado a: {$status}.\n\n"
+                . ($status === 'Confirmado'
+                    ? "¡Tu fecha queda confirmada oficialmente! Si necesitas concretar algún detalle adicional, llámanos al 685 99 55 10.\n\n"
+                    : ($status === 'Rechazado'
+                        ? "Lamentablemente no podremos atender esta solicitud en la fecha indicada. La fecha ha quedado liberada en el calendario.\n\n"
+                        : "Gracias por confiar en la Tuna de la Facultad de Derecho de Almería.\n\n"))
+                . "Un saludo cordial,\nTuna de la Facultad de Derecho de Almería";
+            Mailer::send((string)$updated['email'], "Actualización de tu contrato {$code}: {$status}", $body);
+        }
         Security::audit((int)$admin['id'], 'CONTRACT_STATUS', 'contratos', $code, "Contrato {$code} -> {$status}");
-        $this->json(['success' => true, 'contracts' => $model->getAll()]);
+        $this->json(['success' => true, 'contracts' => $model->getAll(), 'bookedDates' => $model->getPublicBookedDates()]);
     }
 
     public function delete(): never

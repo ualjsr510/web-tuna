@@ -158,10 +158,18 @@ const TunaCliente = {
     document.getElementById('detail-items').innerHTML = f.orderItemRows(order);
 
     if (order.payment || order.invoice) {
-      const extraBox = document.createElement('p');
+      const inv = order.invoice || {};
+      const pdfUrl = TunaDB.apiUrl('order', 'downloadInvoicePdf', { id: order.id });
+      const extraBox = document.createElement('div');
       extraBox.className = 'client-card-text';
-      extraBox.style.marginTop = '8px';
-      extraBox.innerHTML = `<strong>Pago:</strong> ${f.esc(order.payment?.method || order.paymentMethod || 'Tarjeta')} (${f.esc(order.payment?.reference || '-')}) · <strong>Factura:</strong> ${f.esc(order.invoice?.invoiceNumber || '-')}`;
+      extraBox.style.marginTop = '12px';
+      extraBox.innerHTML = `
+        <strong>Pago:</strong> ${f.esc(order.payment?.method || order.paymentMethod || 'Tarjeta')} (${f.esc(order.payment?.reference || '-')})<br>
+        <strong>Factura:</strong> ${f.esc(inv.invoiceNumber || '-')} · <strong>DNI/NIF:</strong> ${f.esc(inv.clientDni || 'No facilitado')}<br>
+        <strong>Dirección fiscal:</strong> ${f.esc(inv.fiscalAddress || order.address || '-')}<br>
+        <strong>Base imponible:</strong> ${f.money(inv.taxBase || 0)} + <strong>IVA (${f.esc(String(inv.vatRate || 21))}%):</strong> ${f.money(inv.vatAmount || 0)}<br>
+        <a class="btn btn-outline" style="margin-top:8px;display:inline-flex" href="${pdfUrl}">Descargar Factura (PDF)</a>
+      `;
       document.getElementById('detail-items').closest('table')?.insertAdjacentElement('afterend', extraBox);
     }
 

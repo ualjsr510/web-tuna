@@ -764,6 +764,8 @@ const TunaApp = {
       `;
 
       if (user.rol === 'admin') {
+        const cartBtn = headerActions.querySelector('.btn-header-cart');
+        if (cartBtn) cartBtn.hidden = true;
         userBox.innerHTML = `
           <a href="${pathPrefix}admin/index.html" class="btn btn-primary">
             Panel Admin
@@ -789,13 +791,66 @@ const TunaApp = {
     const path = window.location.pathname.replace(/\\/g, '/').toLowerCase();
     const user = TunaDB.auth.getCurrentUser();
 
+    const flashRaw = sessionStorage.getItem('tuna_flash_toast');
+    if (flashRaw) {
+      sessionStorage.removeItem('tuna_flash_toast');
+      try {
+        const { msg, type } = JSON.parse(flashRaw);
+        if (msg) this.showToast(msg, type || 'info');
+      } catch (_) {}
+    }
+
     if (window.__TUNA_SERVER_STATE__?.sessionExpired) {
       this.showToast('Tu sesión se cerró automáticamente tras 15 minutos de inactividad.', 'info');
+    }
+
+    const isAdmin = user && user.rol === 'admin';
+    const isClientOnlyFlow = path.includes('/visitante/accesocontratacion.html')
+      || path.includes('/visitante/formulariocontratacion.html')
+      || path.includes('/visitante/accesopedido.html')
+      || path.includes('/visitante/direccionenvio.html')
+      || path.includes('/visitante/metodopago.html');
+
+    if (isAdmin && isClientOnlyFlow) {
+      sessionStorage.setItem('tuna_flash_toast', JSON.stringify({
+        msg: 'Estás conectado como administrador. Usa una cuenta de cliente para comprar o contratar.',
+        type: 'info'
+      }));
+      window.location.replace('../admin/index.html');
+      return;
+    }
+
+    if (path.includes('/visitante/accesocontratacion.html') && user && !isAdmin) {
+      window.location.replace('FormularioContratacion.html' + (window.location.search || ''));
+      return;
+    }
+
+    if (path.includes('/visitante/accesopedido.html') && user && !isAdmin) {
+      window.location.replace('DireccionEnvio.html');
+      return;
+    }
+
+    if (user && !isAdmin) {
+      document.querySelectorAll('a[href="AccesoContratacion.html"]').forEach((a) => {
+        a.setAttribute('href', 'FormularioContratacion.html');
+      });
+      document.querySelectorAll('a[href="AccesoPedido.html"]').forEach((a) => {
+        a.setAttribute('href', 'DireccionEnvio.html');
+      });
     }
 
     if (path.includes('/cliente/')) {
       if (!user) {
         window.location.href = '../visitante/Acceso.html';
+        return;
+      }
+      if (isAdmin) {
+        sessionStorage.setItem('tuna_flash_toast', JSON.stringify({
+          msg: 'Estás conectado como administrador. Usa una cuenta de cliente para acceder al área de cliente.',
+          type: 'info'
+        }));
+        window.location.replace('../admin/index.html');
+        return;
       }
     } else if (path.includes('/admin/')) {
       if (!user) {
@@ -806,24 +861,238 @@ const TunaApp = {
     }
   },
 
+  _notifKey: 'tuna_notifications_v1',
+
+  getNotifications() {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(this._notifKey) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (_) {
+      return [];
+    }
+  },
+
+  saveNotifications(list) {
+    try {
+      sessionStorage.setItem(this._notifKey, JSON.stringify(list.slice(0, 15)));
+    } catch (_) {}
+    this.syncNotificationCenter();
+  },
+
+  renderNotificationCenter() {
+    const container = document.querySelector('.header-actions') || document.querySelector('.admin-sidebar-top');
+    if (!container || document.getElementById('tuna-notif-center')) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'tuna-notif-center';
+    wrap.className = 'notif-center';
+    wrap.innerHTML = `
+      <button type="button" class="notif-bell-btn" id="tuna-notif-toggle"
+              aria-label="Notificaciones" aria-expanded="false" aria-controls="tuna-notif-panel" title="Notificaciones">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+      </button>
+      <span class="notif-badge" id="tuna-notif-badge" aria-hidden="true" hidden>0</span>
+      <div class="notif-panel" id="tuna-notif-panel" role="region" aria-label="Centro de notificaciones" hidden>
+        <div class="notif-panel-header">
+          <p class="notif-panel-title">Notificaciones</p>
+          <button type="button" class="notif-clear-btn" id="tuna-notif-clear">Limpiar</button>
+        </div>
+        <ul class="notif-list" id="tuna-notif-list"></ul>
+      </div>
+    `;
+
+    // Insertar justo después del selector de idioma si existe, o al principio
+    const langSw = container.querySelector('.lang-switcher');
+    if (langSw && langSw.nextSibling) {
+      container.insertBefore(wrap, langSw.nextSibling);
+    } else {
+      container.prepend(wrap);
+    }
+
+    const toggleBtn = wrap.querySelector('#tuna-notif-toggle');
+    const panel = wrap.querySelector('#tuna-notif-panel');
+    const clearBtn = wrap.querySelector('#tuna-notif-clear');
+
+    const closePanel = () => {
+      panel.hidden = true;
+      toggleBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = panel.hidden;
+      panel.hidden = !willOpen;
+      toggleBtn.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) {
+        // Evitar desbordamiento horizontal en cualquier pantalla (cabecera o sidebar admin)
+        panel.style.left = '';
+        panel.style.right = '';
+        const rect = panel.getBoundingClientRect();
+        if (rect.left < 12) {
+          panel.style.left = '0';
+          panel.style.right = 'auto';
+        } else if (rect.right > window.innerWidth - 12) {
+          panel.style.right = '0';
+          panel.style.left = 'auto';
+        }
+        const updated = this.getNotifications().map((n) => ({ ...n, unread: false }));
+        this.saveNotifications(updated);
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      this.saveNotifications([]);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!panel.hidden && !wrap.contains(e.target)) closePanel();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) closePanel();
+    });
+
+    this.syncNotificationCenter();
+  },
+
+  syncNotificationCenter() {
+    const badge = document.getElementById('tuna-notif-badge');
+    const listEl = document.getElementById('tuna-notif-list');
+    if (!badge || !listEl) return;
+
+    const items = this.getNotifications();
+    const unread = items.filter((n) => n.unread).length;
+
+    if (unread > 0) {
+      badge.textContent = unread > 9 ? '9+' : String(unread);
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+
+    if (!items.length) {
+      listEl.innerHTML = '<li class="notif-empty">No tienes notificaciones recientes.</li>';
+      return;
+    }
+
+    listEl.innerHTML = items.map((n) => {
+      const safeType = ['success', 'error', 'warning', 'info'].includes(n.type) ? n.type : 'info';
+      return `
+        <li class="notif-item notif-item--${safeType}${n.unread ? ' is-unread' : ''}">
+          <span class="notif-item-dot" aria-hidden="true"></span>
+          <div class="notif-item-content">
+            <span class="notif-item-msg">${this.format.esc(n.message)}</span>
+            <span class="notif-item-time">${this.format.esc(n.time || '')}</span>
+          </div>
+        </li>
+      `;
+    }).join('');
+  },
+
   showToast(message, type = 'info') {
+    const safeType = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+
+    // Guardar en el centro de notificaciones superior
+    const current = this.getNotifications();
+    current.unshift({
+      message: String(message),
+      type: safeType,
+      time: `${hh}:${mm}`,
+      unread: true,
+    });
+    this.saveNotifications(current);
+
     let container = document.getElementById('toast-container');
     if (!container) {
       container = document.createElement('div');
       container.id = 'toast-container';
+      container.setAttribute('aria-live', 'polite');
       document.body.appendChild(container);
     }
+
     const toast = document.createElement('div');
-    toast.className = 'toast-message';
-    const icon = type === 'success' ? '✓' : (type === 'error' ? '!' : 'ℹ');
-    toast.innerHTML = `<span class="c-gold fs-18 fw-bold">${icon}</span> <span>${this.format.esc(message)}</span>`;
+    toast.className = `toast-message toast-message--${safeType}`;
+    toast.setAttribute('role', safeType === 'error' ? 'alert' : 'status');
+    const icon = safeType === 'success' ? '✓' : (safeType === 'error' ? '!' : (safeType === 'warning' ? '⚠' : 'i'));
+    toast.innerHTML = `
+      <span class="toast-icon" aria-hidden="true">${icon}</span>
+      <span class="toast-body">${this.format.esc(message)}</span>
+      <button type="button" class="toast-close" aria-label="Cerrar notificación"><span aria-hidden="true">&times;</span></button>
+      <span class="toast-progress" aria-hidden="true"></span>
+    `;
+
+    // Máximo 3 toasts visibles a la vez arriba
+    while (container.children.length >= 3) {
+      container.firstElementChild.remove();
+    }
     container.appendChild(toast);
-    setTimeout(() => {
-      toast.style.opacity = '0';
-      toast.style.transform = 'translateY(10px)';
-      toast.style.transition = 'all 0.3s ease';
-      setTimeout(() => toast.remove(), 300);
-    }, 3600);
+
+    const dismiss = () => {
+      if (toast.dataset.closing) return;
+      toast.dataset.closing = '1';
+      toast.classList.add('toast-closing');
+      setTimeout(() => toast.remove(), 260);
+    };
+
+    toast.querySelector('.toast-close')?.addEventListener('click', dismiss);
+
+    let remaining = 4200;
+    let startedAt = Date.now();
+    let timer = setTimeout(dismiss, remaining);
+
+    toast.addEventListener('mouseenter', () => {
+      clearTimeout(timer);
+      remaining = Math.max(400, remaining - (Date.now() - startedAt));
+    });
+    toast.addEventListener('mouseleave', () => {
+      startedAt = Date.now();
+      timer = setTimeout(dismiss, remaining);
+    });
+  },
+
+  renderHomeDynamicContent() {
+    const agendaEl = document.getElementById('home-agenda-list');
+    const heroTitle = document.getElementById('home-hero-title');
+    if (!agendaEl && !heroTitle) return;
+
+    const settings = TunaDB.home?.getSettings?.();
+    if (settings) {
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && val) el.textContent = val;
+      };
+      setTxt('home-hero-kicker', settings.portada_subtitulo);
+      setTxt('home-hero-title', settings.portada_titulo);
+      setTxt('home-hero-lead', settings.portada_descripcion);
+      setTxt('home-stat-awards', settings.galardones);
+      setTxt('home-stat-albums', settings.albumes_grabados);
+      setTxt('home-stat-events', settings.rondas_bodas);
+    }
+
+    if (agendaEl) {
+      const list = (TunaDB.home?.getPerformances?.() || []).filter((p) => p.publica !== false);
+      if (list.length) {
+        const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const fmtDate = (iso, hora) => {
+          const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          const dateTxt = m ? `${Number(m[3])} de ${months[Number(m[2]) - 1] || m[2]}` : (iso || '');
+          return hora ? `${dateTxt} · ${hora} h` : dateTxt;
+        };
+        agendaEl.innerHTML = list.map((act) => `
+          <div class="agenda-item">
+            <time datetime="${this.format.esc(act.fecha)}">${this.format.esc(fmtDate(act.fecha, act.hora))}</time>
+            <strong>${this.format.esc(act.titulo)}</strong>
+            <span>${this.format.esc(act.lugar)}</span>
+          </div>
+        `).join('');
+      }
+    }
   },
 
   goBack(fallbackUrl) {
@@ -857,10 +1126,9 @@ const TunaApp = {
     const SUBMENUS = {
       'Cuenta.html': [['Modificar información personal', 'CuentaDatos.html'], ['Cambiar contraseña', 'CuentaPassword.html']],
       'Conoce.html': [['Historia', 'Historia.html'], ['Miembros', 'Miembros.html']],
-      'Contratacion.html': [['Contratar', 'AccesoContratacion.html'], ['Escúchanos en Spotify', 'Spotify.html']],
+      'Contratacion.html': [['Contratar', 'AccesoContratacion.html']],
       'Multimedia.html': [['Vídeos', 'Videos.html'], ['Fotos', 'Fotos.html'], ['Certámenes', 'Certamenes.html']],
       'Tienda.html': [['Catálogo', 'Catalogo.html'], ['Cesta de la compra', 'Cesta.html']],
-      'Cancionero.html': [['Nuestro repertorio de canciones', 'Repertorio.html'], ['Escúchanos en Spotify', 'Spotify.html']],
       'Unete.html': [['Formulario para unirse', 'Formulario.html'], ['Local de ensayo', 'LocalEnsayo.html']]
     };
 
@@ -897,6 +1165,7 @@ const TunaApp = {
 
     const MENU = [
       { label: 'Panel de estadísticas', href: 'index.html' },
+      { label: 'Editar página de inicio', href: 'Portada.html' },
       { label: 'Contratos', href: 'Contratos.html', pages: ['ContratoDetalle.html'] },
       { label: 'Cartera de clientes', href: 'Clientes.html', pages: ['FichaCliente.html', 'ContratosCliente.html', 'PedidosCliente.html'] },
       { label: 'Pedidos de la tienda', href: 'Pedidos.html', pages: ['PedidoDetalle.html'] },
@@ -911,10 +1180,6 @@ const TunaApp = {
       { label: 'Cuenta', pages: ['Cuenta.html'], options: [
         { label: 'Modificar información personal', href: 'CuentaDatos.html' },
         { label: 'Cambiar contraseña', href: 'CuentaPassword.html' }
-      ] },
-      { label: 'Certámenes', pages: ['Certamenes.html'], options: [
-        { label: 'Crear nuevo certamen', href: 'CertamenNuevo.html' },
-        { label: 'Modificar o eliminar certamen', href: 'CertamenesGestion.html' }
       ] }
     ];
 
@@ -958,34 +1223,26 @@ const TunaApp = {
 
   renderFloatingContact() {
     if (document.querySelector('.floating-tuna-contact')) return;
-    const path = window.location.pathname.replace(/\\/g, '/').toLowerCase();
-    const isRoot = !path.includes('/visitante/') && !path.includes('/cliente/') && !path.includes('/admin/');
-    const spotifyUrl = isRoot ? 'visitante/Spotify.html' : (path.includes('/visitante/') ? 'Spotify.html' : '../visitante/Spotify.html');
 
     const widget = document.createElement('aside');
     widget.className = 'floating-tuna-contact';
     widget.setAttribute('aria-label', 'Contacta a la tuna');
     widget.innerHTML = `
-      <button type="button" class="floating-contact-toggle" aria-label="Mostrar opciones de contacto" title="Contacta a la tuna">
+      <button type="button" class="floating-contact-toggle" aria-label="Mostrar opciones de contacto" aria-expanded="false" aria-controls="floating-contact-panel" title="Contacta a la tuna">
         <svg class="d-block" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
         </svg>
       </button>
-      <div class="floating-contact-panel"><div class="floating-contact-panel-inner">
+      <div class="floating-contact-panel" id="floating-contact-panel"><div class="floating-contact-panel-inner">
       <div class="contact-badge-label">
         <span class="sub">Contacta a la tuna</span>
         <a href="tel:685995510" class="phone-num" title="Llamar directamente a la Tuna">685 99 55 10</a>
       </div>
       <div class="floating-sep"></div>
       <div class="floating-icons-group">
-        <a href="https://wa.me/34685995510" target="_blank" rel="noopener noreferrer" class="floating-btn-icon floating-wa" title="Escribir por WhatsApp al 685 99 55 10">
+        <a href="https://wa.me/34685995510" target="_blank" rel="noopener noreferrer" class="floating-btn-icon floating-wa" aria-label="Escribir por WhatsApp al 685 99 55 10 (abre en nueva pestaña)" title="Escribir por WhatsApp al 685 99 55 10">
           <svg class="d-block" width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
             <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
-          </svg>
-        </a>
-        <a href="${spotifyUrl}" class="floating-btn-icon floating-spotify" title="Escuchar a la Tuna en Spotify">
-          <svg class="d-block" width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
-            <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
           </svg>
         </a>
       </div>
@@ -1022,11 +1279,13 @@ document.addEventListener('DOMContentLoaded', () => {
   TunaApp.renderMobileHeaderMenu();
   TunaApp.renderAdminSidebar();
   TunaApp.renderFloatingContact();
+  TunaApp.renderHomeDynamicContent();
 
-  // Inicializar Multi-idioma, Cookies RGPD y funciones AJAX XML / MySQL dinámico
+  // Inicializar Multi-idioma, Notificaciones, Cookies RGPD y funciones AJAX XML / MySQL dinámico
   TunaAjaxFeatures.initPublicMembersAndContests();
   TunaAjaxFeatures.initXmlRepertoirePage();
   TunaI18n.init();
+  TunaApp.renderNotificationCenter();
   TunaCookieUI.renderBannerIfNeeded();
 
   // Envolver tablas en contenedores desplazables para móviles pequeños

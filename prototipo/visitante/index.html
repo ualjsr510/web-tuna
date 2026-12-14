@@ -8,31 +8,41 @@
   <link rel="stylesheet" href="../css/componentes.css">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
   <style>
-    /* Portada: una foto real de ronda nocturna lleva el color; el resto se queda tranquilo */
+    /* Portada: imagen a ancho completo de extremo a extremo */
+    body { overflow-x: clip; }
     .home-hero {
       position: relative;
-      min-height: 520px;
-      border-radius: 16px;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      margin-right: calc(50% - 50vw);
+      margin-top: -28px;
+      min-height: 550px;
+      border-radius: 0;
       overflow: hidden;
       background: var(--night) url('../assets/img/galeria_ronda_nocturna.jpg') 70% 40% / cover no-repeat;
       color: var(--on-night);
       display: flex;
       align-items: center;
     }
-    /* Velo del mismo tono que la noche para que el texto se lea sobre la foto */
+    /* Velo del mismo tono que la noche para garantizar contraste WCAG AA >= 4.5:1 sobre la foto */
     .home-hero::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, rgba(29,10,13,.92) 0%, rgba(29,10,13,.78) 42%, rgba(29,10,13,.1) 78%);
+      background: linear-gradient(90deg, rgba(29,10,13,.95) 0%, rgba(29,10,13,.9) 54%, rgba(29,10,13,.72) 78%, rgba(29,10,13,.35) 100%);
     }
     .home-hero-body {
       position: relative;
-      max-width: 680px;
-      padding: 64px 48px;
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 72px 40px;
       display: flex;
       flex-direction: column;
       gap: 20px;
+    }
+    .home-hero-body > * {
+      max-width: 680px;
     }
     .home-hero-kicker { font-size: 13px; color: var(--on-night-2); }
     .home-hero h1 {
@@ -153,7 +163,6 @@
       <a href="Contratacion.html"><img src="../assets/img/iconos/icono_contratacion.png" alt="" class="nav-icon">Contratación</a>
       <a href="Multimedia.html"><img src="../assets/img/iconos/icono_multimedia.png" alt="" class="nav-icon">Multimedia</a>
       <a href="Tienda.html"><img src="../assets/img/iconos/icono_bolsa.png" alt="" class="nav-icon">Tienda</a>
-      <a href="Cancionero.html"><img src="../assets/img/iconos/icono_cancionero.png" alt="" class="nav-icon">Cancionero</a>
       <a href="Unete.html"><img src="../assets/img/iconos/icono_unete.png" alt="" class="nav-icon">Únete</a>
     </nav>
     <div class="header-actions">
@@ -172,17 +181,17 @@
     <!-- 1. Hero: ronda nocturna real -->
     <section class="home-hero">
       <div class="home-hero-body">
-        <span class="home-hero-kicker">Facultad de Derecho · Universidad de Almería</span>
-        <h1>Tuna de la Facultad de Derecho de Almería</h1>
-        <p class="home-hero-lead">Rondas, serenatas y actuaciones para bodas y eventos en Almería desde 1993</p>
+        <span class="home-hero-kicker" id="home-hero-kicker">Facultad de Derecho · Universidad de Almería</span>
+        <h1 id="home-hero-title">Tuna de la Facultad de Derecho de Almería</h1>
+        <p class="home-hero-lead" id="home-hero-lead">Rondas, serenatas y actuaciones para bodas y eventos en Almería desde 1993</p>
         <ul class="home-hero-facts">
-          <li><strong>18</strong> galardones oficiales</li>
-          <li><strong>4</strong> álbumes grabados</li>
-          <li><strong>+150</strong> rondas y bodas</li>
+          <li><strong id="home-stat-awards">18</strong> galardones oficiales</li>
+          <li><strong id="home-stat-albums">4</strong> álbumes grabados</li>
+          <li><strong id="home-stat-events">+150</strong> rondas y bodas</li>
         </ul>
         <div class="home-hero-actions">
           <a href="Contratacion.html" class="btn btn-light">Contratar para tu boda o evento</a>
-          <a href="Cancionero.html" class="btn btn-ghost-dark">Escuchar cancionero</a>
+          <a href="Conoce.html" class="btn btn-ghost-dark">Conoce la tuna</a>
         </div>
       </div>
     </section>
@@ -224,7 +233,7 @@
           <time datetime="2026-09-15">15 de septiembre de 2026</time>
           <h3>Álbum conmemorativo disponible en la tienda</h3>
           <p>Un recopilatorio con las canciones más queridas de la tuna, grabado en directo.</p>
-          <a class="more" href="Cancionero.html">Escuchar repertorio <span class="link-arrow" aria-hidden="true"></span></a>
+          <a class="more" href="Catalogo.html">Ver en la tienda <span class="link-arrow" aria-hidden="true"></span></a>
         </article>
       </div>
     </section>
@@ -235,7 +244,7 @@
         <h2>Próximas actuaciones</h2>
         <a href="Contratacion.html">Solicitar fecha para tu evento <span class="link-arrow" aria-hidden="true"></span></a>
       </div>
-      <div class="agenda">
+      <div class="agenda" id="home-agenda-list">
         <div class="agenda-item">
           <time datetime="2026-11-14">14 de noviembre · 21:30 h</time>
           <strong>Ronda en el Casco Histórico de Almería</strong>
@@ -312,7 +321,6 @@
         <p>Actuamos en toda la provincia de Almería. Llámanos o escríbenos por WhatsApp y te damos fecha y presupuesto.</p>
         <div class="home-contact-links">
           <a href="Contratacion.html">Ver servicios</a>
-          <a href="Spotify.html">Spotify</a>
           <a href="https://instagram.com/tunaderechoalmeria" target="_blank" rel="noopener noreferrer">Instagram</a>
         </div>
       </div>
@@ -351,7 +359,6 @@
           <li><a href="Conoce.html">Historia y miembros</a></li>
           <li><a href="Contratacion.html">Contratar actuaciones</a></li>
           <li><a href="Tienda.html">Tienda oficial y discos</a></li>
-          <li><a href="Cancionero.html">Cancionero y música</a></li>
           <li><a href="Unete.html">Únete a la tuna</a></li>
         </ul>
       </div>

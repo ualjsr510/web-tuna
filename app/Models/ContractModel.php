@@ -71,6 +71,38 @@ class ContractModel extends Model
         return $rows;
     }
 
+    /**
+     * Comprueba si ya existe una reserva activa (Pendiente, Confirmado o Realizado) en esa fecha.
+     */
+    public function isDateBooked(string $fecha): bool
+    {
+        $stmt = $this->db->prepare("
+            SELECT COUNT(*) FROM contratos
+             WHERE fecha = :fecha
+               AND estado IN ('Pendiente', 'Confirmado', 'Realizado')
+        ");
+        $stmt->execute([':fecha' => $fecha]);
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
+    /**
+     * Fechas ocupadas/solicitadas sin datos personales (para calendario público de disponibilidad).
+     */
+    public function getPublicBookedDates(): array
+    {
+        $stmt = $this->db->query("
+            SELECT co.fecha AS date,
+                   DATE_FORMAT(co.hora, '%H:%i') AS time,
+                   co.estado AS status,
+                   t.nombre AS serviceType
+              FROM contratos co
+              JOIN tipos_evento t ON t.id = co.tipo_evento_id
+             WHERE co.estado IN ('Pendiente', 'Confirmado', 'Realizado')
+             ORDER BY co.fecha ASC, co.hora ASC
+        ");
+        return $stmt->fetchAll();
+    }
+
     public function getByCode(string $codigo): ?array
     {
         $all = $this->getAll(['search' => $codigo]);

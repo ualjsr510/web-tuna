@@ -37,7 +37,6 @@
       <a href="Contratacion.html"><img src="../assets/img/iconos/icono_contratacion.png" alt="" class="nav-icon">Contratación</a>
       <a href="Multimedia.html"><img src="../assets/img/iconos/icono_multimedia.png" alt="" class="nav-icon">Multimedia</a>
       <a href="Tienda.html" class="active"><img src="../assets/img/iconos/icono_bolsa.png" alt="" class="nav-icon">Tienda</a>
-      <a href="Cancionero.html"><img src="../assets/img/iconos/icono_cancionero.png" alt="" class="nav-icon">Cancionero</a>
       <a href="Unete.html"><img src="../assets/img/iconos/icono_unete.png" alt="" class="nav-icon">Únete</a>
     </nav>
     <div class="header-actions">
@@ -95,35 +94,39 @@
               <img class="h-52" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
               <div>
                 <strong class="d-block fs-15 c-ink">Tuna de la Facultad de Derecho de Almería</strong>
-                <span class="fs-11_5 c-muted d-block">Asociación Musical Universitaria · NIF: G-04199326</span>
-                <span class="fs-11_5 c-muted d-block">Edificio CAE · Universidad de Almería · 04120 Almería</span>
+                <span class="fs-11_5 c-muted d-block">Asociación Musical Universitaria · CIF/NIF: G-04199326</span>
+                <span class="fs-11_5 c-muted d-block">Domicilio fiscal: Edificio CAE, Ctra. de Sacramento s/n · Universidad de Almería</span>
+                <span class="fs-11_5 c-muted d-block">04120 La Cañada de San Urbano, Almería (España) · Tel: 685 99 55 10 · tunaderechoalmeria@hotmail.es</span>
               </div>
             </div>
 
             <div class="text-right">
-              <span class="badge-gold fs-11">Pago confirmado</span>
-              <h2 class="m-6-0-2 fs-20 c-accent font-monospace" id="receipt-order-id">
-                PED-2026-003
+              <span class="badge-gold fs-11" id="receipt-order-badge">Factura emitida</span>
+              <h2 class="m-6-0-2 fs-20 c-accent font-monospace" id="receipt-invoice-number">
+                FAC-2026-0001
               </h2>
-              <span class="fs-12 c-muted">Fecha: <strong id="receipt-order-date">08/11/2026</strong></span>
+              <span class="fs-12 c-muted d-block">Pedido: <strong id="receipt-order-id">PED-2026-003</strong></span>
+              <span class="fs-12 c-muted d-block">Fecha emisión: <strong id="receipt-order-date">08/11/2026</strong></span>
             </div>
           </div>
 
-          <!-- Datos de entrega y facturación -->
+          <!-- Datos fiscales del cliente, entrega y pago -->
           <div class="responsive-grid-2 d-grid cols-1fr-1fr gap-20 p-18-0 border-b-line">
             <div>
-              <span class="fs-11_5 fw-500 c-muted">Destinatario y Envío</span>
-              <p class="m-6-0-0 fs-13_5 lh-1_5 c-ink" id="receipt-order-address">
-                Calle Real 12, 2ºB<br>
-                04001 Almería, Almería (Marta Gil)
+              <span class="fs-11_5 fw-600 c-accent d-block">Datos fiscales del cliente (Facturación)</span>
+              <p class="m-6-0-0 fs-13 lh-1_6 c-ink" id="receipt-fiscal-info">
+                <strong>Titular:</strong> —<br>
+                <strong>DNI / NIF:</strong> —<br>
+                <strong>Dirección fiscal:</strong> —
               </p>
             </div>
 
             <div>
-              <span class="fs-11_5 fw-500 c-muted">Método de Pago y Estado</span>
-              <p class="m-6-0-0 fs-13_5 lh-1_5 c-ink">
-                <strong>Forma:</strong> <span id="receipt-order-payment">Tarjeta de crédito / débito</span><br>
-                <strong>Estado:</strong> <span class="c-2b8a3e fw-500">En preparación en almacén</span>
+              <span class="fs-11_5 fw-600 c-accent d-block">Entrega y Datos de Pago</span>
+              <p class="m-6-0-0 fs-13 lh-1_6 c-ink">
+                <strong>Dirección de entrega:</strong> <span id="receipt-order-address">—</span><br>
+                <strong>Forma de pago:</strong> <span id="receipt-order-payment">Tarjeta</span><br>
+                <strong>Estado del pedido:</strong> <span class="c-2b8a3e fw-600" id="receipt-order-status">En preparación</span>
               </p>
             </div>
           </div>
@@ -131,56 +134,64 @@
           <!-- Tabla de artículos adquiridos -->
           <div class="p-18-0">
             <span class="fs-12 fw-500 c-muted d-block mb-10">
-              Detalle de artículos
+              Detalle de conceptos facturados
             </span>
             <div class="overflow-x-auto table-responsive-wrap">
               <table class="w-100pct collapse-collapse">
                 <thead>
                   <tr class="bg-soft text-left fs-12 c-muted">
                     <th class="p-10-12 border-b-line">Descripción</th>
-                    <th class="p-10-12 border-b-line text-center">Cantidad</th>
+                    <th class="p-10-12 border-b-line text-center">Cant.</th>
                     <th class="p-10-12 border-b-line text-right">Precio Unit.</th>
+                    <th class="p-10-12 border-b-line text-right">Base</th>
                     <th class="p-10-12 border-b-line text-right">Total</th>
                   </tr>
                 </thead>
                 <tbody id="receipt-items-tbody">
                   <!-- Rellenado dinámicamente -->
-                  <tr class="border-b-line">
-                    <td class="p-10-12 fs-13">Capa tradicional de paño (Talla M)</td>
-                    <td class="p-10-12 fs-13 text-center">1</td>
-                    <td class="p-10-12 fs-13 text-right">25.00 €</td>
-                    <td class="p-10-12 fs-13 fw-500 text-right">25.00 €</td>
-                  </tr>
                 </tbody>
               </table>
             </div>
 
-            <!-- Desglose de totales -->
+            <!-- Desglose fiscal de totales -->
             <div class="campo items-end mt-18 pt-12 border-t-line">
-              <div class="d-flex justify-between w-240 fs-13 c-muted">
-                <span>Subtotal productos:</span>
-                <strong class="c-ink" id="receipt-order-subtotal">37.00 €</strong>
+              <div class="d-flex justify-between w-280 fs-13 c-muted">
+                <span>Base imponible:</span>
+                <strong class="c-ink" id="receipt-order-taxbase">0.00 €</strong>
               </div>
-              <div class="d-flex justify-between w-240 fs-13 c-muted">
-                <span>Gastos de entrega:</span>
+              <div class="d-flex justify-between w-280 fs-13 c-muted">
+                <span>IVA (<span id="receipt-order-vatrate">21</span>%):</span>
+                <strong class="c-ink" id="receipt-order-vat">0.00 €</strong>
+              </div>
+              <div class="d-flex justify-between w-280 fs-13 c-muted">
+                <span>Subtotal productos (IVA incl.):</span>
+                <strong class="c-ink" id="receipt-order-subtotal">0.00 €</strong>
+              </div>
+              <div class="d-flex justify-between w-280 fs-13 c-muted">
+                <span>Gastos de envío:</span>
                 <strong class="c-ink" id="receipt-order-shipping">0.00 € (Gratis)</strong>
               </div>
-              <div class="d-flex justify-between w-240 fs-16 fw-500 border-t-2-line pt-8 c-accent">
-                <span>Total abonado:</span>
-                <span id="receipt-order-total">37.00 €</span>
+              <div class="d-flex justify-between w-280 fs-16 fw-600 border-t-2-line pt-8 c-accent">
+                <span>TOTAL FACTURA (EUR):</span>
+                <span id="receipt-order-total">0.00 €</span>
               </div>
-              <span class="fs-11 c-muted">(Impuestos y tasas locales incluidos)</span>
+              <span class="fs-11 c-muted mt-4">Factura emitida conforme al Real Decreto 1619/2012 · Conserva este documento como justificante fiscal y de garantía.</span>
             </div>
           </div>
 
           <!-- Botones de Acción -->
           <div class="no-print d-flex justify-between items-center mt-24 pt-18 border-t-line flex-wrap gap-12">
-            <button type="button" onclick="window.print()" class="btn btn-outline fs-13 p-10-18">
-              Imprimir justificante / Guardar PDF
-            </button>
+            <div class="d-flex gap-10 flex-wrap">
+              <a id="receipt-download-pdf" href="#" class="btn btn-primary fs-13 p-10-18">
+                Descargar Factura (PDF)
+              </a>
+              <button type="button" onclick="window.print()" class="btn btn-outline fs-13 p-10-18">
+                Imprimir factura
+              </button>
+            </div>
 
             <div class="d-flex gap-10 flex-wrap">
-              <a href="../cliente/Pedidos.html" class="btn btn-primary fs-13 p-10-18">
+              <a href="../cliente/Pedidos.html" class="btn btn-outline fs-13 p-10-18">
                 Ver en mi panel de pedidos
               </a>
               <a href="Catalogo.html" class="btn btn-gold fs-13 p-10-18">
@@ -287,7 +298,6 @@
           <li><a href="Conoce.html">Historia y miembros</a></li>
           <li><a href="Contratacion.html">Contratar actuaciones</a></li>
           <li><a href="Tienda.html">Tienda oficial y discos</a></li>
-          <li><a href="Cancionero.html">Cancionero y música</a></li>
           <li><a href="Unete.html">Únete a la tuna</a></li>
         </ul>
       </div>

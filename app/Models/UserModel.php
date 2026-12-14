@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Core\Mailer;
 use App\Core\Model;
 use App\Core\Security;
 
@@ -11,8 +12,9 @@ class UserModel extends Model
     public function findByEmail(string $email): ?array
     {
         $stmt = $this->db->prepare("
-            SELECT id, email, password_hash, rol, nombre, apellidos, telefono,
-                   direccion, ciudad, codigo_postal, provincia, activo,
+            SELECT id, email, password_hash, rol, nombre, apellidos, dni,
+                   DATE_FORMAT(fecha_nacimiento, '%Y-%m-%d') AS fecha_nacimiento,
+                   telefono, direccion, ciudad, codigo_postal, provincia, activo,
                    DATE_FORMAT(fecha_registro, '%Y-%m-%d') AS fecha_registro
               FROM usuarios
              WHERE LOWER(email) = LOWER(:email) AND activo = 1
@@ -26,8 +28,10 @@ class UserModel extends Model
     public function findById(int $id): ?array
     {
         $stmt = $this->db->prepare("
-            SELECT id, email, rol, nombre, apellidos, telefono,
-                   direccion, ciudad, codigo_postal AS cp, provincia, activo,
+            SELECT id, email, rol, nombre, apellidos,
+                   IFNULL(dni, '') AS dni,
+                   IFNULL(DATE_FORMAT(fecha_nacimiento, '%Y-%m-%d'), '') AS fechaNacimiento,
+                   telefono, direccion, ciudad, codigo_postal AS cp, provincia, activo,
                    DATE_FORMAT(fecha_registro, '%Y-%m-%d') AS fechaRegistro
               FROM usuarios
              WHERE id = :id AND activo = 1
@@ -44,6 +48,8 @@ class UserModel extends Model
     {
         $sql = "
             SELECT u.id, u.email, u.rol, u.nombre, u.apellidos,
+                   IFNULL(u.dni, '') AS dni,
+                   IFNULL(DATE_FORMAT(u.fecha_nacimiento, '%Y-%m-%d'), '') AS fechaNacimiento,
                    IFNULL(u.telefono, '') AS telefono,
                    IFNULL(u.direccion, '') AS direccion,
                    IFNULL(u.ciudad, 'Almería') AS ciudad,
@@ -91,8 +97,8 @@ class UserModel extends Model
     {
         $hash = Security::hashPassword((string)$data['password']);
         $stmt = $this->db->prepare("
-            INSERT INTO usuarios (email, password_hash, rol, nombre, apellidos, telefono, direccion, ciudad, codigo_postal, provincia, privacidad_aceptada_en)
-            VALUES (:email, :hash, :rol, :nombre, :apellidos, :tel, :dir, :ciudad, :cp, :prov, NOW())
+            INSERT INTO usuarios (email, password_hash, rol, nombre, apellidos, dni, fecha_nacimiento, telefono, direccion, ciudad, codigo_postal, provincia, privacidad_aceptada_en)
+            VALUES (:email, :hash, :rol, :nombre, :apellidos, :dni, :fnac, :tel, :dir, :ciudad, :cp, :prov, NOW())
         ");
         $stmt->execute([
             ':email'     => $data['email'],
@@ -100,6 +106,8 @@ class UserModel extends Model
             ':rol'       => $data['rol'] ?? 'cliente',
             ':nombre'    => $data['nombre'],
             ':apellidos' => $data['apellidos'] ?? '',
+            ':dni'       => !empty($data['dni']) ? $data['dni'] : null,
+            ':fnac'      => !empty($data['fecha_nacimiento']) ? $data['fecha_nacimiento'] : null,
             ':tel'       => $data['telefono'] ?: null,
             ':dir'       => !empty($data['direccion']) ? $data['direccion'] : null,
             ':ciudad'    => !empty($data['ciudad']) ? $data['ciudad'] : 'Almería',
@@ -116,6 +124,8 @@ class UserModel extends Model
             UPDATE usuarios
                SET nombre = :nombre,
                    apellidos = :apellidos,
+                   dni = :dni,
+                   fecha_nacimiento = :fnac,
                    email = :email,
                    telefono = :tel,
                    direccion = :dir,
@@ -126,6 +136,8 @@ class UserModel extends Model
         return $stmt->execute([
             ':nombre'    => $data['nombre'],
             ':apellidos' => $data['apellidos'] ?? '',
+            ':dni'       => !empty($data['dni']) ? $data['dni'] : null,
+            ':fnac'      => !empty($data['fecha_nacimiento']) ? $data['fecha_nacimiento'] : null,
             ':email'     => $data['email'],
             ':tel'       => $data['telefono'] ?: null,
             ':dir'       => !empty($data['direccion']) ? $data['direccion'] : null,
@@ -160,5 +172,53 @@ class UserModel extends Model
     {
         $stmt = $this->db->prepare("UPDATE usuarios SET activo = 0 WHERE id = :id AND rol = 'cliente'");
         return $stmt->execute([':id' => $id]);
+    }
+
+    /**
+     * Envía un correo de felicitación a los clientes activos cuyo cumpleaños sea hoy
+     * y que aún no hayan sido felicitados este año (idempotente mediante auditoria_seguridad).
+     */
+    public function sendTodayBirthdayGreetings(): int
+    {
+        $stmt = $this->db->query("
+            SELECT u.id, u.email, u.nombre, u.apellidos
+              FROM usuarios u
+             WHERE u.activo = 1
+               AND u.rol = 'cliente'
+               AND u.fecha_nacimiento IS NOT NULL
+               AND MONTH(u.fecha_nacimiento) = MONTH(CURDATE())
+               AND DAY(u.fecha_nacimiento) = DAY(CURDATE())
+               AND NOT EXISTS (
+                   SELECT 1
+                     FROM auditoria_seguridad a
+                    WHERE a.accion = 'BIRTHDAY_GREETING'
+                      AND a.usuario_id = u.id
+                      AND YEAR(a.creado_en) = YEAR(CURDATE())
+               )
+        ");
+        $clients = $stmt->fetchAll();
+        $sent = 0;
+
+        foreach ($clients as $c) {
+            $uid = (int)$c['id'];
+            $nombre = trim((string)$c['nombre']);
+            $email = trim((string)$c['email']);
+            if ($email === '') {
+                continue;
+            }
+            $body = "¡Feliz cumpleaños, {$nombre}!\n\n"
+                . "Desde la Tuna de la Facultad de Derecho de la Universidad de Almería queremos desearte un día inolvidable lleno de alegría, buena música y momentos especiales.\n\n"
+                . "Gracias por formar parte de nuestra comunidad. ¡Que cumplas muchos más y que siempre te acompañe la música de la tuna!\n\n"
+                . "Con todo nuestro cariño,\n"
+                . "Tuna de la Facultad de Derecho de Almería\n"
+                . "Edificio CAE · Universidad de Almería · Tel: 685 99 55 10";
+
+            if (Mailer::send($email, "¡Feliz cumpleaños, {$nombre}! — Tuna de Derecho de Almería", $body)) {
+                Security::audit($uid, 'BIRTHDAY_GREETING', 'usuarios', (string)$uid, "Felicitación de cumpleaños enviada a {$email}");
+                $sent++;
+            }
+        }
+
+        return $sent;
     }
 }

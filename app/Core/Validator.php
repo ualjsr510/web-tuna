@@ -60,13 +60,17 @@ class Validator
         $clean = Security::clean($value);
         if ($clean === '') {
             if ($required) {
-                $this->addError($field, 'El teléfono de contacto es obligatorio. Introduce 9 dígitos (ej. 600 123 456).');
+                $this->addError($field, 'El teléfono de contacto es obligatorio. Introduce un número válido (ej. +34 600 123 456).');
             }
             return '';
         }
-        $normalized = preg_replace('/[\s\-\.]/', '', $clean) ?? '';
-        if (!preg_match('/^(\+34)?[6789]\d{8}$/', $normalized)) {
-            $this->addError($field, 'Introduce un teléfono español válido de 9 dígitos que empiece por 6, 7, 8 o 9 (ej. 685 99 55 10).');
+        $normalized = preg_replace('/[\s\-\.\(\)]/', '', $clean) ?? '';
+        if (str_starts_with($normalized, '+34') || !str_starts_with($normalized, '+')) {
+            if (!preg_match('/^(\+34)?[6789]\d{8}$/', $normalized)) {
+                $this->addError($field, 'Introduce un teléfono español válido de 9 dígitos que empiece por 6, 7, 8 o 9 (ej. +34 685 99 55 10).');
+            }
+        } elseif (!preg_match('/^\+\d{1,3}\d{7,14}$/', $normalized)) {
+            $this->addError($field, 'Introduce un teléfono internacional válido con prefijo y entre 7 y 14 dígitos (ej. +33 612 345 678).');
         }
         return $clean;
     }
@@ -76,6 +80,50 @@ class Validator
         $clean = Security::clean($value);
         if (!preg_match('/^(0[1-9]|[1-4]\d|5[0-2])\d{3}$/', $clean)) {
             $this->addError($field, 'El código postal debe tener exactamente 5 dígitos válidos en España (01000 a 52999, ej. 04001).');
+        }
+        return $clean;
+    }
+
+    public function dni(string $field, mixed $value, bool $required = true): string
+    {
+        $clean = strtoupper(preg_replace('/[\s\-]/', '', Security::clean($value)) ?? '');
+        if ($clean === '') {
+            if ($required) {
+                $this->addError($field, 'El DNI/NIE es obligatorio para la facturación (ej. 12345678Z).');
+            }
+            return '';
+        }
+        if (!preg_match('/^([0-9]{8}|[XYZ][0-9]{7})[A-Z]$/', $clean)) {
+            $this->addError($field, 'Formato de DNI/NIE no válido: 8 dígitos + letra o X/Y/Z + 7 dígitos + letra (ej. 12345678Z).');
+            return $clean;
+        }
+        $numPart = strtr(substr($clean, 0, 8), ['X' => '0', 'Y' => '1', 'Z' => '2']);
+        $letters = 'TRWAGMYFPDXBNJZSQVHLCKE';
+        $expected = $letters[(int)$numPart % 23];
+        if ($clean[8] !== $expected) {
+            $this->addError($field, "La letra del DNI/NIE no es correcta (para ese número corresponde la letra {$expected}).");
+        }
+        return $clean;
+    }
+
+    public function birthDate(string $field, mixed $value, bool $required = true): string
+    {
+        $clean = trim((string)($value ?? ''));
+        if ($clean === '') {
+            if ($required) {
+                $this->addError($field, 'La fecha de nacimiento es obligatoria.');
+            }
+            return '';
+        }
+        $dt = \DateTimeImmutable::createFromFormat('Y-m-d', $clean);
+        if (!$dt || $dt->format('Y-m-d') !== $clean) {
+            $this->addError($field, 'Introduce una fecha de nacimiento válida (AAAA-MM-DD).');
+            return $clean;
+        }
+        $today = new \DateTimeImmutable('today');
+        $age = $dt->diff($today)->y;
+        if ($dt >= $today || $age < 14 || $age > 120) {
+            $this->addError($field, 'Introduce una fecha de nacimiento válida (debes ser mayor de 14 años).');
         }
         return $clean;
     }

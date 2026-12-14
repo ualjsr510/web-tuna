@@ -17,6 +17,9 @@ const TunaDB = {
     members: [],
     contests: [],
     songs: [],
+    homeSettings: null,
+    performances: [],
+    bookedDates: [],
     contracts: [],
     orders: [],
     auditLogs: []
@@ -64,6 +67,9 @@ const TunaDB = {
     if (Array.isArray(srv.members)) this.state.members = srv.members;
     if (Array.isArray(srv.contests)) this.state.contests = srv.contests;
     if (Array.isArray(srv.songs)) this.state.songs = srv.songs;
+    if (srv.homeSettings && typeof srv.homeSettings === 'object') this.state.homeSettings = srv.homeSettings;
+    if (Array.isArray(srv.performances)) this.state.performances = srv.performances;
+    if (Array.isArray(srv.bookedDates)) this.state.bookedDates = srv.bookedDates;
     if (Array.isArray(srv.contracts)) this.state.contracts = srv.contracts;
     if (Array.isArray(srv.orders)) this.state.orders = srv.orders;
     if (Array.isArray(srv.auditLogs)) this.state.auditLogs = srv.auditLogs;
@@ -489,6 +495,46 @@ const TunaDB = {
       try {
         await TunaDB.request('privacy', 'setLang', { lang }, 'POST');
       } catch (_) {}
+    }
+  },
+
+  // -------------------------------------------------------------
+  // PORTADA Y PRÓXIMAS ACTUACIONES (MySQL: configuracion + actuaciones)
+  // -------------------------------------------------------------
+  home: {
+    getSettings() {
+      return TunaDB.state.homeSettings || null;
+    },
+    getPerformances() {
+      return TunaDB.state.performances || [];
+    },
+    async updateSettingsAsync(payload) {
+      const res = await TunaDB.request('home', 'updateSettings', payload, 'POST');
+      if (res.success && res.homeSettings) {
+        TunaDB.state.homeSettings = res.homeSettings;
+      }
+      return res;
+    },
+    async createPerformanceAsync(payload) {
+      const res = await TunaDB.request('home', 'createPerformance', payload, 'POST');
+      if (res.success && Array.isArray(res.performances)) {
+        TunaDB.state.performances = res.performances;
+      }
+      return res;
+    },
+    async updatePerformanceAsync(payload) {
+      const res = await TunaDB.request('home', 'updatePerformance', payload, 'POST');
+      if (res.success && Array.isArray(res.performances)) {
+        TunaDB.state.performances = res.performances;
+      }
+      return res;
+    },
+    async deletePerformanceAsync(id) {
+      const res = await TunaDB.request('home', 'deletePerformance', { id }, 'POST');
+      if (res.success && Array.isArray(res.performances)) {
+        TunaDB.state.performances = res.performances;
+      }
+      return res;
     }
   }
 };

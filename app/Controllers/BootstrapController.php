@@ -7,6 +7,7 @@ use App\Core\Controller;
 use App\Core\Security;
 use App\Models\ContractModel;
 use App\Models\ContestModel;
+use App\Models\HomeModel;
 use App\Models\MemberModel;
 use App\Models\OrderModel;
 use App\Models\PrivacyModel;
@@ -19,6 +20,12 @@ class BootstrapController extends Controller
     private function buildStatePayload(): array
     {
         Security::startSecureSession();
+        // Comprobación automática diaria de felicitaciones de cumpleaños (idempotente por cliente y año)
+        try {
+            (new UserModel())->sendTodayBirthdayGreetings();
+        } catch (\Throwable $e) {
+            // Nunca bloquear la carga del portal si falla el correo
+        }
         $user = $this->currentUser();
         $sessionExpired = !empty($_SESSION['session_expired']);
         unset($_SESSION['session_expired']);
@@ -27,11 +34,16 @@ class BootstrapController extends Controller
         $members  = (new MemberModel())->getAll();
         $contests = (new ContestModel())->getAll();
         $songs    = (new SongModel())->getAll();
+        $homeModel = new HomeModel();
+        $homeSettings = $homeModel->getHomeSettings();
+        $isAdminUser = $user && (($user['rol'] ?? '') === 'admin');
+        $performances = $homeModel->getPerformances(!$isAdminUser);
 
         $users = [];
         $contracts = [];
         $orders = [];
         $auditLogs = [];
+        $bookedDates = (new ContractModel())->getPublicBookedDates();
 
         if ($user) {
             if (($user['rol'] ?? '') === 'admin') {
@@ -80,6 +92,9 @@ class BootstrapController extends Controller
             'members'        => $members,
             'contests'       => $contests,
             'songs'          => $songs,
+            'homeSettings'   => $homeSettings,
+            'performances'   => $performances,
+            'bookedDates'    => $bookedDates,
             'contracts'      => $contracts,
             'orders'         => $orders,
             'auditLogs'      => $auditLogs,

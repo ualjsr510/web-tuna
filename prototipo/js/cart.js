@@ -348,32 +348,70 @@ const TunaCart = {
     const esc = TunaApp.format.esc;
     const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
 
-    const invText = order.invoice?.invoiceNumber ? ` · Factura ${order.invoice.invoiceNumber}` : '';
-    const refText = order.payment?.reference ? ` (Ref. ${order.payment.reference})` : '';
+    const inv = order.invoice || {};
+    const pay = order.payment || {};
+    const invNumber = inv.invoiceNumber || `FAC-${order.id}`;
+    const refText = pay.reference ? ` (Ref. ${pay.reference})` : '';
+    const maskText = pay.masked ? ` · ${pay.masked}` : '';
+    const vatRate = Number(inv.vatRate || 21);
+    const subtotalVal = Number(order.subtotal || order.total || 0);
+    const taxBaseVal = inv.taxBase !== undefined ? Number(inv.taxBase) : +(subtotalVal / (1 + vatRate / 100)).toFixed(2);
+    const vatVal = inv.vatAmount !== undefined ? Number(inv.vatAmount) : +(subtotalVal - taxBaseVal).toFixed(2);
+    const shippingVal = Number(inv.shipping ?? order.shipping ?? 0);
+    const totalVal = Number(inv.total ?? order.total ?? 0);
 
-    set('receipt-order-id', `${order.id}${invText}`);
-    set('receipt-order-date', order.date);
-    set('receipt-order-total', Number(order.total || 0).toFixed(2) + ' €');
-    set('receipt-order-subtotal', Number(order.subtotal || order.total || 0).toFixed(2) + ' €');
-    set('receipt-order-shipping', (!order.shipping || Number(order.shipping) === 0) ? '0.00 € (Gratis)' : Number(order.shipping).toFixed(2) + ' €');
+    set('receipt-invoice-number', invNumber);
+    set('receipt-order-id', order.id);
+    set('receipt-order-date', inv.issuedAt || order.date || '');
+    set('receipt-order-status', order.status || 'En preparación');
+    set('receipt-order-taxbase', taxBaseVal.toFixed(2) + ' €');
+    set('receipt-order-vatrate', String(vatRate));
+    set('receipt-order-vat', vatVal.toFixed(2) + ' €');
+    set('receipt-order-subtotal', subtotalVal.toFixed(2) + ' €');
+    set('receipt-order-shipping', shippingVal === 0 ? '0.00 € (Gratis)' : shippingVal.toFixed(2) + ' €');
+    set('receipt-order-total', totalVal.toFixed(2) + ' €');
     set('receipt-order-address', order.address || '');
-    set('receipt-order-payment', `${order.paymentMethod || 'Tarjeta'}${refText}`);
+    set('receipt-order-payment', `${pay.method || order.paymentMethod || 'Tarjeta'}${maskText}${refText}`);
+
+    const fiscalEl = document.getElementById('receipt-fiscal-info');
+    if (fiscalEl) {
+      const fiscalAddress = inv.fiscalAddress || order.address || 'No indicada';
+      const clientDni = inv.clientDni || 'No facilitado';
+      const contactLine = [order.clientEmail, order.clientPhone].filter(Boolean).join(' · ');
+      fiscalEl.innerHTML = `
+        <strong>Titular:</strong> ${esc(order.clientName || 'Cliente')}<br>
+        <strong>DNI / NIF:</strong> ${esc(clientDni)}<br>
+        <strong>Dirección fiscal:</strong> ${esc(fiscalAddress)}${contactLine ? `<br><strong>Contacto:</strong> ${esc(contactLine)}` : ''}
+      `;
+    }
+
+    const pdfLink = document.getElementById('receipt-download-pdf');
+    if (pdfLink && window.TunaDB?.apiUrl) {
+      pdfLink.href = TunaDB.apiUrl('order', 'downloadInvoicePdf', { id: order.id });
+    }
 
     const itemsTbody = document.getElementById('receipt-items-tbody');
     if (itemsTbody && Array.isArray(order.items)) {
-      itemsTbody.innerHTML = order.items.map(item => `
+      itemsTbody.innerHTML = order.items.map(item => {
+        const qty = Number(item.qty || 1);
+        const unit = Number(item.price || 0);
+        const lineTotal = unit * qty;
+        const lineBase = lineTotal / (1 + vatRate / 100);
+        return `
         <tr class="border-b-line">
           <td class="p-10-12 fs-13 fw-600 c-ink">
             ${esc(item.name)}
             <span class="d-block fs-11 c-muted fw-normal">Opción/Talla: ${esc(item.size || 'Estándar')}</span>
           </td>
-          <td class="p-10-12 fs-13 text-center">${item.qty || 1}</td>
-          <td class="p-10-12 fs-13 text-right">${Number(item.price || 0).toFixed(2)} €</td>
+          <td class="p-10-12 fs-13 text-center">${qty}</td>
+          <td class="p-10-12 fs-13 text-right">${unit.toFixed(2)} €</td>
+          <td class="p-10-12 fs-13 text-right c-muted">${lineBase.toFixed(2)} €</td>
           <td class="p-10-12 fs-13 fw-700 c-accent text-right">
-            ${(Number(item.price || 0) * (item.qty || 1)).toFixed(2)} €
+            ${lineTotal.toFixed(2)} €
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
   }
 };
