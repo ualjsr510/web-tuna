@@ -20,6 +20,7 @@ use PDO;
 class Security
 {
     public const MAX_LOGIN_ATTEMPTS = 5;
+    public const MAX_LOGIN_ATTEMPTS_PER_IP = 20;
     public const LOCKOUT_WINDOW_MINUTES = 5;
     public const SESSION_TIMEOUT_SECONDS = 900; // 15 minutos
 
@@ -123,6 +124,27 @@ class Security
     }
 
     /** true si la petición viene del propio equipo y no ha pasado por un proxy. */
+    /**
+     * Mensaje de error apto para el navegador. Los errores de negocio (RuntimeException propias:
+     * «stock insuficiente», «pedido no encontrado»...) se muestran tal cual; los fallos internos
+     * de MySQL o de PHP no revelan tablas ni columnas salvo en local (XAMPP), y quedan en el log.
+     */
+    public static function publicErrorMessage(\Throwable $e): string
+    {
+        $msg = $e->getMessage();
+        $isInternal = $e instanceof \PDOException
+            || !($e instanceof \RuntimeException || $e instanceof \InvalidArgumentException)
+            || str_contains($msg, 'SQLSTATE')
+            || str_contains($msg, 'MySQL');
+        if (!$isInternal) {
+            return $msg;
+        }
+        error_log('[Tuna] ' . get_class($e) . ': ' . $msg . ' en ' . $e->getFile() . ':' . $e->getLine());
+        return self::isLocalRequest()
+            ? 'Error interno (solo visible en local): ' . $msg
+            : 'No se pudo completar la operación por un error del servidor. Inténtalo de nuevo más tarde.';
+    }
+
     public static function isLocalRequest(): bool
     {
         return in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
@@ -142,24 +164,30 @@ class Security
     {
         try {
             $pdo = Database::getConnection();
+            // Por cuenta: 5 fallos. Por IP: 20 fallos (en una red compartida, como la wifi de la
+            // universidad, los errores de una persona no deben bloquear el acceso a todas las demás)
             $stmt = $pdo->prepare("
-                SELECT COUNT(*) AS fallos,
+                SELECT SUM(LOWER(email) = LOWER(:email)) AS fallos_cuenta,
+                       SUM(ip_address = :ip)            AS fallos_ip,
                        TIMESTAMPDIFF(SECOND, MAX(creado_en), NOW()) AS seg_desde_ultimo
                   FROM intentos_login
-                 WHERE (LOWER(email) = LOWER(:email) OR ip_address = :ip)
+                 WHERE (LOWER(email) = LOWER(:email2) OR ip_address = :ip2)
                    AND exitoso = 0
                    AND creado_en >= (NOW() - INTERVAL :mins MINUTE)
             ");
             $stmt->execute([
-                ':email' => trim($email),
-                ':ip'    => self::clientIp(),
-                ':mins'  => self::LOCKOUT_WINDOW_MINUTES,
+                ':email'  => trim($email),
+                ':email2' => trim($email),
+                ':ip'     => self::clientIp(),
+                ':ip2'    => self::clientIp(),
+                ':mins'   => self::LOCKOUT_WINDOW_MINUTES,
             ]);
-            $row = $stmt->fetch() ?: ['fallos' => 0, 'seg_desde_ultimo' => 0];
-            $fallos = (int)$row['fallos'];
-            if ($fallos >= self::MAX_LOGIN_ATTEMPTS) {
-                $wait = max(5, (self::LOCKOUT_WINDOW_MINUTES * 60) - (int)$row['seg_desde_ultimo']);
-                return ['locked' => true, 'attempts' => $fallos, 'retryAfterSec' => $wait];
+            $row = $stmt->fetch() ?: [];
+            $fallos = (int)($row['fallos_cuenta'] ?? 0);
+            $fallosIp = (int)($row['fallos_ip'] ?? 0);
+            if ($fallos >= self::MAX_LOGIN_ATTEMPTS || $fallosIp >= self::MAX_LOGIN_ATTEMPTS_PER_IP) {
+                $wait = max(5, (self::LOCKOUT_WINDOW_MINUTES * 60) - (int)($row['seg_desde_ultimo'] ?? 0));
+                return ['locked' => true, 'attempts' => max($fallos, $fallosIp), 'retryAfterSec' => $wait];
             }
             return ['locked' => false, 'attempts' => $fallos, 'retryAfterSec' => 0];
         } catch (\Throwable) {
@@ -186,6 +214,21 @@ class Security
     }
 
     /** Veces que se ha registrado una acción sobre una entidad en los últimos minutos. */
+    /** Veces que esta IP ha hecho una acción en los últimos $minutes minutos (límites antispam). */
+    public static function countRecentByIp(string $action, int $minutes): int
+    {
+        try {
+            $stmt = Database::getConnection()->prepare("
+                SELECT COUNT(*) FROM auditoria_seguridad
+                 WHERE accion = :accion AND ip_address = :ip AND creado_en >= (NOW() - INTERVAL :mins MINUTE)
+            ");
+            $stmt->execute([':accion' => $action, ':ip' => self::clientIp(), ':mins' => $minutes]);
+            return (int)$stmt->fetchColumn();
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
     public static function countRecentAudit(string $action, string $entityId, int $minutes): int
     {
         $stmt = Database::getConnection()->prepare("

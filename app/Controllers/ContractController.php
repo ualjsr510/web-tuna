@@ -12,6 +12,9 @@ use App\Models\ContractModel;
 
 class ContractController extends Controller
 {
+    private const MAX_PENDING_PER_EMAIL = 3;
+    private const MAX_REQUESTS_PER_IP_PER_DAY = 8;
+
     public function list(): never
     {
         $user = $this->requireAuth();
@@ -36,7 +39,7 @@ class ContractController extends Controller
 
         $v = new Validator();
         $service  = $v->requiredText('service', $input['service'] ?? '', 'El tipo de actuación', 2, 100);
-        $fecha    = $v->dateFormat('date', $input['date'] ?? '', 'La fecha del evento', true);
+        $fecha    = $v->dateFormat('date', $input['date'] ?? '', 'La fecha del evento', true, null, '+2 years');
         $lugar    = $v->requiredText('location', $input['location'] ?? '', 'El lugar de celebración', 3, 200);
         $horas    = $v->intRange('hours', $input['hours'] ?? 1, 'La duración en horas', 1, 8);
         $musicos  = $v->intRange('musicians', $input['musicians'] ?? 6, 'El número de tunos', 3, 25);
@@ -58,6 +61,16 @@ class ContractController extends Controller
         }
 
         $model = new ContractModel();
+
+        // Antispam: sin límite, un visitante podría bloquear todo el calendario con correos inventados
+        if (Security::countRecentByIp('CONTRACT_CREATED', 24 * 60) >= self::MAX_REQUESTS_PER_IP_PER_DAY) {
+            $this->json(['success' => false, 'error' => 'Se han enviado demasiadas solicitudes desde tu conexión hoy. Llámanos al 685 99 55 10 o inténtalo mañana.'], 429);
+        }
+        if ($model->countPendingByEmail($cemail) >= self::MAX_PENDING_PER_EMAIL) {
+            $msg = 'Ya tienes ' . self::MAX_PENDING_PER_EMAIL . ' solicitudes pendientes de confirmar. Espera a que te respondamos antes de pedir otra fecha.';
+            $this->json(['success' => false, 'error' => $msg, 'errors' => ['email' => $msg]], 429);
+        }
+
         if ($model->isDateBooked($fecha)) {
             $msg = 'Esa fecha ya está reservada. Por favor, elige otro día disponible en el calendario.';
             $this->json(['success' => false, 'error' => $msg, 'errors' => ['date' => $msg]], 422);

@@ -27,7 +27,7 @@ class ContestController extends Controller
 
         $v = new Validator();
         $nombre  = $v->requiredText('nombre', $input['nombre'] ?? '', 'El nombre del certamen', 3, 150);
-        $fecha   = $v->dateFormat('fecha', $input['fecha'] ?? '', 'La fecha del certamen', false);
+        $fecha   = $v->dateFormat('fecha', $input['fecha'] ?? '', 'La fecha del certamen', false, '1993-01-01', '+2 years');
         $lugar   = $v->requiredText('lugar', $input['lugar'] ?? '', 'La ciudad o lugar', 2, 100);
         $premios = Security::clean($input['premios'] ?? '');
 
@@ -57,7 +57,7 @@ class ContestController extends Controller
         $v = new Validator();
         $id      = $v->intRange('id', $input['id'] ?? 0, 'El identificador del certamen', 1, 999999);
         $nombre  = $v->requiredText('nombre', $input['nombre'] ?? '', 'El nombre del certamen', 3, 150);
-        $fecha   = $v->dateFormat('fecha', $input['fecha'] ?? '', 'La fecha del certamen', false);
+        $fecha   = $v->dateFormat('fecha', $input['fecha'] ?? '', 'La fecha del certamen', false, '1993-01-01', '+2 years');
         $lugar   = $v->requiredText('lugar', $input['lugar'] ?? '', 'La ciudad o lugar', 2, 100);
         $premios = Security::clean($input['premios'] ?? '');
 

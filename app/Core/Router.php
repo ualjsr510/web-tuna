@@ -58,13 +58,20 @@ class Router
         try {
             $instance->{$action}();
             exit;
+        } catch (\InvalidArgumentException $e) {
+            // Dato de entrada no válido detectado en un modelo: error orientativo, no fallo del servidor
+            Security::sendSecurityHeaders();
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['success' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+            exit;
         } catch (\Throwable $e) {
             Security::sendSecurityHeaders();
             http_response_code(500);
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode([
                 'success' => false,
-                'error'   => 'Error en el servidor PHP/MySQL: ' . $e->getMessage(),
+                'error'   => Security::publicErrorMessage($e),
             ], JSON_UNESCAPED_UNICODE);
             exit;
         }

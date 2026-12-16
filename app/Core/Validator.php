@@ -122,8 +122,12 @@ class Validator
         }
         $today = new \DateTimeImmutable('today');
         $age = $dt->diff($today)->y;
-        if ($dt >= $today || $age < 14 || $age > 120) {
-            $this->addError($field, 'Introduce una fecha de nacimiento válida (debes ser mayor de 14 años).');
+        if ($dt >= $today) {
+            $this->addError($field, 'La fecha de nacimiento no puede ser hoy ni una fecha futura.');
+        } elseif ($age > 120) {
+            $this->addError($field, "Esa fecha supone una edad de {$age} años, que no es realista: revisa el año de nacimiento.");
+        } elseif ($age < 14) {
+            $this->addError($field, 'Debes tener al menos 14 años para crear una cuenta.');
         }
         return $clean;
     }
@@ -179,10 +183,14 @@ class Validator
         return $num;
     }
 
-    public function dateFormat(string $field, mixed $value, string $label, bool $mustBeFuture = false): string
+    /**
+     * Fecha AAAA-MM-DD real. $min y $max aceptan cualquier expresión de DateTime
+     * ('today', '+2 years', '1993-01-01'...) para rechazar valores absurdos como el año 9999.
+     */
+    public function dateFormat(string $field, mixed $value, string $label, bool $mustBeFuture = false, ?string $min = null, ?string $max = null): string
     {
         $clean = Security::clean($value);
-        $dt = \DateTime::createFromFormat('Y-m-d', $clean);
+        $dt = \DateTime::createFromFormat('!Y-m-d', $clean);
         if (!$dt || $dt->format('Y-m-d') !== $clean) {
             $this->addError($field, "{$label} no tiene un formato de fecha válido (AAAA-MM-DD).");
             return $clean;
@@ -191,7 +199,51 @@ class Validator
             $today = new \DateTime('today');
             if ($dt < $today) {
                 $this->addError($field, "{$label} debe ser igual o posterior a hoy (" . $today->format('d/m/Y') . ").");
+                return $clean;
             }
+        }
+        if ($min !== null) {
+            $minDt = new \DateTime($min);
+            $minDt->setTime(0, 0);
+            if ($dt < $minDt) {
+                $this->addError($field, "{$label} no puede ser anterior al " . $minDt->format('d/m/Y') . '.');
+                return $clean;
+            }
+        }
+        if ($max !== null) {
+            $maxDt = new \DateTime($max);
+            $maxDt->setTime(0, 0);
+            if ($dt > $maxDt) {
+                $this->addError($field, "{$label} no puede ser posterior al " . $maxDt->format('d/m/Y') . ' (revisa el año).');
+            }
+        }
+        return $clean;
+    }
+
+    /** Hora HH:MM entre 00:00 y 23:59 (vacía si no es obligatoria). */
+    public function time(string $field, mixed $value, string $label, bool $required = false): string
+    {
+        $clean = trim((string)($value ?? ''));
+        if ($clean === '') {
+            if ($required) {
+                $this->addError($field, "{$label} es obligatoria (HH:MM).");
+            }
+            return '';
+        }
+        if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $clean)) {
+            $this->addError($field, "{$label} debe tener el formato HH:MM entre 00:00 y 23:59 (ej. 20:30).");
+        }
+        return $clean;
+    }
+
+    /** Cifra corta para los contadores de la portada: número entero con «+» opcional (ej. 18, +150). */
+    public function counter(string $field, mixed $value, string $label, int $max = 9999): string
+    {
+        $clean = trim((string)($value ?? ''));
+        if (!preg_match('/^\+?(\d{1,5})$/', $clean, $m)) {
+            $this->addError($field, "{$label} debe ser un número entero, con «+» delante si quieres (ej. 18 o +150).");
+        } elseif ((int)$m[1] > $max) {
+            $this->addError($field, "{$label} no puede superar {$max}: revisa que la cifra sea realista.");
         }
         return $clean;
     }

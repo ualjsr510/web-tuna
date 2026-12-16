@@ -6,7 +6,7 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Core\Mailer;
 use App\Core\Security;
-use App\Core\SimplePdf;
+use App\Core\InvoicePdf;
 use App\Core\Validator;
 use App\Models\OrderModel;
 use App\Models\ProductModel;
@@ -33,6 +33,11 @@ class OrderController extends Controller
         $user = $this->currentUser();
         if ($user && ($user['rol'] ?? '') === 'admin') {
             $this->json(['success' => false, 'error' => 'Las cuentas de administrador no pueden realizar pedidos en la tienda. Usa una cuenta de cliente.'], 403);
+        }
+
+        // Antispam: el pago es simulado, así que sin límite un bot podría agotar el stock con pedidos falsos
+        if (!$user && Security::countRecentByIp('CHECKOUT_COMPLETED', 24 * 60) >= 10) {
+            $this->json(['success' => false, 'error' => 'Se han realizado demasiados pedidos sin cuenta desde tu conexión hoy. Inicia sesión o inténtalo mañana.'], 429);
         }
 
         $v = new Validator();
@@ -101,7 +106,15 @@ class OrderController extends Controller
                 . "Artículos:\n{$linesText}\n"
                 . "Total: {$totalStr}\n\n"
                 . "Un saludo cordial,\nTuna de la Facultad de Derecho de Almería\nTel: 685 99 55 10";
-            $mailSent = Mailer::send($email, "Confirmación de pedido {$createdOrder['id']} — Tuna de Derecho Almería", $orderBody);
+            // Factura en PDF generada desde MySQL y adjuntada al correo de confirmación
+            $attachments = [];
+            $fullOrder = $orderModel->getByCode((string)$createdOrder['id']);
+            if ($fullOrder) {
+                $invoice = InvoicePdf::build($fullOrder);
+                $attachments[] = ['name' => $invoice['filename'], 'mime' => 'application/pdf', 'data' => $invoice['bytes']];
+                $orderBody .= "\n\nAdjuntamos la factura {$invoice['number']} en PDF.";
+            }
+            $mailSent = Mailer::send($email, "Confirmación de pedido {$createdOrder['id']} — Tuna de Derecho Almería", $orderBody, $attachments);
 
             $this->json([
                 'success'  => true,
@@ -110,7 +123,7 @@ class OrderController extends Controller
                 'products' => (new ProductModel())->getAll(),
             ]);
         } catch (\Throwable $e) {
-            $this->json(['success' => false, 'error' => $e->getMessage()], 422);
+            $this->json(['success' => false, 'error' => Security::publicErrorMessage($e)], 422);
         }
     }
 
@@ -170,7 +183,7 @@ class OrderController extends Controller
             ]);
             $this->json(['success' => true, 'order' => $model->getByCode($code)]);
         } catch (\Throwable $e) {
-            $this->json(['success' => false, 'error' => $e->getMessage()], 422);
+            $this->json(['success' => false, 'error' => Security::publicErrorMessage($e)], 422);
         }
     }
 
@@ -188,6 +201,12 @@ class OrderController extends Controller
         if ($code === '' || $reason === '' || empty($items)) {
             $this->json(['success' => false, 'error' => 'Selecciona al menos un artículo y el motivo de la devolución.'], 422);
         }
+        if (!in_array($reason, OrderModel::RETURN_REASONS, true)) {
+            $this->json(['success' => false, 'error' => 'Elige uno de los motivos de la lista: ' . implode(', ', OrderModel::RETURN_REASONS) . '.', 'errors' => ['reason' => 'Motivo no válido.']], 422);
+        }
+        if (mb_strlen($comments) > 500) {
+            $this->json(['success' => false, 'error' => 'Los comentarios no pueden superar los 500 caracteres.', 'errors' => ['comments' => 'Máximo 500 caracteres.']], 422);
+        }
 
         try {
             $model = new OrderModel();
@@ -195,7 +214,7 @@ class OrderController extends Controller
             Security::audit((int)$user['id'], 'RETURN_REQUESTED', 'devoluciones', $code, "Solicitud de devolución en {$code}");
             $this->json(['success' => true, 'order' => $model->getByCode($code)]);
         } catch (\Throwable $e) {
-            $this->json(['success' => false, 'error' => $e->getMessage()], 422);
+            $this->json(['success' => false, 'error' => Security::publicErrorMessage($e)], 422);
         }
     }
 
@@ -243,80 +262,68 @@ class OrderController extends Controller
         Security::startSecureSession();
         $user = $this->currentUser();
         $code = Security::clean($_GET['id'] ?? '');
-        $order = (new OrderModel())->getByCode($code);
+        $order = $this->findInvoiceOrder($code, $user);
 
-        $isGuestOwner = !$user && !empty($_SESSION['guest_last_order_code']) && $_SESSION['guest_last_order_code'] === $code;
-        $isAllowed = $order && (
-            $isGuestOwner
-            || ($user && (($user['rol'] ?? '') === 'admin' || (int)$order['userId'] === (int)$user['id']))
-        );
-
-        if (!$isAllowed) {
+        if (!$order) {
             $this->json(['success' => false, 'error' => 'Esta factura no existe o no tienes permiso para descargarla.'], 404);
         }
 
-        $inv = $order['invoice'] ?? [];
-        $pay = $order['payment'] ?? [];
-        $numFactura = (string)($inv['invoiceNumber'] ?? ('FAC-' . $order['id']));
-        $issuedAt = (string)($inv['issuedAt'] ?? $order['date']);
-        $fiscalAddress = (string)($inv['fiscalAddress'] ?: $order['address']);
-        $clientDni = (string)($inv['clientDni'] ?: 'No facilitado');
-        $vatRate = (float)($inv['vatRate'] ?? 21.0);
-        $taxBase = isset($inv['taxBase']) ? (float)$inv['taxBase'] : round(((float)$order['subtotal']) / (1 + $vatRate / 100), 2);
-        $vatAmount = isset($inv['vatAmount']) ? (float)$inv['vatAmount'] : round(((float)$order['subtotal']) - $taxBase, 2);
-        $shipping = (float)($inv['shipping'] ?? $order['shipping'] ?? 0);
-        $total = (float)($inv['total'] ?? $order['total'] ?? 0);
-        $fmt = fn(float $n): string => number_format($n, 2, ',', '.') . ' EUR';
-
-        $pdf = new SimplePdf();
-        $pdf->text('FACTURA OFICIAL', 17, true);
-        $pdf->text("Numero de factura: {$numFactura}   |   Pedido: {$order['id']}", 11, true);
-        $pdf->text("Fecha de emision: {$issuedAt}", 10);
-        $pdf->space(12);
-
-        $pdf->text('DATOS DEL EMISOR', 11, true);
-        $pdf->text('Razon social: Tuna de la Facultad de Derecho de Almeria (Asociacion Musical Universitaria)', 10);
-        $pdf->text('CIF / NIF: G-04199326', 10);
-        $pdf->text('Domicilio fiscal: Edificio CAE, Ctra. de Sacramento s/n, Universidad de Almeria, 04120 Almeria (Espana)', 10);
-        $pdf->text('Contacto: 685 99 55 10 · tunaderechoalmeria@hotmail.es', 10);
-        $pdf->space(10);
-
-        $pdf->text('DATOS FISCALES DEL CLIENTE', 11, true);
-        $pdf->text('Nombre / Razon social: ' . ($order['clientName'] ?? ''), 10);
-        $pdf->text('DNI / NIF: ' . $clientDni, 10);
-        $pdf->text('Direccion fiscal: ' . $fiscalAddress, 10);
-        $pdf->text('Direccion de entrega: ' . ($order['address'] ?? ''), 10);
-        $pdf->text('Email: ' . ($order['clientEmail'] ?? '') . '   |   Tel: ' . ($order['clientPhone'] ?? ''), 10);
-        $pdf->space(12);
-
-        $pdf->text('CONCEPTOS FACTURADOS', 11, true);
-        foreach (($order['items'] ?? []) as $it) {
-            $qty = (int)($it['qty'] ?? 1);
-            $unit = (float)($it['price'] ?? 0);
-            $lineTotal = $unit * $qty;
-            $size = !empty($it['size']) ? " ({$it['size']})" : '';
-            $pdf->text("- {$qty}x {$it['name']}{$size}  @  " . $fmt($unit) . '  =  ' . $fmt($lineTotal), 10);
-        }
-        $pdf->space(12);
-
-        $pdf->text('RESUMEN FISCAL', 11, true);
-        $pdf->text('Base imponible: ' . $fmt($taxBase), 10);
-        $pdf->text("IVA ({$vatRate}%): " . $fmt($vatAmount), 10);
-        $pdf->text('Gastos de envio: ' . ($shipping > 0 ? $fmt($shipping) : '0,00 EUR (Gratis)'), 10);
-        $pdf->text('TOTAL FACTURA: ' . $fmt($total), 12, true);
-        $pdf->space(10);
-
-        $payMethod = (string)($pay['method'] ?? $order['paymentMethod'] ?? 'Tarjeta');
-        $payRef = !empty($pay['reference']) ? " | Ref: {$pay['reference']}" : '';
-        $payMask = !empty($pay['masked']) ? " ({$pay['masked']})" : '';
-        $pdf->text("Forma de pago: {$payMethod}{$payMask}{$payRef}", 10);
-        $pdf->space(12);
-        $pdf->text('Factura emitida conforme al Real Decreto 1619/2012. Datos tratados conforme al RGPD (UE) 2016/679.', 9);
+        $invoice = InvoicePdf::build($order);
 
         Security::sendSecurityHeaders();
         header('Content-Type: application/pdf');
-        header('Content-Disposition: attachment; filename="factura_' . preg_replace('/[^A-Za-z0-9\-]/', '', $numFactura) . '.pdf"');
-        echo $pdf->output();
+        header('Content-Disposition: attachment; filename="' . $invoice['filename'] . '"');
+        echo $invoice['bytes'];
         exit;
+    }
+
+    /**
+     * Reenvía por correo la factura PDF de un pedido a su cliente (cliente propietario o administrador).
+     */
+    public function emailInvoice(): never
+    {
+        $input = $this->getInput();
+        $this->requirePostAndCsrf($input);
+        $user = $this->currentUser();
+        $code = Security::clean($input['id'] ?? '');
+        $order = $this->findInvoiceOrder($code, $user);
+        if (!$order) {
+            $this->json(['success' => false, 'error' => 'Esta factura no existe o no tienes permiso para enviarla.'], 404);
+        }
+        $to = trim((string)($order['clientEmail'] ?? ''));
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            $this->json(['success' => false, 'error' => 'El pedido no tiene un correo electrónico válido al que enviar la factura.'], 422);
+        }
+
+        $invoice = InvoicePdf::build($order);
+        $body = "Hola {$order['clientName']},\n\n"
+            . "Te enviamos adjunta la factura {$invoice['number']} correspondiente a tu pedido {$order['id']}.\n\n"
+            . "Un saludo cordial,\nTuna de la Facultad de Derecho de Almería\nTel: 685 99 55 10";
+        $sent = Mailer::send($to, "Factura {$invoice['number']} — Tuna de Derecho Almería", $body, [
+            ['name' => $invoice['filename'], 'mime' => 'application/pdf', 'data' => $invoice['bytes']],
+        ]);
+
+        Security::audit($user ? (int)$user['id'] : null, 'INVOICE_EMAILED', 'facturas', $invoice['number'], "Factura {$invoice['number']} enviada a {$to}");
+        $this->json([
+            'success' => $sent,
+            'error'   => $sent ? null : 'No se pudo enviar el correo con la factura.',
+            'message' => "Factura {$invoice['number']} enviada a {$to}.",
+        ], $sent ? 200 : 500);
+    }
+
+    /** Devuelve el pedido si quien lo pide puede ver su factura (su dueño, el invitado que lo acaba de pagar o un admin). */
+    private function findInvoiceOrder(string $code, ?array $user): ?array
+    {
+        if ($code === '') {
+            return null;
+        }
+        $order = (new OrderModel())->getByCode($code);
+        if (!$order) {
+            return null;
+        }
+        $isGuestOwner = !$user && !empty($_SESSION['guest_last_order_code']) && $_SESSION['guest_last_order_code'] === $code;
+        $isAllowed = $isGuestOwner
+            || ($user && (($user['rol'] ?? '') === 'admin' || (int)$order['userId'] === (int)$user['id']));
+        return $isAllowed ? $order : null;
     }
 }

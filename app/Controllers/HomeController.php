@@ -33,9 +33,9 @@ class HomeController extends Controller
         $subtitulo   = $v->requiredText('portada_subtitulo', $input['portada_subtitulo'] ?? '', 'El subtítulo superior', 3, 120);
         $titulo      = $v->requiredText('portada_titulo', $input['portada_titulo'] ?? '', 'El título principal', 3, 140);
         $descripcion = $v->requiredText('portada_descripcion', $input['portada_descripcion'] ?? '', 'La descripción de portada', 10, 260);
-        $galardones  = $v->requiredText('galardones', $input['galardones'] ?? '', 'Los galardones', 1, 20);
-        $albumes     = $v->requiredText('albumes_grabados', $input['albumes_grabados'] ?? '', 'Los álbumes grabados', 1, 20);
-        $rondas      = $v->requiredText('rondas_bodas', $input['rondas_bodas'] ?? '', 'Las rondas y bodas', 1, 20);
+        $galardones  = $v->counter('galardones', $input['galardones'] ?? '', 'Los galardones', 500);
+        $albumes     = $v->counter('albumes_grabados', $input['albumes_grabados'] ?? '', 'Los álbumes grabados', 100);
+        $rondas      = $v->counter('rondas_bodas', $input['rondas_bodas'] ?? '', 'Las rondas y bodas', 9999);
 
         if ($v->hasErrors()) {
             $this->json(['success' => false, 'error' => $v->firstError(), 'errors' => $v->getErrors()], 422);
@@ -121,15 +121,8 @@ class HomeController extends Controller
         $v = new Validator();
         $titulo = $v->requiredText('titulo', $input['titulo'] ?? '', 'El título de la actuación', 3, 150);
         $lugar  = $v->requiredText('lugar', $input['lugar'] ?? '', 'El lugar de la actuación', 2, 150);
-        $fecha  = trim((string)($input['fecha'] ?? ''));
-        $hora   = trim((string)($input['hora'] ?? ''));
-
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
-            $v->addError('fecha', 'Indica una fecha válida (AAAA-MM-DD).');
-        }
-        if ($hora !== '' && !preg_match('/^\d{2}:\d{2}$/', $hora)) {
-            $v->addError('hora', 'Indica una hora válida (HH:MM).');
-        }
+        $fecha  = $v->dateFormat('fecha', $input['fecha'] ?? '', 'La fecha de la actuación', false, '1993-01-01', '+2 years');
+        $hora   = $v->time('hora', $input['hora'] ?? '', 'La hora de la actuación');
 
         if ($v->hasErrors()) {
             $this->json(['success' => false, 'error' => $v->firstError(), 'errors' => $v->getErrors()], 422);

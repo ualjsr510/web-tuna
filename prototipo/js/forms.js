@@ -24,14 +24,18 @@ const TunaValidator = {
     const hint = document.createElement('span');
     hint.className = 'field-error-hint';
     hint.setAttribute('role', 'alert');
+    hint.id = `err-${inputEl.id || Math.random().toString(36).slice(2, 9)}`;
     hint.textContent = '⚠ ' + message;
     this._hintAnchor(inputEl).insertAdjacentElement('afterend', hint);
+    // WCAG 3.3.1 / 1.3.1: el lector de pantalla lee el error al volver al campo
+    inputEl.setAttribute('aria-describedby', hint.id);
   },
 
   clearFieldError(inputEl) {
     if (!inputEl) return;
     inputEl.classList.remove('input-invalid', 'input-valid');
     inputEl.removeAttribute('aria-invalid');
+    if ((inputEl.getAttribute('aria-describedby') || '').startsWith('err-')) inputEl.removeAttribute('aria-describedby');
     const next = this._hintAnchor(inputEl).nextElementSibling;
     if (next && (next.classList.contains('field-error-hint') || next.classList.contains('field-valid-hint') || next.classList.contains('field-validating-hint'))) {
       next.remove();
@@ -105,8 +109,20 @@ const TunaValidator = {
     const dt = new Date(`${val}T00:00:00`);
     const today = new Date();
     const age = (today - dt) / (365.25 * 24 * 3600 * 1000);
-    if (Number.isNaN(dt.getTime()) || dt >= today || age < 14 || age > 120) {
-      this.setFieldError(inputEl, 'Introduce una fecha de nacimiento válida (mayor de 14 años).');
+    if (Number.isNaN(dt.getTime())) {
+      this.setFieldError(inputEl, 'Introduce una fecha de nacimiento válida (DD/MM/AAAA).');
+      return false;
+    }
+    if (dt >= today) {
+      this.setFieldError(inputEl, 'La fecha de nacimiento no puede ser hoy ni una fecha futura.');
+      return false;
+    }
+    if (age > 120) {
+      this.setFieldError(inputEl, `Esa fecha supone una edad de ${Math.floor(age)} años, que no es realista: revisa el año de nacimiento.`);
+      return false;
+    }
+    if (age < 14) {
+      this.setFieldError(inputEl, 'Debes tener al menos 14 años para crear una cuenta.');
       return false;
     }
     this.clearFieldError(inputEl);
@@ -253,6 +269,9 @@ const TunaForms = {
       if (!dateEl.value || dateEl.value < todayIso) {
         TunaValidator.setFieldError(dateEl, `Selecciona una fecha futura válida a partir de hoy (${todayIso}).`);
         valid = false;
+      } else if (dateEl.max && dateEl.value > dateEl.max) {
+        TunaValidator.setFieldError(dateEl, `Solo aceptamos solicitudes con un máximo de 2 años de antelación (hasta ${dateEl.max}).`);
+        valid = false;
       } else if (window.TunaCalendar && this._bookingCalendar?.isDateBooked?.(dateEl.value)) {
         TunaValidator.setFieldError(dateEl, 'Esa fecha ya está reservada. Selecciona otro día libre en el calendario.');
         valid = false;
@@ -333,7 +352,7 @@ const TunaForms = {
     const nameEl  = root.querySelector('#join-name') || root.querySelector('input[type="text"]');
     const emailEl = root.querySelector('#join-email') || root.querySelector('input[type="email"]');
     const telEl   = root.querySelector('#join-phone') || root.querySelector('input[type="tel"]');
-    const instEl  = root.querySelector('#join-instrument') || root.querySelector('select');
+    const instEl  = root.querySelector('#join-instrument') || root.querySelector('select:not(.phone-prefix-select)');
     const expEl   = root.querySelector('textarea');
     const privEl  = root.querySelector('input[type="checkbox"]');
 
@@ -395,14 +414,15 @@ const TunaForms = {
       const currentPage = window.location.pathname.split('/').pop();
       const nextParam = new URLSearchParams(window.location.search).get('next');
       setTimeout(() => {
-        if (nextParam && /^[A-Za-z0-9_.\-]+\.html$/.test(nextParam)) {
+        if (nextParam && /^[A-Za-z0-9_.\-]+\.html(\?[A-Za-z0-9_=&%.\-]*)?$/.test(nextParam)) {
           window.location.href = nextParam;
         } else if (res.user.rol === 'admin') {
           window.location.href = '../admin/index.html';
         } else if (currentPage === 'AccesoPedido.html') {
           window.location.href = 'DireccionEnvio.html';
         } else if (currentPage === 'AccesoContratacion.html') {
-          window.location.href = 'FormularioContratacion.html';
+          // Conserva la fecha elegida en el calendario público (?fecha=AAAA-MM-DD)
+          window.location.href = 'FormularioContratacion.html' + (window.location.search || '');
         } else {
           window.location.href = '../cliente/index.html';
         }
@@ -473,7 +493,7 @@ const TunaForms = {
     if (res.success) {
       TunaApp.showToast(`Cuenta creada en MySQL para ${res.user.nombre}`, 'success');
       const nextParam = new URLSearchParams(window.location.search).get('next');
-      const dest = (nextParam && /^[A-Za-z0-9_.\-]+\.html$/.test(nextParam)) ? nextParam : '../cliente/index.html';
+      const dest = (nextParam && /^[A-Za-z0-9_.\-]+\.html(\?[A-Za-z0-9_=&%.\-]*)?$/.test(nextParam)) ? nextParam : '../cliente/index.html';
       setTimeout(() => { window.location.href = dest; }, 550);
     } else {
       if (res.errors?.email) TunaValidator.setFieldError(emailEl, res.errors.email);
@@ -639,7 +659,8 @@ const TunaForms = {
 
     if (page === 'Formulario.html') {
       const card = document.querySelector('main section');
-      const sel = card?.querySelector('select');
+      const sel = card?.querySelector('select:not(.phone-prefix-select)');
+      if (sel && !sel.id) sel.id = 'join-instrument';
       if (sel && sel.options.length <= 1) {
         sel.innerHTML = ['Guitarra', 'Bandurria', 'Laúd', 'Pandero', 'Acordeón', 'Voz', 'Otro']
           .map(i => `<option value="${i}">${i}</option>`).join('');
@@ -653,6 +674,18 @@ const TunaForms = {
     }
 
     if (page === 'RecuperarContrasena.html') this.initPasswordReset();
+
+    if (page === 'AccesoContratacion.html') {
+      // Mantener la fecha del calendario en los enlaces de registro e invitado
+      const fecha = new URLSearchParams(window.location.search).get('fecha');
+      if (fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        const q = `fecha=${encodeURIComponent(fecha)}`;
+        const guest = document.getElementById('ctr-guest-link');
+        if (guest) guest.href = `FormularioContratacion.html?${q}`;
+        const reg = document.getElementById('ctr-register-link');
+        if (reg) reg.href = `Registro.html?next=${encodeURIComponent(`FormularioContratacion.html?${q}`)}`;
+      }
+    }
 
     if (page === 'Contratacion.html') {
       const pubCal = document.getElementById('public-booking-calendar');
@@ -815,6 +848,30 @@ const TunaForms = {
       }
     };
 
+    // Al pulsar un botón, el campo pierde el foco y su aviso («Validando…», «Las contraseñas coinciden»)
+    // empujaría el botón hacia abajo antes de soltar el ratón: el clic se perdería. Por eso, mientras
+    // se está pulsando un botón o enlace, la comprobación se aplaza hasta que termina el clic.
+    // Si lo pulsado es el botón de envío, las comprobaciones aplazadas se descartan: el envío ya valida
+    // todo, y una petición AJAX simultánea al login o registro podría pisar la cookie de sesión nueva.
+    let pointerOnControl = false;
+    let pointerOnSubmit = false;
+    const deferred = [];
+    const flushDeferred = () => {
+      pointerOnControl = false;
+      if (pointerOnSubmit) {
+        deferred.length = 0;
+        return;
+      }
+      setTimeout(() => deferred.splice(0).forEach((fn) => fn()), 0);
+    };
+    document.addEventListener('pointerdown', (e) => {
+      pointerOnControl = Boolean(e.target.closest?.('button, a, [role="button"], input[type="submit"], label'));
+      pointerOnSubmit = Boolean(e.target.closest?.('button[type="submit"], input[type="submit"], main .btn-primary'));
+    }, true);
+    document.addEventListener('pointerup', () => { if (pointerOnControl) flushDeferred(); }, true);
+    document.addEventListener('pointercancel', () => { if (pointerOnControl) flushDeferred(); }, true);
+    const runWhenSafe = (fn) => (pointerOnControl ? deferred.push(fn) : fn());
+
     document.querySelectorAll('main input').forEach((el) => {
       const field = inferField(el);
       if (!field) return;
@@ -822,11 +879,11 @@ const TunaForms = {
       let debounceTimer = null;
       el.addEventListener('input', () => {
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => runAjaxCheck(el, field), 420);
+        debounceTimer = setTimeout(() => runWhenSafe(() => runAjaxCheck(el, field)), 420);
       });
       el.addEventListener('blur', () => {
         clearTimeout(debounceTimer);
-        runAjaxCheck(el, field);
+        runWhenSafe(() => runAjaxCheck(el, field));
       });
     });
   }

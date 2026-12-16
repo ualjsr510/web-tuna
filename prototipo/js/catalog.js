@@ -57,7 +57,10 @@ function syncDynamicCatalogFromMySQL() {
   document.querySelectorAll('.cat-pill-btn[data-cat]').forEach((btn) => {
     const cat = btn.getAttribute('data-cat');
     const count = cat === 'all' ? products.length : products.filter(p => p.categoria === cat).length;
-    btn.textContent = `${btn.textContent.trim().replace(/\s*\(\d+\)$/, '')} (${count})`;
+    // El número va en su propio <span> para que el nombre de la categoría se pueda traducir (ES/EN/FR)
+    const countEl = btn.querySelector('.cat-count');
+    if (countEl) countEl.textContent = `(${count})`;
+    else btn.textContent = `${btn.textContent.trim().replace(/\s*\(\d+\)$/, '')} (${count})`;
   });
 
   // ?producto=prod-3 abre directamente esa ficha (enlaces de la portada)
@@ -146,8 +149,10 @@ function selectCatalogProduct(product, silent = false) {
       panel.style.transition = 'box-shadow 0.3s ease';
       setTimeout(() => { panel.style.boxShadow = 'var(--shadow-sm)'; }, 600);
       if (window.innerWidth <= 980) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Sin aviso emergente: la ficha se actualiza en el panel lateral. Para lectores de pantalla
+      // se anuncia con aria-live sin mostrar nada en pantalla.
+      panel.setAttribute('aria-live', 'polite');
     }
-    TunaApp.showToast(`Mostrando ficha de «${product.nombre}»`);
   }
 }
 
@@ -171,7 +176,19 @@ function addProductToCart(product, size = defaultOption(product), qty = 1) {
 function addSelectedToCart() {
   if (!selectedCatalogProductObj) return;
   const qtyEl = document.getElementById('cat-detail-qty');
-  const qty = Math.min(Number(qtyEl.max) || 10, Math.max(1, parseInt(qtyEl.value, 10) || 1));
+  const max = Number(qtyEl.max) || 10;
+  const typed = parseInt(qtyEl.value, 10);
+  if (Number.isNaN(typed) || typed < 1 || typed > max) {
+    const msg = `La cantidad debe estar entre 1 y ${max} unidades.`;
+    if (window.TunaValidator) TunaValidator.setFieldError(qtyEl, msg);
+    else TunaApp.showToast(msg, 'error');
+    qtyEl.setAttribute('aria-invalid', 'true');
+    qtyEl.focus();
+    return;
+  }
+  qtyEl.removeAttribute('aria-invalid');
+  window.TunaValidator?.clearFieldError(qtyEl);
+  const qty = typed;
   addProductToCart(selectedCatalogProductObj, document.getElementById('cat-detail-size').value, qty);
 }
 

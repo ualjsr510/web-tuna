@@ -47,6 +47,8 @@ class Database
 
                 $dsnWithDb = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $cfg['host'], $cfg['port'], $cfg['dbname']);
                 self::$pdo = new PDO($dsnWithDb, $cfg['user'], $cfg['pass'], self::pdoOptions());
+                self::ensureColumnUpgrades(self::$pdo);
+                self::ensureRoutines(self::$pdo);
                 self::$activeConfig = $cfg;
                 return self::$pdo;
             } catch (PDOException $e) {
@@ -252,5 +254,98 @@ class Database
               KEY ix_cookie_session (session_token)
             ) ENGINE=InnoDB;
         ");
+    }
+
+    /**
+     * Añade de forma idempotente las columnas que aparecieron después de la primera
+     * versión del esquema, para que una base de datos ya importada en XAMPP siga funcionando
+     * sin tener que reinstalarla (DNI y fecha de nacimiento del cliente, DNI en la factura).
+     */
+    private static function ensureColumnUpgrades(PDO $pdo): void
+    {
+        $required = [
+            'usuarios' => [
+                'dni'              => "ALTER TABLE usuarios ADD COLUMN dni VARCHAR(12) NULL AFTER apellidos",
+                'fecha_nacimiento' => "ALTER TABLE usuarios ADD COLUMN fecha_nacimiento DATE NULL AFTER dni",
+            ],
+            'facturas' => [
+                'cliente_dni'      => "ALTER TABLE facturas ADD COLUMN cliente_dni VARCHAR(12) NULL AFTER cliente_nombre",
+            ],
+        ];
+
+        $stmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM information_schema.columns
+              WHERE table_schema = DATABASE() AND table_name = :t AND column_name = :c"
+        );
+        $tableExists = $pdo->prepare(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :t"
+        );
+
+        foreach ($required as $table => $columns) {
+            $tableExists->execute([':t' => $table]);
+            if ((int)$tableExists->fetchColumn() === 0) {
+                continue;
+            }
+            foreach ($columns as $column => $ddl) {
+                $stmt->execute([':t' => $table, ':c' => $column]);
+                if ((int)$stmt->fetchColumn() === 0) {
+                    $pdo->exec($ddl);
+                }
+            }
+        }
+    }
+
+    /**
+     * Comprueba que existen las funciones almacenadas y los triggers del esquema.
+     * Si una importación previa se quedó a medias (error «FUNCTION tuna.fn_... does not exist»
+     * al contratar o pagar), vuelve a crear el bloque DELIMITER de tuna_xampp.sql sin tocar los datos.
+     */
+    private static function ensureRoutines(PDO $pdo): void
+    {
+        $sqlPath = dirname(__DIR__, 2) . '/database/mysql/tuna_xampp.sql';
+        if (!is_file($sqlPath)) {
+            return;
+        }
+        $raw = (string)file_get_contents($sqlPath);
+        if (!preg_match('/^DELIMITER \/\/\s*$(.*?)^DELIMITER ;\s*$/ms', $raw, $m)) {
+            return;
+        }
+        $block = $m[1];
+        preg_match_all('/CREATE\s+(FUNCTION|TRIGGER)\s+([a-z_]+)/i', $block, $names, PREG_SET_ORDER);
+        if (!$names) {
+            return;
+        }
+
+        $existing = [];
+        foreach ($pdo->query("SELECT routine_name FROM information_schema.routines WHERE routine_schema = DATABASE()")->fetchAll(PDO::FETCH_COLUMN) as $n) {
+            $existing['FUNCTION:' . strtolower((string)$n)] = true;
+        }
+        foreach ($pdo->query("SELECT trigger_name FROM information_schema.triggers WHERE trigger_schema = DATABASE()")->fetchAll(PDO::FETCH_COLUMN) as $n) {
+            $existing['TRIGGER:' . strtolower((string)$n)] = true;
+        }
+        $missing = false;
+        foreach ($names as $n) {
+            if (!isset($existing[strtoupper($n[1]) . ':' . strtolower($n[2])])) {
+                $missing = true;
+                break;
+            }
+        }
+        if (!$missing) {
+            return;
+        }
+
+        // Quitar comentarios de línea y ejecutar cada rutina, borrando antes la versión anterior
+        $lines = array_filter(
+            preg_split('/\R/', $block) ?: [],
+            static fn(string $l): bool => !str_starts_with(trim($l), '--')
+        );
+        foreach (explode('//', implode("\n", $lines)) as $stmt) {
+            $stmt = trim($stmt);
+            if ($stmt === '' || !preg_match('/CREATE\s+(FUNCTION|TRIGGER)\s+([a-z_]+)/i', $stmt, $mm)) {
+                continue;
+            }
+            $pdo->exec(sprintf('DROP %s IF EXISTS `%s`', strtoupper($mm[1]), $mm[2]));
+            $pdo->exec($stmt);
+        }
     }
 }

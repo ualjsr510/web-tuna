@@ -229,6 +229,11 @@ const TunaDB = {
     getAll() {
       return TunaDB.state.users;
     },
+    async deactivateAsync(id) {
+      const res = await TunaDB.request('auth', 'deactivateClient', { id });
+      if (res.success && Array.isArray(res.users)) TunaDB.state.users = res.users;
+      return res;
+    },
     getById(id) {
       return TunaDB.state.users.find(u => Number(u.id) === Number(id)) || null;
     },
@@ -396,6 +401,25 @@ const TunaDB = {
   orders: {
     getAll() {
       return TunaDB.state.orders;
+    },
+    /** Envía por correo al cliente la factura PDF del pedido (generada en PHP desde MySQL). */
+    async emailInvoiceAsync(orderCode) {
+      try {
+        return await TunaDB.request('order', 'emailInvoice', { id: orderCode });
+      } catch (_) {
+        return { success: false, error: 'No se pudo contactar con el servidor para enviar la factura.' };
+      }
+    },
+    /** Engancha un botón «Enviar factura por correo» (data-email-invoice="PED-...") */
+    bindEmailInvoiceButton(btn) {
+      if (!btn || btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        const res = await this.emailInvoiceAsync(btn.dataset.emailInvoice);
+        btn.disabled = false;
+        TunaApp.showToast(res.success ? res.message : (res.error || 'No se pudo enviar la factura.'), res.success ? 'success' : 'error');
+      });
     },
     getByUser(userId) {
       return this.getAll().filter(o => Number(o.userId) === Number(userId));

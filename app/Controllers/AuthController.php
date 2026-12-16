@@ -59,7 +59,11 @@ class AuthController extends Controller
         }
 
         Security::recordLoginAttempt($email, true);
-        session_regenerate_id(true); // Prevención de Session Fixation
+        // Prevención de Session Fixation: ID nuevo con los datos del usuario. El ID antiguo no se borra
+        // al instante porque una petición AJAX simultánea con la cookie vieja crearía una sesión vacía
+        // y su cookie sustituiría a la buena (el usuario acabaría desconectado). El ID antiguo no
+        // contiene al usuario, así que no sirve para suplantarlo.
+        session_regenerate_id(false);
 
         $userModel->touchLastAccess((int)$user['id']);
         $sessionUser = $userModel->findById((int)$user['id']);
@@ -116,7 +120,11 @@ class AuthController extends Controller
             'rol'              => 'cliente',
         ]);
 
-        session_regenerate_id(true);
+        // Prevención de Session Fixation: ID nuevo con los datos del usuario. El ID antiguo no se borra
+        // al instante porque una petición AJAX simultánea con la cookie vieja crearía una sesión vacía
+        // y su cookie sustituiría a la buena (el usuario acabaría desconectado). El ID antiguo no
+        // contiene al usuario, así que no sirve para suplantarlo.
+        session_regenerate_id(false);
         $_SESSION['user'] = $created;
         $_SESSION['last_activity'] = time();
 
@@ -131,6 +139,10 @@ class AuthController extends Controller
 
     public function logout(): never
     {
+        // Solo por POST: así otra web no puede cerrar la sesión con un simple enlace o <img>
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            $this->json(['success' => false, 'error' => 'Método HTTP no permitido. Usa POST.'], 405);
+        }
         Security::startSecureSession();
         $uid = $_SESSION['user']['id'] ?? null;
         if ($uid) {
@@ -297,6 +309,33 @@ class AuthController extends Controller
      * Validación AJAX en segundo plano (sin pulsar el botón de envío).
      * Comprueba formato con Validator PHP y disponibilidad real en MySQL.
      */
+    /**
+     * Baja de un cliente desde el panel de administración (borrado lógico: activo = 0).
+     * Sus pedidos y contratos se conservan por obligación fiscal, pero ya no puede iniciar sesión.
+     */
+    public function deactivateClient(): never
+    {
+        $input = $this->getInput();
+        $this->requirePostAndCsrf($input);
+        $admin = $this->requireAdmin();
+
+        $v = new Validator();
+        $id = $v->intRange('id', $input['id'] ?? 0, 'El identificador del cliente', 1, 9999999);
+        if ($v->hasErrors()) {
+            $this->json(['success' => false, 'error' => $v->firstError(), 'errors' => $v->getErrors()], 422);
+        }
+
+        $userModel = new UserModel();
+        $client = $userModel->findById($id);
+        if (!$client || ($client['rol'] ?? '') !== 'cliente') {
+            $this->json(['success' => false, 'error' => 'El cliente no existe o ya estaba dado de baja.'], 404);
+        }
+
+        $userModel->softDeleteClient($id);
+        Security::audit((int)$admin['id'], 'CLIENT_DEACTIVATED', 'usuarios', (string)$id, "Baja del cliente {$client['email']}");
+        $this->json(['success' => true, 'users' => $userModel->getAllForClientSync()]);
+    }
+
     public function validateField(): never
     {
         $input = $this->getInput();
@@ -347,7 +386,7 @@ class AuthController extends Controller
                 break;
 
             case 'fecha':
-                $v->dateFormat('fecha', $value, 'La fecha del evento', $context === 'contract');
+                $v->dateFormat('fecha', $value, 'La fecha del evento', $context === 'contract', null, $context === 'contract' ? '+2 years' : null);
                 $okMessage = 'Fecha disponible';
                 break;
 

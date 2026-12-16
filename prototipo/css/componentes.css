@@ -744,7 +744,7 @@
 .font-monospace { font-family: monospace; }
 .font-sans { font-family: var(--sans); }
 .font-serif { font-family: var(--serif); }
-.c-16a34a { color: #16a34a; }
+.c-16a34a { color: #15803d; } /* verde oscurecido: contraste 5:1 sobre blanco (WCAG 1.4.3) */
 .c-1db954 { color: #1db954; }
 .c-1e5a2d { color: #1e5a2d; }
 .c-2b8a3e { color: #2b8a3e; }
@@ -1208,8 +1208,10 @@
   color: #1f3957;
 }
 
+/* Días pasados: atenuados con un gris que mantiene el contraste 4.5:1 (WCAG 1.4.3), sin opacidad */
 .cal-day.is-past {
-  opacity: 0.55;
+  color: #625c5e;
+  background: #f6f3f3;
 }
 
 .cal-day.is-today {
@@ -1336,3 +1338,50 @@
   color: #5b4004;
   border: 1px solid #e4c989;
 }
+
+/* WCAG 1.4.1: los enlaces dentro de un texto no se distinguen solo por el color */
+main p a:not(.btn), main li a:not(.btn):not(.td-none), .texto-legal a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* WCAG 2.4.1: enlace de salto, oculto hasta que recibe el foco con el teclado */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 10000;
+  padding: 10px 16px;
+  background: var(--accent, #7a1f2b);
+  color: #fff;
+  font-weight: 600;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: top .15s ease;
+}
+.skip-link:focus { top: 12px; outline: 3px solid var(--gold, #cdbb9c); outline-offset: 2px; }
+main:focus { outline: none; }
+
+/* WCAG 2.3.3: quien pide menos movimiento en su sistema no ve animaciones ni desplazamientos suaves */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* WCAG 2.4.7: foco del teclado siempre visible (contorno granate de 3 px, contraste > 3:1 con el fondo) */
+html a:focus-visible,
+html button:focus-visible,
+html input:focus-visible,
+html select:focus-visible,
+html textarea:focus-visible,
+html summary:focus-visible,
+html [tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 3px solid var(--accent, #7a1f2b);
+  outline-offset: 2px;
+}
+.site-footer a:focus-visible,
+.site-header-dark a:focus-visible { outline-color: var(--gold, #cdbb9c); }

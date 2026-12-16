@@ -31,17 +31,28 @@ const TunaCart = {
     this.renderMiniCheckoutSummary();
   },
 
+  // Igual que OrderModel::MAX_QTY_PER_LINE en el servidor
+  MAX_QTY: 10,
+
   addItem(product) {
     const cart = this.getCart();
     const existing = cart.find(item => item.id === product.id && item.size === product.size);
+    const wanted = Math.max(1, parseInt(product.qty, 10) || 1);
     if (existing) {
-      existing.qty = (existing.qty || 1) + (product.qty || 1);
+      const total = (existing.qty || 1) + wanted;
+      if (total > this.MAX_QTY) {
+        existing.qty = this.MAX_QTY;
+        this.saveCart(cart);
+        TunaApp.showToast(`Máximo ${this.MAX_QTY} unidades por artículo y talla.`, 'error');
+        return;
+      }
+      existing.qty = total;
     } else {
       cart.push({
         id: product.id,
         name: product.name,
         price: parseFloat(product.price),
-        qty: parseInt(product.qty, 10) || 1,
+        qty: Math.min(this.MAX_QTY, wanted),
         size: product.size || 'Estándar',
         img: product.img || '../assets/img/prod_capa.jpg'
       });
@@ -64,7 +75,9 @@ const TunaCart = {
   updateQty(index, delta) {
     const cart = this.getCart();
     if (cart[index]) {
-      cart[index].qty = Math.max(1, (cart[index].qty || 1) + delta);
+      const next = (cart[index].qty || 1) + delta;
+      if (next > this.MAX_QTY) TunaApp.showToast(`Máximo ${this.MAX_QTY} unidades por artículo y talla.`, 'error');
+      cart[index].qty = Math.min(this.MAX_QTY, Math.max(1, next));
       this.saveCart(cart);
       this.renderCartPage();
       this.renderMiniCheckoutSummary();
@@ -388,6 +401,11 @@ const TunaCart = {
     const pdfLink = document.getElementById('receipt-download-pdf');
     if (pdfLink && window.TunaDB?.apiUrl) {
       pdfLink.href = TunaDB.apiUrl('order', 'downloadInvoicePdf', { id: order.id });
+    }
+    const mailBtn = document.getElementById('receipt-email-invoice');
+    if (mailBtn && window.TunaDB?.orders?.bindEmailInvoiceButton) {
+      mailBtn.dataset.emailInvoice = order.id;
+      TunaDB.orders.bindEmailInvoiceButton(mailBtn);
     }
 
     const itemsTbody = document.getElementById('receipt-items-tbody');

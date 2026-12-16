@@ -22,7 +22,7 @@ class BootstrapController extends Controller
         Security::startSecureSession();
         // Comprobación automática diaria de felicitaciones de cumpleaños (idempotente por cliente y año)
         try {
-            (new UserModel())->sendTodayBirthdayGreetings();
+            (new UserModel())->sendTodayBirthdayGreetingsOncePerDay();
         } catch (\Throwable $e) {
             // Nunca bloquear la carga del portal si falla el correo
         }
@@ -112,9 +112,9 @@ class BootstrapController extends Controller
         } catch (\Throwable $e) {
             $state = [
                 'connectedMysql' => false,
-                'dbError'        => $e->getMessage(),
+                'dbError'        => Security::publicErrorMessage($e),
                 'csrfToken'      => Security::getCsrfToken(),
-                'lang'           => $_COOKIE['tuna_lang'] ?? 'es',
+                'lang'           => in_array($_COOKIE['tuna_lang'] ?? '', ['es', 'en', 'fr'], true) ? $_COOKIE['tuna_lang'] : 'es',
                 'currentUser'    => null,
             ];
         }
@@ -128,7 +128,7 @@ class BootstrapController extends Controller
         try {
             $this->json(['success' => true, 'state' => $this->buildStatePayload()]);
         } catch (\Throwable $e) {
-            $this->json(['success' => false, 'error' => $e->getMessage()], 500);
+            $this->json(['success' => false, 'error' => Security::publicErrorMessage($e)], 500);
         }
     }
 }

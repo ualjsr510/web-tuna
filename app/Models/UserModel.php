@@ -178,6 +178,21 @@ class UserModel extends Model
      * Envía un correo de felicitación a los clientes activos cuyo cumpleaños sea hoy
      * y que aún no hayan sido felicitados este año (idempotente mediante auditoria_seguridad).
      */
+    /**
+     * Igual que sendTodayBirthdayGreetings(), pero como mucho una vez al día para todo el servidor.
+     * La fila de `configuracion` se reserva de forma atómica: si dos visitas llegan a la vez,
+     * solo una envía las felicitaciones (afectadas: 1 al crearla, 2 al cambiar de día, 0 si ya era hoy).
+     */
+    public function sendTodayBirthdayGreetingsOncePerDay(): int
+    {
+        $claim = $this->db->prepare("
+            INSERT INTO configuracion (clave, valor) VALUES ('cumpleanos_ultimo_envio', CURDATE())
+            ON DUPLICATE KEY UPDATE valor = IF(valor = CURDATE(), valor, CURDATE())
+        ");
+        $claim->execute();
+        return $claim->rowCount() > 0 ? $this->sendTodayBirthdayGreetings() : 0;
+    }
+
     public function sendTodayBirthdayGreetings(): int
     {
         $stmt = $this->db->query("

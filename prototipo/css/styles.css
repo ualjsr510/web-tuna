@@ -2510,7 +2510,7 @@ a:hover > .link-arrow { transform: translateX(2px); }
 /* Adaptabilidad Responsive Integral (Tablet y Móvil) */
 @media (max-width: 980px) {
   /* Apilar paneles maestro-detalle de Admin, Miembros y Certámenes */
-  main > .apilar-tablet {
+  main .apilar-tablet {
     flex-direction: column !important;
     align-items: stretch !important;
   }

@@ -71,6 +71,17 @@ class ContractModel extends Model
         return $rows;
     }
 
+    /** Solicitudes de un mismo correo que siguen pendientes de confirmar (límite antispam). */
+    public function countPendingByEmail(string $email): int
+    {
+        $stmt = $this->db->prepare("
+            SELECT COUNT(*) FROM contratos
+             WHERE LOWER(contacto_email) = LOWER(:email) AND estado = 'Pendiente' AND fecha >= CURDATE()
+        ");
+        $stmt->execute([':email' => $email]);
+        return (int)$stmt->fetchColumn();
+    }
+
     /**
      * Comprueba si ya existe una reserva activa (Pendiente, Confirmado o Realizado) en esa fecha.
      */

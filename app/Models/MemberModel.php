@@ -137,8 +137,17 @@ class MemberModel extends Model
 
     private function resolveInstrumentId(string $nameOrId): int
     {
-        if (is_numeric($nameOrId)) {
-            return (int)$nameOrId;
+        if (ctype_digit(trim($nameOrId))) {
+            $byId = $this->db->prepare("SELECT id FROM instrumentos WHERE id = :id");
+            $byId->execute([':id' => (int)$nameOrId]);
+            $found = $byId->fetchColumn();
+            if ($found) {
+                return (int)$found;
+            }
+            throw new \InvalidArgumentException('El instrumento seleccionado no existe. Elige uno de la lista.');
+        }
+        if (!preg_match('/^[\p{L}][\p{L}\s\-]{1,49}$/u', trim($nameOrId))) {
+            throw new \InvalidArgumentException('El instrumento solo puede contener letras (ej. Guitarra, Bandurria).');
         }
         $stmt = $this->db->prepare("SELECT id FROM instrumentos WHERE LOWER(nombre) = LOWER(:n) LIMIT 1");
         $stmt->execute([':n' => trim($nameOrId)]);

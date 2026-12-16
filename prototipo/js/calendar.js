@@ -12,7 +12,17 @@ const TunaCalendar = {
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
     'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
   ],
-  WEEKDAYS: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+  // Los días de la semana se ponen aquí en cada idioma: con el diccionario general, «Mar» (martes)
+  // chocaría con «Mar» (marzo) de las gráficas del panel
+  WEEKDAYS_BY_LANG: {
+    es: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+    en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    fr: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+  },
+  get WEEKDAYS() {
+    const lang = (typeof TunaI18n !== 'undefined' && TunaI18n.current) || document.documentElement.lang || 'es';
+    return this.WEEKDAYS_BY_LANG[lang] || this.WEEKDAYS_BY_LANG.es;
+  },
 
   toIso(year, monthIndex, day) {
     return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -251,9 +261,9 @@ const TunaCalendar = {
         <div class="tuna-calendar" role="region" aria-label="Calendario de reservas de servicios">
           <div class="cal-header">
             <div class="cal-title-group">
-              <h3 class="cal-month-title">${this.MONTHS[viewMonth]} ${viewYear}</h3>
+              <h3 class="cal-month-title"><span>${this.MONTHS[viewMonth]}</span> ${viewYear}</h3>
               <span class="cal-month-summary">
-                ${monthConfirmed} ${monthConfirmed === 1 ? 'reservada' : 'reservadas'} · ${monthPending} ${monthPending === 1 ? 'pendiente' : 'pendientes'}${monthPerf ? ` · ${monthPerf} ${monthPerf === 1 ? 'actuación' : 'actuaciones'}` : ''}
+                ${monthConfirmed} <span>${monthConfirmed === 1 ? 'reservada' : 'reservadas'}</span> · ${monthPending} <span>${monthPending === 1 ? 'pendiente' : 'pendientes'}</span>${monthPerf ? ` · ${monthPerf} <span>${monthPerf === 1 ? 'actuación' : 'actuaciones'}</span>` : ''}
               </span>
             </div>
             <div class="cal-nav">
@@ -271,7 +281,7 @@ const TunaCalendar = {
           </div>
 
           <div class="cal-weekdays" aria-hidden="true">
-            ${this.WEEKDAYS.map((w) => `<span>${w}</span>`).join('')}
+            ${this.WEEKDAYS.map((w) => `<span translate="no">${w}</span>`).join('')}
           </div>
           <div class="cal-grid">
             ${cells.join('')}
@@ -336,6 +346,8 @@ const TunaCalendar = {
     }
 
     render();
+    // Al cambiar de idioma se vuelve a pintar (días de la semana en el idioma nuevo)
+    document.addEventListener('tuna:langchange', render);
     return {
       refresh: render,
       isDateBooked: (iso) => {

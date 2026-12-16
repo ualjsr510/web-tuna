@@ -9,6 +9,9 @@ use RuntimeException;
 
 class OrderModel extends Model
 {
+    /** Unidades máximas de un mismo artículo por pedido (igual que el selector de cantidad de la tienda) */
+    public const MAX_QTY_PER_LINE = 10;
+
     /**
      * Obtiene pedidos enriquecidos con sus líneas (`pedido_lineas`), pago (`pagos`),
      * factura (`facturas`) y devolución (`devoluciones`), aplicando filtros multicriterio.
@@ -202,7 +205,10 @@ class OrderModel extends Model
             $subtotal = 0.0;
 
             foreach ($items as $item) {
-                $qty = max(1, (int)($item['qty'] ?? 1));
+                $qty = (int)($item['qty'] ?? 1);
+                if ($qty < 1 || $qty > self::MAX_QTY_PER_LINE) {
+                    throw new \InvalidArgumentException('La cantidad de cada artículo debe estar entre 1 y ' . self::MAX_QTY_PER_LINE . ' unidades.');
+                }
                 $prodRow = $this->resolveProductRow($item);
                 $optRow = $this->resolveProductOption((int)$prodRow['id'], (string)($item['size'] ?? ''));
 
@@ -381,8 +387,26 @@ class OrderModel extends Model
         return $ok;
     }
 
+    /** Motivos de devolución: los mismos valores que el ENUM devoluciones.motivo y el desplegable de PedidoDevolucion.html */
+    public const RETURN_REASONS = ['Talla incorrecta', 'Producto defectuoso', 'Producto equivocado', 'Otro motivo'];
+
+    /** Estados en los que el cliente todavía puede cambiar la dirección (igual que cliente.js) */
+    public const EDITABLE_STATUSES = ['Pendiente', 'En preparación'];
+
     public function updateShippingAddress(string $codigo, ?int $userId, array $data): bool
     {
+        // Comprobar antes que el pedido existe, es del cliente y sigue siendo editable:
+        // así nunca se responde «éxito» ni se devuelven datos de un pedido ajeno
+        $check = $this->db->prepare("SELECT usuario_id, estado FROM pedidos WHERE codigo = :cod");
+        $check->execute([':cod' => $codigo]);
+        $row = $check->fetch();
+        if (!$row || ($userId !== null && (int)$row['usuario_id'] !== $userId)) {
+            throw new RuntimeException('El pedido no existe o no pertenece a tu cuenta.');
+        }
+        if ($userId !== null && !in_array($row['estado'], self::EDITABLE_STATUSES, true)) {
+            throw new RuntimeException("El pedido ya está «{$row['estado']}»: la dirección solo se puede cambiar mientras está pendiente o en preparación.");
+        }
+
         $sql = "
             UPDATE pedidos
                SET envio_direccion = :dir,
@@ -433,10 +457,15 @@ class OrderModel extends Model
             $allLines = $lineStmt->fetchAll();
 
             $insDl = $this->db->prepare("INSERT IGNORE INTO devolucion_lineas (devolucion_id, pedido_linea_id) VALUES (:did, :lid)");
+            $matched = 0;
             foreach ($allLines as $l) {
                 if (empty($itemNames) || in_array($l['nombre_producto'], $itemNames, true)) {
                     $insDl->execute([':did' => $devId, ':lid' => (int)$l['id']]);
+                    $matched++;
                 }
+            }
+            if ($matched === 0) {
+                throw new RuntimeException('Los artículos seleccionados no pertenecen a este pedido.');
             }
 
             $this->db->commit();
@@ -492,6 +521,13 @@ class OrderModel extends Model
             $opt = $stmt->fetch();
             if ($opt) {
                 return $opt;
+            }
+            // Una talla u opción que no existe no se cambia en silencio por otra: se avisa al cliente.
+            // Solo «Estándar» (valor por defecto de la cesta) usa la primera opción disponible.
+            $hasOptions = $this->db->prepare("SELECT COUNT(*) FROM producto_opciones WHERE producto_id = :pid");
+            $hasOptions->execute([':pid' => $productId]);
+            if ((int)$hasOptions->fetchColumn() > 0 && mb_strtolower(trim($size)) !== 'estándar') {
+                throw new RuntimeException("La opción «{$size}» no existe para este producto. Vuelve a elegirla en la tienda.");
             }
         }
         $fallback = $this->db->prepare("SELECT id, nombre, stock FROM producto_opciones WHERE producto_id = :pid ORDER BY orden ASC, id ASC LIMIT 1");

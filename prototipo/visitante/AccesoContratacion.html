@@ -45,7 +45,7 @@
 
     
 
-<main class="pagina relleno-movil"><div class="flex-none"><h1 class="pagina-titulo">Inicia sesión para contratar</h1><p class="pagina-subtitulo">Necesitamos tu cuenta de cliente para registrar la solicitud</p></div><section class="rejilla-2 rejilla-movil"><section class="tarjeta rounded-12"><h2 class="titulo-bloque">¿Ya tienes cuenta?</h2><p class="texto-suave">Inicia sesión y pasarás automáticamente al formulario de contratación.</p><div class="d-flex gap-16 items-center"><a class="btn btn-primary" href="Acceso.html?next=FormularioContratacion.html">Iniciar sesión</a></div></section><section class="tarjeta rounded-12"><h2 class="titulo-bloque">¿Eres nuevo?</h2><p class="texto-suave">Crea tu cuenta de cliente en un minuto.</p><div class="d-flex gap-16 items-center"><a class="btn btn-outline btn-outline-accent" href="Registro.html?next=FormularioContratacion.html">Registrarse</a></div></section></section></main>
+<main class="pagina relleno-movil"><div class="flex-none"><h1 class="pagina-titulo">Inicia sesión para contratar</h1><p class="pagina-subtitulo">Usa tu cuenta de cliente para registrar la solicitud. Si ya has iniciado sesión pasarás directamente al formulario.</p></div><section class="rejilla-2 rejilla-movil"><section class="tarjeta rounded-12" aria-labelledby="ctr-login-title"><h2 class="titulo-bloque" id="ctr-login-title">¿Ya tienes cuenta?</h2><form class="d-flex flex-column gap-14" onsubmit="TunaForms.submitLoginForm(event)" novalidate><label class="campo"><span class="etiqueta">Correo electrónico</span><input class="control rounded-8" type="email" id="login-email" autocomplete="email" required placeholder="tu-correo@ejemplo.com"></label><label class="campo"><span class="etiqueta">Contraseña</span><input class="control rounded-8" type="password" id="login-password" autocomplete="current-password" required placeholder="••••••••"></label><button type="submit" class="btn btn-primary">Iniciar sesión y continuar</button><a class="fs-12" href="RecuperarContrasena.html">¿Olvidaste la contraseña?</a></form></section><section class="tarjeta rounded-12" aria-labelledby="ctr-new-title"><h2 class="titulo-bloque" id="ctr-new-title">¿Eres nuevo?</h2><p class="texto-suave">Crea tu cuenta de cliente en un minuto y podrás seguir el estado de tus contrataciones desde tu área privada.</p><div class="d-flex gap-16 items-center flex-wrap"><a class="btn btn-outline btn-outline-accent" id="ctr-register-link" href="Registro.html?next=FormularioContratacion.html">Registrarse</a><a class="fs-12" id="ctr-guest-link" href="FormularioContratacion.html">Continuar sin cuenta</a></div></section></section></main>
 
     
 
@@ -112,5 +112,6 @@
   <script src="../api.php?controller=bootstrap&action=state"></script>
   <script src="../js/db.js"></script>
   <script src="../js/main.js"></script>
+  <script src="../js/forms.js"></script>
 </body>
 </html>

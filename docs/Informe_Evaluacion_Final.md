@@ -1,7 +1,7 @@
 # Informe Completo del Proyecto — Evaluación Final (XAMPP + PHP MVC + MySQL)
 
 > [!IMPORTANT]
-> Todo el trabajo se encuentra en la rama **`evaluacion-final`**, dejando la rama `main` intacta por si necesitas comparar el antes y el después. Este documento está pensado como **guía de estudio y defensa oral** para entender exactamente qué hace cada archivo, cómo viajan los datos desde el navegador hasta MySQL y dónde está implementado cada punto de la rúbrica.
+> Para la defensa hay una versión corta, punto por punto, en [`Explicacion_Rubrica.md`](Explicacion_Rubrica.md), y el informe de accesibilidad en [`Informe_Accesibilidad_WCAG.md`](Informe_Accesibilidad_WCAG.md). Este documento está pensado como **guía de estudio y defensa oral** para entender exactamente qué hace cada archivo, cómo viajan los datos desde el navegador hasta MySQL y dónde está implementado cada punto de la rúbrica.
 
 ---
 

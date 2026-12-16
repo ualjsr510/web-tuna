@@ -168,9 +168,13 @@ const TunaCliente = {
         <strong>Factura:</strong> ${f.esc(inv.invoiceNumber || '-')} · <strong>DNI/NIF:</strong> ${f.esc(inv.clientDni || 'No facilitado')}<br>
         <strong>Dirección fiscal:</strong> ${f.esc(inv.fiscalAddress || order.address || '-')}<br>
         <strong>Base imponible:</strong> ${f.money(inv.taxBase || 0)} + <strong>IVA (${f.esc(String(inv.vatRate || 21))}%):</strong> ${f.money(inv.vatAmount || 0)}<br>
-        <a class="btn btn-outline" style="margin-top:8px;display:inline-flex" href="${pdfUrl}">Descargar Factura (PDF)</a>
+        <span style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn btn-outline" style="display:inline-flex" href="${pdfUrl}">Descargar Factura (PDF)</a>
+          <button class="btn btn-outline" type="button" data-email-invoice="${f.esc(order.id)}">Enviar factura por correo</button>
+        </span>
       `;
       document.getElementById('detail-items').closest('table')?.insertAdjacentElement('afterend', extraBox);
+      TunaDB.orders.bindEmailInvoiceButton(extraBox.querySelector('[data-email-invoice]'));
     }
 
     const query = `?id=${encodeURIComponent(order.id)}`;

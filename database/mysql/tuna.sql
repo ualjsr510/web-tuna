@@ -40,6 +40,8 @@ CREATE TABLE usuarios (
   rol                    ENUM('cliente','admin') NOT NULL DEFAULT 'cliente',
   nombre                 VARCHAR(80)  NOT NULL,
   apellidos              VARCHAR(120) NOT NULL DEFAULT '',
+  dni                    VARCHAR(12)  NULL,                    -- DNI/NIE para la factura
+  fecha_nacimiento       DATE         NULL,                    -- felicitación de cumpleaños
   telefono               VARCHAR(20)  NULL,                    -- "600 123 456" o "+34 600123456"
   direccion              VARCHAR(200) NULL,
   ciudad                 VARCHAR(100) NULL,

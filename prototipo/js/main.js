@@ -111,6 +111,8 @@ const TunaI18n = {
       b.classList.toggle('active', b.getAttribute('data-lang') === lang);
     });
     if (lang !== 'es') await this.loadDict();
+    // Los componentes que pintan textos propios (calendario) se repintan antes de traducir
+    document.dispatchEvent(new CustomEvent('tuna:langchange', { detail: { lang } }));
     this.translateTree(document.body);
     Promise.resolve(TunaDB.privacy.setLangAsync(lang)).catch(() => {});
   },
@@ -1264,7 +1266,94 @@ const TunaApp = {
   }
 };
 
+/**
+ * Límites realistas en los campos numéricos y de fecha (atributos min/max/step).
+ * El navegador impide elegir valores absurdos (nacido hace 200 años, evento en el año 9999,
+ * stock negativo...) y el servidor PHP vuelve a comprobar los mismos rangos en Validator.php.
+ */
+const TunaInputLimits = {
+  iso(d) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  },
+  yearsFromToday(years) {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() + years);
+    return this.iso(d);
+  },
+  set(el, attrs) {
+    if (!el) return;
+    Object.entries(attrs).forEach(([k, v]) => { if (!el.hasAttribute(k)) el.setAttribute(k, v); });
+  },
+  apply(root = document) {
+    const page = (window.location.pathname.split('/').pop() || '').toLowerCase();
+    const today = this.iso(new Date());
+    const in2y = this.yearsFromToday(2);
+    const thisYear = new Date().getFullYear();
+
+    // Fecha de nacimiento: entre 14 y 120 años (igual que Validator::birthDate)
+    root.querySelectorAll('#reg-fnac, #acc-fnac').forEach((el) =>
+      this.set(el, { min: this.yearsFromToday(-120), max: this.yearsFromToday(-14) }));
+
+    if (page === 'formulariocontratacion.html') {
+      root.querySelectorAll('main input[type="date"]').forEach((el) => this.set(el, { min: today, max: in2y }));
+      root.querySelectorAll('main input[type="number"]').forEach((el) => this.set(el, { min: '1', max: '5000', step: '1' }));
+    }
+
+    if (page.startsWith('certamen')) {
+      root.querySelectorAll('main input[type="date"]').forEach((el) => this.set(el, { min: '1993-01-01', max: in2y }));
+    }
+    root.querySelectorAll('#perf-fecha').forEach((el) => this.set(el, { min: '1993-01-01', max: in2y }));
+
+    if (page.startsWith('miembro')) {
+      root.querySelectorAll('main input[type="number"]').forEach((el) =>
+        this.set(el, { min: '1993', max: String(thisYear + 1), step: '1' }));
+    }
+
+    if (page.startsWith('producto')) {
+      root.querySelectorAll('main input[type="number"]').forEach((el) => {
+        const isPrice = /0,00|precio|price/i.test(el.placeholder + el.id);
+        this.set(el, isPrice ? { min: '0.50', max: '5000', step: '0.01' } : { min: '0', max: '10000', step: '1' });
+      });
+    }
+  }
+};
+
+// WCAG 2.4.1 (nivel A): enlace «Saltar al contenido principal», primer elemento enfocable de cada página
+function addSkipLink() {
+  const main = document.querySelector('main');
+  if (!main || document.querySelector('.skip-link')) return;
+  if (!main.id) main.id = 'contenido-principal';
+  if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+  const link = document.createElement('a');
+  link.className = 'skip-link';
+  link.href = `#${main.id}`;
+  link.textContent = 'Saltar al contenido principal';
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    main.focus();
+    main.scrollIntoView();
+  });
+  document.body.prepend(link);
+}
+
+// WCAG 2.1.2: los diálogos se cierran con Esc (preferencias de cookies y ampliación de fotos)
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const cookieModal = document.getElementById('tuna-cookie-modal');
+  if (cookieModal) { cookieModal.remove(); return; }
+  const lightbox = document.getElementById('global-lightbox-modal');
+  if (lightbox && lightbox.style.display !== 'none' && typeof closeLightbox === 'function') closeLightbox();
+});
+
 document.addEventListener('DOMContentLoaded', () => {
+  addSkipLink();
+  TunaInputLimits.apply();
+  // Los formularios que se pintan después (panel de administración) reciben los límites al enfocarlos
+  document.addEventListener('focusin', (e) => {
+    if (e.target.matches?.('input[type="date"], input[type="number"]')) TunaInputLimits.apply();
+  });
+
   const siteHeader = document.querySelector('.site-header');
   if (siteHeader) {
     const syncHeaderHeight = () =>

@@ -178,7 +178,7 @@ const TunaAudioPlayer = {
     list.innerHTML = this.tracks.map((t, idx) => `
       <li class="playlist-item ${idx === this.currentIndex ? 'active' : ''}" onclick="TunaAudioPlayer.selectTrack(${idx})">
         <div class="d-flex items-center gap-10">
-          <span class="c-gold fw-bold">${idx + 1}.</span>
+          <span class="c-gold-dark fw-bold">${idx + 1}.</span>
           <div>
             <strong class="c-ink fs-13_5 d-block">${t.title}</strong>
             <span class="fs-11_5 c-muted">${t.album}</span>
