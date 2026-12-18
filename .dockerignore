@@ -1,0 +1,10 @@
+.git
+.gitignore
+wireframes_tuna
+diagramas_tuna_png
+arboles
+mockup
+docs
+desplegar_en_xampp.bat
+app/Config/db.local.php
+storage/correo/*.eml

@@ -554,7 +554,11 @@ const TunaAdmin = {
         <td>${f.esc(c.service)}</td>
         <td>${f.esc(f.date(c.date))}</td>
         <td>${f.contractBadge(c.status)}</td>
-        <td class="d-flex gap-10 items-center">
+        <td class="d-flex gap-8 items-center flex-wrap">
+          ${c.status === 'Pendiente' ? `
+            <button type="button" class="btn btn-primary fs-12 p-4-10" data-contract-action="Confirmado" data-contract-id="${f.esc(c.id)}">Aceptar</button>
+            <button type="button" class="btn btn-outline btn-peligro fs-12 p-4-10" data-contract-action="Rechazado" data-contract-id="${f.esc(c.id)}">Rechazar</button>
+          ` : ''}
           <a href="ContratoDetalle.html?id=${encodeURIComponent(c.id)}">Gestionar</a>
         </td>
       </tr>
@@ -563,9 +567,7 @@ const TunaAdmin = {
 
   initContractsPage(tbody) {
     const calBox = document.getElementById('admin-contracts-calendar');
-    if (calBox && window.TunaCalendar) {
-      TunaCalendar.mount(calBox, { mode: 'admin' });
-    }
+    const adminCal = (calBox && window.TunaCalendar) ? TunaCalendar.mount(calBox, { mode: 'admin' }) : null;
 
     const searchInput = document.querySelector('main input[type="search"]');
     const filterBar = searchInput?.parentElement;
@@ -619,6 +621,23 @@ const TunaAdmin = {
     searchInput?.addEventListener('input', applyFilter);
     statusSel?.addEventListener('change', applyFilter);
     sortSel?.addEventListener('change', applyFilter);
+    tbody.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-contract-action]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-contract-id');
+      const nextStatus = btn.getAttribute('data-contract-action');
+      if (nextStatus === 'Rechazado' && !confirm(`¿Rechazar el contrato ${id} y liberar su fecha en el calendario?`)) return;
+      btn.disabled = true;
+      const res = await TunaDB.contracts.updateStatusAsync(id, nextStatus);
+      if (res.success) {
+        TunaApp.showToast(`Contrato ${id} actualizado a «${nextStatus}» en MySQL`, 'success');
+        await applyFilter();
+        adminCal?.refresh?.();
+      } else {
+        btn.disabled = false;
+        TunaApp.showToast(res.error || 'No se pudo actualizar el estado del contrato.', 'error');
+      }
+    });
     applyFilter();
   },
 
@@ -652,6 +671,27 @@ const TunaAdmin = {
           TunaApp.showToast(res.error || 'No se pudo actualizar el estado del contrato.', 'error');
         }
       });
+
+      // Botón rápido para aceptar contrato cuando está pendiente
+      if (contract.status === 'Pendiente') {
+        const acceptBtn = document.createElement('button');
+        acceptBtn.type = 'button';
+        acceptBtn.className = 'btn btn-gold';
+        acceptBtn.textContent = 'Aceptar contrato';
+        acceptBtn.addEventListener('click', async () => {
+          acceptBtn.disabled = true;
+          const res = await TunaDB.contracts.updateStatusAsync(contract.id, 'Confirmado');
+          if (res.success) {
+            select.value = 'Confirmado';
+            acceptBtn.remove();
+            TunaApp.showToast(`Contrato ${contract.id} aceptado (Confirmado) en MySQL`, 'success');
+          } else {
+            acceptBtn.disabled = false;
+            TunaApp.showToast(res.error || 'No se pudo aceptar el contrato.', 'error');
+          }
+        });
+        saveBtn.insertAdjacentElement('beforebegin', acceptBtn);
+      }
 
       // Botón adicional para eliminar contrato
       const delBtn = document.createElement('button');

@@ -8,6 +8,7 @@ use App\Core\Mailer;
 use App\Core\Security;
 use App\Core\InvoicePdf;
 use App\Core\Validator;
+use App\Models\ContractModel;
 use App\Models\OrderModel;
 use App\Models\ProductModel;
 
@@ -114,14 +115,26 @@ class OrderController extends Controller
                 $attachments[] = ['name' => $invoice['filename'], 'mime' => 'application/pdf', 'data' => $invoice['bytes']];
                 $orderBody .= "\n\nAdjuntamos la factura {$invoice['number']} en PDF.";
             }
+            if (!empty($createdOrder['createdContracts'])) {
+                $codes = array_map(fn($c) => $c['id'] ?? '', $createdOrder['createdContracts']);
+                $orderBody .= "\n\nContrataciones registradas (" . implode(', ', array_filter($codes)) . "): la fecha ha quedado bloqueada en estado «Pendiente» hasta la confirmación oficial de la Tuna.";
+            }
             $mailSent = Mailer::send($email, "Confirmación de pedido {$createdOrder['id']} — Tuna de Derecho Almería", $orderBody, $attachments);
 
-            $this->json([
+            $response = [
                 'success'  => true,
                 'order'    => $createdOrder,
                 'mailSent' => $mailSent,
                 'products' => (new ProductModel())->getAll(),
-            ]);
+            ];
+            if (!empty($createdOrder['createdContracts'])) {
+                $cm = new ContractModel();
+                $response['bookedDates'] = $cm->getPublicBookedDates();
+                if ($user) {
+                    $response['contracts'] = $cm->getAll(['userId' => (int)$user['id']]);
+                }
+            }
+            $this->json($response);
         } catch (\Throwable $e) {
             $this->json(['success' => false, 'error' => Security::publicErrorMessage($e)], 422);
         }

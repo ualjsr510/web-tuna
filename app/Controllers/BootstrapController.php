@@ -32,8 +32,8 @@ class BootstrapController extends Controller
 
         $products = (new ProductModel())->getAll();
         $members  = (new MemberModel())->getAll();
-        $contests = (new ContestModel())->getAll();
-        $songs    = (new SongModel())->getAll();
+        $contests = [];
+        $songs    = [];
         $homeModel = new HomeModel();
         $homeSettings = $homeModel->getHomeSettings();
         $isAdminUser = $user && (($user['rol'] ?? '') === 'admin');

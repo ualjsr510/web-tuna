@@ -1385,3 +1385,116 @@ html [tabindex]:not([tabindex="-1"]):focus-visible {
 }
 .site-footer a:focus-visible,
 .site-header-dark a:focus-visible { outline-color: var(--gold, #cdbb9c); }
+
+/* ==========================================================================
+   Indicadores de carga corporativos (logo giratorio, shimmer en fotos y barra superior)
+   ========================================================================== */
+@keyframes tunaSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes tunaShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes tunaTopBar {
+  0% { width: 8%; }
+  50% { width: 68%; }
+  100% { width: 92%; }
+}
+
+.tuna-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 16px;
+  color: var(--muted, #6e5f57);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.tuna-loader--sm {
+  padding: 22px 12px;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.tuna-loader-ring {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tuna-loader--sm .tuna-loader-ring {
+  width: 42px;
+  height: 42px;
+}
+.tuna-loader-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(122, 31, 43, 0.16);
+  border-top-color: var(--accent, #7a1f2b);
+  border-right-color: var(--gold, #c59b3f);
+  animation: tunaSpin 0.85s linear infinite;
+}
+.tuna-loader-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  opacity: 0.9;
+}
+.tuna-loader--sm .tuna-loader-logo {
+  width: 22px;
+  height: 22px;
+}
+
+/* Shimmer + spinner sutil en marcos de foto mientras descarga cada imagen */
+.tuna-photo-frame.is-loading {
+  background: linear-gradient(110deg, #efe7da 25%, #f9f4eb 50%, #efe7da 75%);
+  background-size: 200% 100%;
+  animation: tunaShimmer 1.3s ease-in-out infinite;
+}
+.tuna-photo-frame.is-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(122, 31, 43, 0.18);
+  border-top-color: var(--accent, #7a1f2b);
+  border-right-color: var(--gold, #c59b3f);
+  animation: tunaSpin 0.8s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+.tuna-photo-frame img {
+  transition: opacity 0.28s ease;
+}
+.tuna-photo-frame img.img-pending {
+  opacity: 0;
+}
+
+/* Barra superior fina al navegar entre páginas */
+.tuna-top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0;
+  z-index: 9999;
+  background: linear-gradient(90deg, var(--accent, #7a1f2b), var(--gold, #c59b3f));
+  box-shadow: 0 0 8px rgba(197, 155, 63, 0.55);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.tuna-top-progress.is-active {
+  opacity: 1;
+  animation: tunaTopBar 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

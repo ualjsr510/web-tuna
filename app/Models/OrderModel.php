@@ -203,8 +203,80 @@ class OrderModel extends Model
         try {
             $resolvedLines = [];
             $subtotal = 0.0;
+            $hasPhysicalProducts = false;
+            $createdContracts = [];
+            $cartContractDates = [];
+            $contractModel = null;
 
             foreach ($items as $item) {
+                $isContract = (($item['type'] ?? '') === 'contract') || !empty($item['contractData']);
+                if ($isContract) {
+                    $cData = is_array($item['contractData'] ?? null) ? $item['contractData'] : [];
+                    $service = trim((string)($cData['service'] ?? 'boda'));
+                    $fecha   = trim((string)($cData['date'] ?? ''));
+                    $hora    = trim((string)($cData['time'] ?? '20:00')) ?: '20:00';
+                    $lugar   = trim((string)($cData['location'] ?? ''));
+                    $guests  = max(1, min(5000, (int)($cData['guests'] ?? 50)));
+                    $hours   = max(1, min(8, (int)($cData['hours'] ?? 1)));
+                    $musicians = max(3, min(25, (int)($cData['musicians'] ?? 6)));
+                    $displacement = !empty($cData['displacement']);
+                    $notes   = trim((string)($cData['notes'] ?? ''));
+
+                    $dt = \DateTime::createFromFormat('!Y-m-d', $fecha);
+                    $today = new \DateTime('today');
+                    $maxDate = (new \DateTime('today'))->modify('+2 years');
+                    if (!$dt || $dt->format('Y-m-d') !== $fecha || $dt < $today || $dt > $maxDate) {
+                        throw new \InvalidArgumentException('La fecha de la contratación incluida en la cesta no es válida o ya ha pasado.');
+                    }
+                    if (mb_strlen($lugar) < 3) {
+                        throw new \InvalidArgumentException('Indica un lugar válido para la contratación incluida en la cesta.');
+                    }
+                    if (in_array($fecha, $cartContractDates, true)) {
+                        throw new RuntimeException("Ya has incluido una contratación para el día {$fecha} en esta misma cesta.");
+                    }
+
+                    $contractModel ??= new ContractModel();
+                    if ($contractModel->isDateBooked($fecha)) {
+                        throw new RuntimeException("La fecha {$fecha} ya está reservada. Elimínala de la cesta o elige otro día.");
+                    }
+
+                    $unitPrice = self::calculateContractPrice($service, $hours, $musicians, $displacement);
+                    $createdContract = $contractModel->create([
+                        'usuario_id'        => $payload['usuario_id'] ?? null,
+                        'service'           => $service,
+                        'contacto_nombre'   => !empty($cData['clientName']) ? (string)$cData['clientName'] : $payload['cliente_nombre'],
+                        'contacto_email'    => !empty($cData['email']) ? (string)$cData['email'] : $payload['cliente_email'],
+                        'contacto_telefono' => !empty($cData['phone']) ? (string)$cData['phone'] : $payload['cliente_telefono'],
+                        'fecha'             => $fecha,
+                        'hora'              => $hora,
+                        'lugar'             => $lugar,
+                        'asistentes'        => $guests,
+                        'horas'             => $hours,
+                        'musicos'           => $musicians,
+                        'desplazamiento'    => $displacement,
+                        'presupuesto'       => $unitPrice,
+                        'observaciones'     => $notes,
+                    ]);
+                    $createdContracts[] = $createdContract;
+                    $cartContractDates[] = $fecha;
+
+                    $fechaEs = date('d/m/Y', (int)strtotime($fecha));
+                    $lineName = mb_substr("Contratación: {$createdContract['service']} ({$fechaEs}) [{$createdContract['id']}]", 0, 150);
+                    $lineOpt  = mb_substr("{$hora} · {$lugar}", 0, 40);
+
+                    $subtotal += $unitPrice;
+                    $resolvedLines[] = [
+                        'producto_id' => null,
+                        'opcion_id'   => null,
+                        'nombre'      => $lineName,
+                        'opcion'      => $lineOpt,
+                        'precio'      => $unitPrice,
+                        'cantidad'    => 1,
+                    ];
+                    continue;
+                }
+
+                $hasPhysicalProducts = true;
                 $qty = (int)($item['qty'] ?? 1);
                 if ($qty < 1 || $qty > self::MAX_QTY_PER_LINE) {
                     throw new \InvalidArgumentException('La cantidad de cada artículo debe estar entre 1 y ' . self::MAX_QTY_PER_LINE . ' unidades.');
@@ -232,7 +304,7 @@ class OrderModel extends Model
 
             $subtotal = round($subtotal, 2);
             $modalidad = ($payload['modalidad_entrega'] ?? 'domicilio') === 'recogida' ? 'recogida' : 'domicilio';
-            $shipping = ($modalidad === 'recogida' || $subtotal > 40.0) ? 0.00 : 4.50;
+            $shipping = (!$hasPhysicalProducts || $modalidad === 'recogida' || $subtotal > 40.0) ? 0.00 : 4.50;
             $total = round($subtotal + $shipping, 2);
 
             $metodoPago = $payload['metodo_pago'];
@@ -364,13 +436,36 @@ class OrderModel extends Model
                 "Venta registrada en pedidos, pedido_lineas, pagos ({$referenciaPago}) y facturas ({$numFactura}) por {$total} €"
             );
 
-            return $this->getByCode($codigoPedido) ?? ['id' => $codigoPedido];
+            $orderResult = $this->getByCode($codigoPedido) ?? ['id' => $codigoPedido];
+            if (!empty($createdContracts)) {
+                $orderResult['createdContracts'] = $createdContracts;
+            }
+            return $orderResult;
         } catch (\Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
             throw $e;
         }
+    }
+
+    /**
+     * Calcula en servidor el importe de una contratación añadida al carrito
+     * con las mismas tarifas oficiales que el calculador del formulario.
+     */
+    public static function calculateContractPrice(string $service, int $hours = 1, int $musicians = 6, bool $displacement = false): float
+    {
+        $slug = strtolower(trim($service));
+        $baseRate = 180.0;
+        if (str_contains($slug, 'boda')) {
+            $baseRate = 220.0;
+        } elseif (str_contains($slug, 'academ')) {
+            $baseRate = 200.0;
+        }
+        $hourlyExtra = max(0, $hours - 1) * 70.0;
+        $tunoExtra   = max(0, $musicians - 4) * 25.0;
+        $dispExtra   = $displacement ? 50.0 : 0.0;
+        return round($baseRate + $hourlyExtra + $tunoExtra + $dispExtra, 2);
     }
 
     public function updateStatus(string $codigo, string $newStatus): bool

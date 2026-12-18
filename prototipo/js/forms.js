@@ -234,7 +234,6 @@ const TunaForms = {
 
     let baseRate = 180;
     if (serviceType === 'boda') baseRate = 220;
-    if (serviceType === 'certamen') baseRate = 300;
     if (serviceType === 'academico') baseRate = 200;
 
     const hourlyExtra = Math.max(0, durationHours - 1) * 70;
@@ -247,20 +246,20 @@ const TunaForms = {
     if (breakdownEl) {
       breakdownEl.innerHTML = `Tarifa base: ${baseRate} € · Horas adicionales: ${hourlyExtra} € · Músicos adicionales: ${tunoExtra} € ${displacement > 0 ? '· Desplazamiento provincia: 50 €' : ''}`;
     }
+    return total;
   },
 
-  async submitContractForm(event, containerScope) {
-    if (event) event.preventDefault();
+  collectAndValidateContract(containerScope) {
     const root = containerScope || document;
     TunaValidator.clearAllErrors(root);
 
     const serviceEl = root.querySelector('#contract-service-type') || root.querySelector('select');
     const dateEl    = root.querySelector('#contract-date') || root.querySelector('input[type="date"]');
-    const timeEl    = root.querySelector('input[type="time"]');
-    const guestsEl  = root.querySelector('input[type="number"]');
+    const timeEl    = root.querySelector('#contract-time') || root.querySelector('input[type="time"]');
+    const guestsEl  = root.querySelector('#contract-guests') || root.querySelector('input[type="number"]');
     const locEl     = root.querySelector('#contract-location') || root.querySelector('input[placeholder*="Dirección"], input[placeholder*="localidad"], input[placeholder*="Lugar"]');
     const notesEl   = root.querySelector('#contract-notes') || root.querySelector('textarea');
-    const privCheck = root.querySelector('input[type="checkbox"]:not(#contract-displacement)');
+    const privCheck = root.querySelector('#ctr-privacidad') || root.querySelector('input[type="checkbox"]:not(#contract-displacement)');
 
     let valid = true;
     const todayIso = new Date().toISOString().split('T')[0];
@@ -302,11 +301,14 @@ const TunaForms = {
 
     if (!valid) {
       root.querySelector('.input-invalid')?.focus();
-      return;
+      return null;
     }
 
+    const totalPrice = this.calculateQuote();
+    const serviceLabel = serviceEl?.options?.[serviceEl.selectedIndex]?.textContent?.trim() || 'Actuación';
     const payload = {
-      service: serviceEl?.value || 'Actuación',
+      service: serviceEl?.value || 'boda',
+      serviceLabel,
       date: dateEl?.value || todayIso,
       time: timeEl?.value || '20:00',
       guests: guestsEl?.value ? parseInt(guestsEl.value, 10) : 50,
@@ -314,13 +316,62 @@ const TunaForms = {
       musicians: parseInt(document.getElementById('contract-tunos')?.value || '6', 10),
       displacement: Boolean(document.getElementById('contract-displacement')?.checked),
       location: locEl?.value.trim() || 'Almería Capital',
-      price: document.getElementById('quote-total-price')?.textContent || null,
+      price: totalPrice.toFixed(2) + ' €',
+      numericPrice: totalPrice,
       notes: notesEl?.value.trim() || '',
       clientName: user ? `${user.nombre} ${user.apellidos || ''}`.trim() : contact[0].value.trim(),
       email: user ? user.email : contact[1].value.trim(),
       phone: user ? (user.telefono || '') : TunaValidator.getPhoneValue(contact[2]),
       privacidad: true
     };
+    return { payload, dateEl };
+  },
+
+  addContractToCart(event, containerScope) {
+    if (event) event.preventDefault();
+    const collected = this.collectAndValidateContract(containerScope);
+    if (!collected) return;
+    if (!window.TunaCart) {
+      TunaApp.showToast('El módulo de cesta no está disponible en esta página.', 'error');
+      return;
+    }
+
+    const { payload } = collected;
+    const fechaEs = TunaApp.format.date(payload.date);
+    TunaCart.addItem({
+      type: 'contract',
+      id: `contract-${payload.date}`,
+      name: `Contratación: ${payload.serviceLabel} (${fechaEs})`,
+      price: payload.numericPrice,
+      qty: 1,
+      size: `${payload.time} · ${payload.location}`,
+      img: '../assets/img/galeria_ronda_nocturna.jpg',
+      contractData: {
+        service: payload.service,
+        date: payload.date,
+        time: payload.time,
+        guests: payload.guests,
+        hours: payload.hours,
+        musicians: payload.musicians,
+        displacement: payload.displacement,
+        location: payload.location,
+        notes: payload.notes,
+        clientName: payload.clientName,
+        email: payload.email,
+        phone: payload.phone
+      }
+    });
+
+    setTimeout(() => {
+      window.location.href = 'Cesta.html';
+    }, 550);
+  },
+
+  async submitContractForm(event, containerScope) {
+    if (event) event.preventDefault();
+    const collected = this.collectAndValidateContract(containerScope);
+    if (!collected) return;
+    const { payload, dateEl } = collected;
 
     const res = await TunaDB.contracts.createAsync(payload);
     if (!res.success) {
@@ -710,12 +761,15 @@ const TunaForms = {
           initialDate: dateInput?.value || ''
         });
       }
-      const priv = card?.querySelector('input[type="checkbox"]');
+      const priv = card?.querySelector('#ctr-privacidad') || card?.querySelector('input[type="checkbox"]:not(#contract-displacement)');
       if (priv && priv.parentElement) {
         priv.parentElement.innerHTML = `<input type="checkbox" id="ctr-privacidad"> <span>Acepto las condiciones de contratación y la <a class="td-underline fw-600" href="PoliticaPrivacidad.html" target="_blank">Política de Privacidad</a></span>`;
       }
-      const btn = card?.querySelector('button[type="button"]');
-      if (btn) btn.addEventListener('click', (e) => this.submitContractForm(e, card));
+      const addCartBtn = document.getElementById('btn-add-contract-cart');
+      if (addCartBtn) addCartBtn.addEventListener('click', (e) => this.addContractToCart(e, card));
+      const submitBtn = document.getElementById('btn-submit-contract') || card?.querySelector('button[type="button"]');
+      if (submitBtn && submitBtn !== addCartBtn) submitBtn.addEventListener('click', (e) => this.submitContractForm(e, card));
+      this.calculateQuote();
     }
 
     // El aviso se quita al escribir: si se quitara al perder el foco, el botón se movería y se perdería el clic

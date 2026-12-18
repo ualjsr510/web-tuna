@@ -37,11 +37,10 @@ Doble barrera:
 | :--- | :-: | :-: | :-: | :--- |
 | Productos | ✓ | ✓ | ✓ | texto + categoría + stock + 5 órdenes + exportar XML |
 | Miembros | ✓ (con foto) | ✓ | ✓ | texto + instrumento + antigüedad |
-| Certámenes | ✓ (con cartel) | ✓ | ✓ | texto + sede + orden por fecha |
 | Actuaciones de la portada | ✓ | ✓ | ✓ | por fecha |
 | Textos de la portada | — | ✓ | — | — |
-| Pedidos | (los crea el cliente) | cambio de estado | ✓ | texto + estado + método de pago + orden |
-| Contratos | (los crea el cliente) | cambio de estado | ✓ | texto + estado + orden; calendario |
+| Pedidos | (los crea el cliente) | cambio de estado | ✓ | texto + estado + método de pago + orden + exportar XML |
+| Contratos | (los crea el cliente o vía cesta) | aceptar / rechazar / cambio de estado | ✓ | texto + estado + orden; calendario interactivo |
 | Clientes | (se registran ellos) | — | baja (borrado lógico) | texto + orden; ficha con sus pedidos y contratos |
 
 Además: estadísticas con gráficas en `admin/index.html` y registro de auditoría.
@@ -67,7 +66,7 @@ Tenemos 11:
 Las **8 están implementadas**. Proponemos que se valoren estas cinco, que son las más completas y fáciles de demostrar:
 
 ### ★ 1. Pago del carrito y anotación en la base de datos (5 pts)
-Cesta → identificación → dirección → pago (tarjeta con Luhn, Bizum o transferencia) → confirmación → recibo. Al pagar, `OrderModel::createCheckoutTransaction()` abre **una transacción** y escribe en `pedidos`, `pedido_lineas` (un trigger descuenta el stock), `pagos`, `facturas`, `usuarios` y `auditoria_seguridad`. Si algo falla, se deshace todo.
+Cesta (admite productos de la tienda y contrataciones de actuaciones como un artículo más) → identificación → dirección → pago (pasarela interactiva con tarjeta Luhn + comprobación de caducidad + autorización 3D Secure, Bizum o transferencia) → confirmación → recibo. Al pagar, `OrderModel::createCheckoutTransaction()` abre **una transacción** y escribe en `pedidos`, `pedido_lineas` (un trigger descuenta el stock), `contratos` (si hay contrataciones en la cesta), `pagos`, `facturas`, `usuarios` y `auditoria_seguridad`. Si algo falla, se deshace todo.
 
 ### ★ 2. Factura en PDF a partir de la base de datos y envío por correo (5 pts)
 `app/Core/InvoicePdf.php` construye la factura con los datos de MySQL (emisor, DNI y dirección fiscal del cliente, líneas, base imponible, IVA 21 %, envío y forma de pago) usando nuestro generador `SimplePdf.php`, sin librerías externas.
@@ -76,13 +75,13 @@ Cesta → identificación → dirección → pago (tarjeta con Luhn, Bizum o tra
 - En XAMPP, sin servidor de correo, el mensaje se guarda en `storage/correo/*.eml`: se abre con Outlook o Thunderbird y se ve el PDF adjunto.
 
 ### ★ 3. Reserva de una cita para un servicio (5 pts)
-Calendario de disponibilidad (`prototipo/js/calendar.js`) en `Contratacion.html` y en el formulario: muestra los días reservados, pendientes y con actuación. Al pulsar un día libre se va al formulario con la fecha puesta; si no hay sesión, se pide **una sola vez** y después se vuelve al formulario (si ya había sesión, se salta directamente). El servidor **impide reservar dos veces la misma fecha** (`ContractModel::isDateBooked`) y envía un correo de confirmación. El administrador cambia el estado desde el panel.
+Calendario de disponibilidad (`prototipo/js/calendar.js`) en `Contratacion.html` y en el formulario: muestra los días reservados, pendientes y con actuación. Al pulsar un día libre se va al formulario con la fecha puesta; si no hay sesión, se pide **una sola vez** y después se vuelve al formulario (si ya había sesión, se salta directamente). El cliente puede **añadir la contratación a la cesta** (calculando el presupuesto en vivo y tramitándola junto a otros artículos) o enviarla directamente. El servidor **impide reservar dos veces la misma fecha** (`ContractModel::isDateBooked`) y envía un correo de confirmación. El administrador puede **aceptar o rechazar** directamente desde el listado o la ficha del contrato.
 
 ### ★ 4. Accesibilidad según WAI (5 pts)
 WCAG 2.1 AA: **0 fallos** en la revisión automática (axe-core) de 22 páginas, enlace «Saltar al contenido», foco visible, errores asociados a su campo, contrastes corregidos y diálogos que se cierran con `Esc`. Detalle en [`Informe_Accesibilidad_WCAG.md`](Informe_Accesibilidad_WCAG.md).
 
 ### ★ 5. AJAX con XML / JSON (5 pts)
-Todo el intercambio con el servidor es AJAX (`fetch`) con JSON (`prototipo/js/db.js`). Con XML: el repertorio (`Repertorio.html`) pide las canciones a `api.php?controller=song&action=xml`, PHP genera el XML con `DOMDocument` y el navegador lo lee con `DOMParser`. Exportación de productos y pedidos en XML desde el panel.
+Todo el intercambio con el servidor es AJAX (`fetch`) con JSON (`prototipo/js/db.js`). Con XML: exportación dinámica de catálogo de productos (`api.php?controller=product&action=exportXml`) y de pedidos (`api.php?controller=order&action=exportXml`) generados en PHP con `DOMDocument` desde el panel de administración.
 
 ### Las otras tres (también hechas)
 - **Responsive:** menú hamburguesa, paneles que se apilan y tablas con scroll; ninguna página se desborda a 360 px.

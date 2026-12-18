@@ -256,7 +256,6 @@ const TunaCookieUI = {
 
     document.getElementById('tuna-cookie-banner')?.remove();
     document.getElementById('tuna-cookie-modal')?.remove();
-    TunaApp.showToast('Preferencias de cookies y privacidad guardadas.', 'success');
   },
 
   renderBannerIfNeeded() {
@@ -1129,7 +1128,7 @@ const TunaApp = {
       'Cuenta.html': [['Modificar información personal', 'CuentaDatos.html'], ['Cambiar contraseña', 'CuentaPassword.html']],
       'Conoce.html': [['Historia', 'Historia.html'], ['Miembros', 'Miembros.html']],
       'Contratacion.html': [['Contratar', 'AccesoContratacion.html']],
-      'Multimedia.html': [['Vídeos', 'Videos.html'], ['Fotos', 'Fotos.html'], ['Certámenes', 'Certamenes.html']],
+      'Multimedia.html': [['Vídeos', 'Videos.html'], ['Fotos', 'Fotos.html']],
       'Tienda.html': [['Catálogo', 'Catalogo.html'], ['Cesta de la compra', 'Cesta.html']],
       'Unete.html': [['Formulario para unirse', 'Formulario.html'], ['Local de ensayo', 'LocalEnsayo.html']]
     };
@@ -1223,6 +1222,56 @@ const TunaApp = {
     });
   },
 
+  initImageLoaders() {
+    const watchImg = (img) => {
+      if (!img || img.dataset.tunaLoadBound) return;
+      const frame = img.closest('.tuna-photo-frame');
+      if (!frame) return;
+      img.dataset.tunaLoadBound = '1';
+      if (img.complete && img.naturalWidth > 0) return;
+
+      frame.classList.add('is-loading');
+      img.classList.add('img-pending');
+      const done = () => {
+        frame.classList.remove('is-loading');
+        img.classList.remove('img-pending');
+      };
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    };
+
+    document.querySelectorAll('.tuna-photo-frame img').forEach(watchImg);
+    new MutationObserver((mutations) => {
+      mutations.forEach((m) => {
+        m.addedNodes.forEach((node) => {
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          if (node.matches?.('.tuna-photo-frame img')) watchImg(node);
+          node.querySelectorAll?.('.tuna-photo-frame img').forEach(watchImg);
+        });
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  },
+
+  initTopProgressBar() {
+    if (document.getElementById('tuna-top-progress')) return;
+    const bar = document.createElement('div');
+    bar.id = 'tuna-top-progress';
+    bar.className = 'tuna-top-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.prepend(bar);
+
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest?.('a[href]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const href = a.getAttribute('href') || '';
+      if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('javascript:')) return;
+      if (a.target === '_blank' || a.hasAttribute('download')) return;
+      bar.classList.add('is-active');
+    });
+
+    window.addEventListener('pageshow', () => bar.classList.remove('is-active'));
+  },
+
   renderFloatingContact() {
     if (document.querySelector('.floating-tuna-contact')) return;
 
@@ -1300,9 +1349,6 @@ const TunaInputLimits = {
       root.querySelectorAll('main input[type="number"]').forEach((el) => this.set(el, { min: '1', max: '5000', step: '1' }));
     }
 
-    if (page.startsWith('certamen')) {
-      root.querySelectorAll('main input[type="date"]').forEach((el) => this.set(el, { min: '1993-01-01', max: in2y }));
-    }
     root.querySelectorAll('#perf-fecha').forEach((el) => this.set(el, { min: '1993-01-01', max: in2y }));
 
     if (page.startsWith('miembro')) {
@@ -1368,11 +1414,12 @@ document.addEventListener('DOMContentLoaded', () => {
   TunaApp.renderMobileHeaderMenu();
   TunaApp.renderAdminSidebar();
   TunaApp.renderFloatingContact();
+  TunaApp.initImageLoaders();
+  TunaApp.initTopProgressBar();
   TunaApp.renderHomeDynamicContent();
 
-  // Inicializar Multi-idioma, Notificaciones, Cookies RGPD y funciones AJAX XML / MySQL dinámico
+  // Inicializar Multi-idioma, Notificaciones, Cookies RGPD y funciones AJAX MySQL dinámico
   TunaAjaxFeatures.initPublicMembersAndContests();
-  TunaAjaxFeatures.initXmlRepertoirePage();
   TunaI18n.init();
   TunaApp.renderNotificationCenter();
   TunaCookieUI.renderBannerIfNeeded();

@@ -90,7 +90,7 @@
                   <input type="radio" name="payment_choice" value="Tarjeta de crédito / débito (Visa / Mastercard)" checked onchange="togglePaymentFields()">
                   <strong class="fs-14_5 c-ink">Tarjeta de Crédito o Débito</strong>
                 </div>
-                <span class="etiqueta c-muted">Visa · Mastercard · Redsys</span>
+                <span class="etiqueta c-muted" id="card-brand-badge">Visa · Mastercard · Redsys</span>
               </div>
 
               <div class="d-flex flex-column gap-12 pt-10 border-t-line-soft" id="card-inputs-panel">
@@ -319,25 +319,6 @@
       if (nameEl) nameEl.textContent = addr.name || '';
       if (addrEl) addrEl.textContent = addr.shippingType === 'pickup' ? 'Recogida en Edificio CAE · Universidad de Almería' : `${addr.street}, ${addr.postalCode} ${addr.city}`;
     });
-
-    function togglePaymentFields() {
-      const selected = document.querySelector('input[name="payment_choice"]:checked')?.value || '';
-      const cardPanel = document.getElementById('card-inputs-panel');
-      const bizumPanel = document.getElementById('bizum-inputs-panel');
-
-      if (cardPanel) cardPanel.style.display = selected.includes('Tarjeta') ? 'flex' : 'none';
-      if (bizumPanel) bizumPanel.style.display = selected.includes('Bizum') ? 'block' : 'none';
-    }
-
-    function handlePaymentSubmit(event) {
-      event.preventDefault();
-      const chosen = document.querySelector('input[name="payment_choice"]:checked')?.value || 'Tarjeta de crédito / débito';
-      TunaCart.savePaymentMethod(chosen);
-      TunaApp.showToast('Método de pago seleccionado', 'info');
-      setTimeout(() => {
-        window.location.href = 'ConfirmacionPedido.html';
-      }, 400);
-    }
   </script>
   <script src="../js/forms.js"></script>
 </body>

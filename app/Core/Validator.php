@@ -272,8 +272,18 @@ class Validator
                 if (strlen($pan) < 13 || strlen($pan) > 19 || !self::passesLuhn($pan)) {
                     $this->addError('cardNumber', 'El número de tarjeta no es válido. Introduce los 16 dígitos sin errores.');
                 }
-                if ($exp !== '' && !preg_match('/^(0[1-9]|1[0-2])\/(\d{2})$/', $exp)) {
-                    $this->addError('cardExpiry', 'La caducidad debe tener el formato MM/AA (ej. 09/28).');
+                if ($exp !== '') {
+                    if (!preg_match('/^(0[1-9]|1[0-2])\/(\d{2})$/', $exp, $em)) {
+                        $this->addError('cardExpiry', 'La caducidad debe tener el formato MM/AA (ej. 09/28).');
+                    } else {
+                        $expMonth = (int)$em[1];
+                        $expYear = 2000 + (int)$em[2];
+                        $nowY = (int)date('Y');
+                        $nowM = (int)date('n');
+                        if ($expYear < $nowY || ($expYear === $nowY && $expMonth < $nowM)) {
+                            $this->addError('cardExpiry', 'La tarjeta indicada está caducada. Introduce una fecha futura.');
+                        }
+                    }
                 }
                 if ($cvv !== '' && !preg_match('/^\d{3,4}$/', $cvv)) {
                     $this->addError('cardCvv', 'El código CVV debe tener 3 o 4 dígitos numéricos.');

@@ -26,7 +26,20 @@ class Database
         $lastError = null;
 
         foreach ($candidates as $cfg) {
+            if (!self::isPortReachable($cfg['host'], (int)$cfg['port'])) {
+                continue;
+            }
             try {
+                $marker = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'tuna_schema_v2_' . md5($cfg['host'] . ':' . $cfg['port'] . ':' . $cfg['dbname']) . '.flag';
+                $dsnWithDb = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $cfg['host'], $cfg['port'], $cfg['dbname']);
+
+                // Ruta rápida: si el esquema ya se verificó en este servidor, conectar directo con 1 sola conexión PDO
+                if (is_file($marker)) {
+                    self::$pdo = new PDO($dsnWithDb, $cfg['user'], $cfg['pass'], self::pdoOptions());
+                    self::$activeConfig = $cfg;
+                    return self::$pdo;
+                }
+
                 // 1. Verificar primero que el servidor MySQL responde en este host:puerto
                 $dsnServer = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $cfg['host'], $cfg['port']);
                 $serverPdo = new PDO($dsnServer, $cfg['user'], $cfg['pass'], self::pdoOptions());
@@ -36,19 +49,19 @@ class Database
                 $isComplete = false;
                 if ($dbExists) {
                     $checkTbl = $serverPdo->query(
-                        sprintf("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = %s AND table_name IN ('pedidos', 'pagos', 'facturas', 'v_repertorio')", $serverPdo->quote($cfg['dbname']))
+                        sprintf("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = %s AND table_name IN ('pedidos', 'pagos', 'facturas', 'contratos')", $serverPdo->quote($cfg['dbname']))
                     )->fetchColumn();
                     $isComplete = ((int)$checkTbl >= 4);
                 }
 
                 if (!$dbExists || !$isComplete) {
-                    self::installSchemaFromSql($serverPdo);
+                    self::installSchemaFromSql($serverPdo, $cfg['dbname']);
                 }
 
-                $dsnWithDb = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $cfg['host'], $cfg['port'], $cfg['dbname']);
                 self::$pdo = new PDO($dsnWithDb, $cfg['user'], $cfg['pass'], self::pdoOptions());
                 self::ensureColumnUpgrades(self::$pdo);
                 self::ensureRoutines(self::$pdo);
+                @file_put_contents($marker, date('c'));
                 self::$activeConfig = $cfg;
                 return self::$pdo;
             } catch (PDOException $e) {
@@ -68,12 +81,41 @@ class Database
         return self::$activeConfig;
     }
 
+    private static function isPortReachable(string $host, int $port): bool
+    {
+        if (!in_array($host, ['127.0.0.1', 'localhost'], true)) {
+            return true;
+        }
+        $sock = @stream_socket_client(
+            "tcp://{$host}:{$port}",
+            $errno,
+            $errstr,
+            0.15,
+            STREAM_CLIENT_CONNECT | STREAM_CLIENT_ASYNC_CONNECT
+        );
+        if (!$sock) {
+            return false;
+        }
+        $read = null;
+        $write = [$sock];
+        $except = [$sock];
+        $ready = @stream_select($read, $write, $except, 0, 150000);
+        $ok = false;
+        if ($ready > 0 && !empty($write)) {
+            $peer = @stream_socket_get_name($sock, true);
+            $ok = ($peer !== false && $peer !== '');
+        }
+        @fclose($sock);
+        return $ok;
+    }
+
     private static function pdoOptions(): array
     {
         return [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false, // Seguridad anti-SQLi estricta con sentencias preparadas reales
+            PDO::ATTR_TIMEOUT            => 1,     // Evita esperas largas si el puerto MySQL no está activo
         ];
     }
 
@@ -87,11 +129,26 @@ class Database
             }
         }
 
-        $envHost = getenv('TUNA_DB_HOST') ?: '127.0.0.1';
-        $envPort = getenv('TUNA_DB_PORT');
-        $envName = getenv('TUNA_DB_NAME') ?: 'tuna';
-        $envUser = getenv('TUNA_DB_USER') ?: 'root';
-        $envPass = getenv('TUNA_DB_PASS');
+        // Soporte directo para Railway / entornos cloud (MYSQL_URL o variables MYSQL*)
+        $mysqlUrl = getenv('MYSQL_URL') ?: getenv('DATABASE_URL');
+        if ($mysqlUrl && str_starts_with($mysqlUrl, 'mysql://')) {
+            $parts = parse_url($mysqlUrl);
+            if (is_array($parts) && !empty($parts['host'])) {
+                return [[
+                    'host'   => $parts['host'],
+                    'port'   => (int)($parts['port'] ?? 3306),
+                    'dbname' => ltrim((string)($parts['path'] ?? 'railway'), '/') ?: 'railway',
+                    'user'   => (string)($parts['user'] ?? 'root'),
+                    'pass'   => (string)($parts['pass'] ?? ''),
+                ]];
+            }
+        }
+
+        $envHost = getenv('TUNA_DB_HOST') ?: (getenv('MYSQLHOST') ?: '127.0.0.1');
+        $envPort = getenv('TUNA_DB_PORT') !== false ? getenv('TUNA_DB_PORT') : getenv('MYSQLPORT');
+        $envName = getenv('TUNA_DB_NAME') ?: (getenv('MYSQLDATABASE') ?: 'tuna');
+        $envUser = getenv('TUNA_DB_USER') ?: (getenv('MYSQLUSER') ?: 'root');
+        $envPass = getenv('TUNA_DB_PASS') !== false ? getenv('TUNA_DB_PASS') : getenv('MYSQLPASSWORD');
 
         if ($envPort !== false && $envPort !== '') {
             return [[
@@ -114,11 +171,22 @@ class Database
      * Ejecuta el script SQL oficial compatible con XAMPP MariaDB y MySQL 8,
      * soportando bloques DELIMITER // para triggers y funciones.
      */
-    public static function installSchemaFromSql(PDO $serverPdo): void
+    public static function installSchemaFromSql(PDO $serverPdo, string $dbName = 'tuna'): void
     {
         $sqlPath = dirname(__DIR__, 2) . '/database/mysql/tuna_xampp.sql';
         if (!is_file($sqlPath)) {
             throw new RuntimeException('No se encontró el fichero database/mysql/tuna_xampp.sql');
+        }
+
+        $safeDb = preg_replace('/[^A-Za-z0-9_]/', '', $dbName) ?: 'tuna';
+        $customDb = ($safeDb !== 'tuna');
+        if ($customDb) {
+            try {
+                $serverPdo->exec("CREATE DATABASE IF NOT EXISTS `{$safeDb}` CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci");
+            } catch (\Throwable $e) {
+                // En entornos gestionados (p. ej. Railway) la BD ya existe y puede no haber permiso CREATE DATABASE
+            }
+            $serverPdo->exec("USE `{$safeDb}`");
         }
 
         $raw = (string)file_get_contents($sqlPath);
@@ -148,6 +216,9 @@ class Database
                 $stmt = trim(substr($rtrimmed, 0, -strlen($delimiter)));
                 $buffer = '';
                 if ($stmt !== '') {
+                    if ($customDb && preg_match('/^(DROP\s+DATABASE|CREATE\s+DATABASE|USE\s+tuna)\b/i', $stmt)) {
+                        continue;
+                    }
                     $serverPdo->exec($stmt);
                 }
             }
