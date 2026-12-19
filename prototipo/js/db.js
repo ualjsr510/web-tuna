@@ -8,6 +8,8 @@
 const TunaDB = {
   state: {
     connectedMysql: false,
+    stripeConfigured: false,
+    stripeMode: 'unconfigured',
     csrfToken: '',
     lang: 'es',
     cookieConsent: null,
@@ -22,7 +24,32 @@ const TunaDB = {
     bookedDates: [],
     contracts: [],
     orders: [],
-    auditLogs: []
+    joinApplications: [],
+    auditLogs: [],
+    dbOffline: false,
+    dbError: ''
+  },
+
+  clearTransientUserStorage() {
+    ['tuna_db_session', 'tuna_cart', 'tuna_checkout_address', 'tuna_checkout_payment', 'tuna_last_confirmed_order', 'tuna_cart_initialized_empty_v1']
+      .forEach((k) => { try { localStorage.removeItem(k); } catch (_) {} });
+    try { sessionStorage.removeItem('tuna_checkout_payment_details'); } catch (_) {}
+  },
+
+  persistMinimalSessionUser(user) {
+    if (!user) {
+      try { localStorage.removeItem('tuna_db_session'); } catch (_) {}
+      return;
+    }
+    try {
+      localStorage.setItem('tuna_db_session', JSON.stringify({
+        id: user.id,
+        nombre: user.nombre,
+        apellidos: user.apellidos || '',
+        email: user.email,
+        rol: user.rol
+      }));
+    } catch (_) {}
   },
 
   apiBasePath() {
@@ -52,12 +79,21 @@ const TunaDB = {
       this.hydrateFromServer(srv);
       return;
     }
+    if (window.location.protocol !== 'file:') {
+      this.state.dbOffline = true;
+      this.state.dbError = srv?.dbError || 'El servicio de base de datos no está disponible temporalmente.';
+      this.state.csrfToken = srv?.csrfToken || '';
+      this.state.lang = srv?.lang || 'es';
+      return;
+    }
     // Respaldo local únicamente si el archivo se abre con file:// fuera de XAMPP
     this.initLocalFallback();
   },
 
   hydrateFromServer(srv) {
     this.state.connectedMysql = true;
+    this.state.stripeConfigured = Boolean(srv.stripeConfigured);
+    this.state.stripeMode = srv.stripeMode || 'unconfigured';
     this.state.csrfToken = srv.csrfToken || this.state.csrfToken;
     this.state.lang = srv.lang || 'es';
     this.state.cookieConsent = srv.cookieConsent || null;
@@ -72,12 +108,23 @@ const TunaDB = {
     if (Array.isArray(srv.bookedDates)) this.state.bookedDates = srv.bookedDates;
     if (Array.isArray(srv.contracts)) this.state.contracts = srv.contracts;
     if (Array.isArray(srv.orders)) this.state.orders = srv.orders;
+    if (Array.isArray(srv.joinApplications)) this.state.joinApplications = srv.joinApplications;
     if (Array.isArray(srv.auditLogs)) this.state.auditLogs = srv.auditLogs;
 
+    let prevUid = null;
+    try { prevUid = sessionStorage.getItem('tuna_active_uid'); } catch (_) {}
+    const nextUid = this.state.currentUser ? String(this.state.currentUser.id) : null;
+
+    if (prevUid && prevUid !== nextUid) {
+      this.clearTransientUserStorage();
+    }
+
     if (this.state.currentUser) {
-      localStorage.setItem('tuna_db_session', JSON.stringify(this.state.currentUser));
+      try { sessionStorage.setItem('tuna_active_uid', nextUid); } catch (_) {}
+      this.persistMinimalSessionUser(this.state.currentUser);
     } else {
-      localStorage.removeItem('tuna_db_session');
+      try { sessionStorage.removeItem('tuna_active_uid'); } catch (_) {}
+      this.persistMinimalSessionUser(null);
     }
   },
 
@@ -114,10 +161,34 @@ const TunaDB = {
       }
     }
 
-    const response = await fetch(url, fetchOpts);
-    const data = await response.json();
+    let response;
+    let data;
+    try {
+      response = await fetch(url, fetchOpts);
+      data = await response.json();
+    } catch (_) {
+      return { success: false, error: 'No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.' };
+    }
     if (data && data.csrfToken) {
       this.state.csrfToken = data.csrfToken;
+    }
+    if (response.status === 401 && data?.code === 'UNAUTHENTICATED') {
+      const p = window.location.pathname.replace(/\\/g, '/').toLowerCase();
+      const inProtectedArea = p.includes('/admin/') || p.includes('/cliente/');
+      if (inProtectedArea || this.state.currentUser) {
+        this.state.currentUser = null;
+        this.persistMinimalSessionUser(null);
+        try {
+          sessionStorage.setItem('tuna_flash_toast', JSON.stringify({
+            msg: 'Tu sesión ha caducado por inactividad. Inicia sesión de nuevo para continuar.',
+            type: 'warning'
+          }));
+        } catch (_) {}
+        if (inProtectedArea) {
+          const target = p.includes('/admin/') ? '../visitante/Acceso.html?switch=admin' : '../visitante/Acceso.html';
+          setTimeout(() => { window.location.href = target; }, 350);
+        }
+      }
     }
     return data;
   },
@@ -179,10 +250,15 @@ const TunaDB = {
     },
 
     async loginAsync(email, password) {
+      const prevUid = TunaDB.state.currentUser ? String(TunaDB.state.currentUser.id) : null;
       const res = await TunaDB.request('auth', 'login', { email, password }, 'POST');
       if (res.success && res.user) {
+        if (prevUid && prevUid !== String(res.user.id)) {
+          TunaDB.clearTransientUserStorage();
+        }
         TunaDB.state.currentUser = res.user;
-        localStorage.setItem('tuna_db_session', JSON.stringify(res.user));
+        try { sessionStorage.setItem('tuna_active_uid', String(res.user.id)); } catch (_) {}
+        TunaDB.persistMinimalSessionUser(res.user);
       }
       return res;
     },
@@ -191,21 +267,40 @@ const TunaDB = {
       const res = await TunaDB.request('auth', 'register', data, 'POST');
       if (res.success && res.user) {
         TunaDB.state.currentUser = res.user;
-        localStorage.setItem('tuna_db_session', JSON.stringify(res.user));
+        try { sessionStorage.setItem('tuna_active_uid', String(res.user.id)); } catch (_) {}
+        TunaDB.persistMinimalSessionUser(res.user);
       }
       return res;
     },
 
-    logout() {
-      localStorage.removeItem('tuna_db_session');
+    async logout() {
+      const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
+      if (TunaDB.state.csrfToken) headers['X-CSRF-Token'] = TunaDB.state.csrfToken;
+      TunaDB.clearTransientUserStorage();
+      try { sessionStorage.removeItem('tuna_active_uid'); } catch (_) {}
       TunaDB.state.currentUser = null;
-      fetch(TunaDB.apiUrl('auth', 'logout'), { method: 'POST', credentials: 'same-origin' }).finally(() => {
-        if (window.TunaApp) TunaApp.showToast('Sesión cerrada con éxito');
-        setTimeout(() => {
-          const inSubfolder = /\/(visitante|cliente|admin)\//i.test(window.location.pathname);
-          window.location.href = (inSubfolder ? '../' : '') + 'visitante/index.html';
-        }, 300);
-      });
+
+      try {
+        await Promise.race([
+          fetch(TunaDB.apiUrl('auth', 'logout'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers,
+            body: JSON.stringify({ _csrf: TunaDB.state.csrfToken || '' })
+          }),
+          new Promise((resolve) => setTimeout(resolve, 1200))
+        ]);
+      } catch (_) {}
+
+      try {
+        sessionStorage.setItem('tuna_flash_toast', JSON.stringify({
+          msg: 'Sesión cerrada con éxito.',
+          type: 'info'
+        }));
+      } catch (_) {}
+
+      const inSubfolder = /\/(visitante|cliente|admin)\//i.test(window.location.pathname.replace(/\\/g, '/'));
+      window.location.replace((inSubfolder ? '../' : '') + 'visitante/index.html');
     },
 
     checkRouteGuard(requiredRole) {
@@ -241,7 +336,7 @@ const TunaDB = {
       const res = await TunaDB.request('auth', 'updateProfile', data, 'POST');
       if (res.success && res.user) {
         TunaDB.state.currentUser = res.user;
-        localStorage.setItem('tuna_db_session', JSON.stringify(res.user));
+        TunaDB.persistMinimalSessionUser(res.user);
       }
       return res;
     },
@@ -321,6 +416,24 @@ const TunaDB = {
     },
     async applyJoinAsync(data) {
       return TunaDB.request('member', 'applyJoin', data, 'POST');
+    },
+    getJoinApplications() {
+      return TunaDB.state.joinApplications || [];
+    },
+    async listJoinAsync(filters = {}) {
+      const res = await TunaDB.request('member', 'listJoinApplications', filters, 'GET');
+      if (res.success && Array.isArray(res.applications)) {
+        TunaDB.state.joinApplications = res.applications;
+        return res.applications;
+      }
+      return this.getJoinApplications();
+    },
+    async updateJoinStatusAsync(id, estado) {
+      const res = await TunaDB.request('member', 'updateJoinStatus', { id, estado }, 'POST');
+      if (res.success && Array.isArray(res.applications)) {
+        TunaDB.state.joinApplications = res.applications;
+      }
+      return res;
     }
   },
 
@@ -430,6 +543,26 @@ const TunaDB = {
     async filterAsync(filters = {}) {
       const res = await TunaDB.request('order', 'list', filters, 'GET');
       return res.success && Array.isArray(res.orders) ? res.orders : this.getAll();
+    },
+    async createStripeSessionAsync(checkoutPayload) {
+      return await TunaDB.request('order', 'createStripeSession', checkoutPayload, 'POST');
+    },
+    async confirmStripeSessionAsync(sessionId) {
+      const res = await TunaDB.request('order', 'confirmStripeSession', { sessionId }, 'POST');
+      if (res.success && res.order) {
+        const exists = TunaDB.state.orders.some(o => o.id === res.order.id);
+        if (!exists) TunaDB.state.orders.unshift(res.order);
+        if (Array.isArray(res.products)) {
+          TunaDB.state.products = res.products;
+        }
+        if (Array.isArray(res.bookedDates)) {
+          TunaDB.state.bookedDates = res.bookedDates;
+        }
+        if (Array.isArray(res.contracts)) {
+          TunaDB.state.contracts = res.contracts;
+        }
+      }
+      return res;
     },
     async checkoutAsync(checkoutPayload) {
       const res = await TunaDB.request('order', 'checkout', checkoutPayload, 'POST');
@@ -563,4 +696,5 @@ const TunaDB = {
   }
 };
 
+window.TunaDB = TunaDB;
 TunaDB.init();

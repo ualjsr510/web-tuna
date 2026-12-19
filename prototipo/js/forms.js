@@ -4,8 +4,40 @@
  */
 
 const TunaValidator = {
+  _PROVINCE_PREFIX: {
+    'alava': '01', 'araba': '01', 'albacete': '02', 'alicante': '03', 'alacant': '03',
+    'almeria': '04', 'avila': '05', 'badajoz': '06', 'baleares': '07', 'illes balears': '07', 'islas baleares': '07',
+    'barcelona': '08', 'burgos': '09', 'caceres': '10', 'cadiz': '11', 'castellon': '12', 'castello': '12',
+    'ciudad real': '13', 'cordoba': '14', 'a coruna': '15', 'la coruna': '15', 'coruna': '15',
+    'cuenca': '16', 'girona': '17', 'gerona': '17', 'granada': '18', 'guadalajara': '19',
+    'gipuzkoa': '20', 'guipuzcoa': '20', 'huelva': '21', 'huesca': '22', 'jaen': '23',
+    'leon': '24', 'lleida': '25', 'lerida': '25', 'la rioja': '26', 'rioja': '26',
+    'lugo': '27', 'madrid': '28', 'malaga': '29', 'murcia': '30', 'navarra': '31',
+    'ourense': '32', 'orense': '32', 'asturias': '33', 'palencia': '34', 'las palmas': '35',
+    'pontevedra': '36', 'salamanca': '37', 'santa cruz de tenerife': '38', 'tenerife': '38',
+    'cantabria': '39', 'segovia': '40', 'sevilla': '41', 'soria': '42', 'tarragona': '43',
+    'teruel': '44', 'toledo': '45', 'valencia': '46', 'valladolid': '47', 'bizkaia': '48', 'vizcaya': '48',
+    'zamora': '49', 'zaragoza': '50', 'ceuta': '51', 'melilla': '52'
+  },
+
+  _WEAK_PASSWORDS: new Set([
+    'password1', 'password12', 'password123', '123456a', '1234567a', '12345678a',
+    'a123456', 'qwerty1', 'qwerty12', 'qwerty123', 'abc123', 'abc1234', 'abc12345',
+    '111111a', '000000a', 'admin123', 'cliente123', 'almeria1', 'espana1', 'españa1',
+    'contrasena1', 'contraseña1', 'welcome1', 'letmein1'
+  ]),
+
   _hintAnchor(inputEl) {
+    if (inputEl?.type === 'checkbox' && inputEl.parentElement?.tagName === 'LABEL') {
+      return inputEl.parentElement;
+    }
     return inputEl?.closest?.('.phone-input-group') || inputEl;
+  },
+
+  localTodayIso() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   },
 
   getPhoneValue(inputEl) {
@@ -135,6 +167,10 @@ const TunaValidator = {
       this.setFieldError(inputEl, 'El correo electrónico es obligatorio. Ejemplo: marta.gil@ual.es');
       return false;
     }
+    if (val.length > 254) {
+      this.setFieldError(inputEl, 'El correo electrónico no puede superar los 254 caracteres.');
+      return false;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) {
       this.setFieldError(inputEl, 'Formato de correo no válido: incluye usuario, @ y dominio (ej. nombre@ual.es).');
       return false;
@@ -143,14 +179,23 @@ const TunaValidator = {
     return true;
   },
 
-  validatePersonName(inputEl, label = 'Este campo', min = 2) {
+  validatePersonName(inputEl, label = 'Este campo', min = 2, max = 120) {
     const val = (inputEl?.value || '').trim();
-    if (val.length < min) {
-      this.setFieldError(inputEl, `${label} debe tener al menos ${min} letras (ej. Marta Gil).`);
+    const isPlural = /^(los|las)\b/i.test(label.trim());
+    const verbTener = isPlural ? 'deben tener' : 'debe tener';
+    const verbSuperar = isPlural ? 'no pueden superar' : 'no puede superar';
+    const verbAdmitir = isPlural ? 'solo admiten' : 'solo admite';
+
+    if (val.length < min || !/\p{L}.*\p{L}/u.test(val)) {
+      this.setFieldError(inputEl, `${label} ${verbTener} al menos ${min} letras reales (ej. Marta Gil).`);
       return false;
     }
-    if (!/^[\p{L}\s'\-.]+$/u.test(val)) {
-      this.setFieldError(inputEl, `${label} solo admite letras y espacios, sin números ni símbolos.`);
+    if (val.length > max) {
+      this.setFieldError(inputEl, `${label} ${verbSuperar} los ${max} caracteres.`);
+      return false;
+    }
+    if (!/^[\p{L}\s'\u2019\-.]+$/u.test(val)) {
+      this.setFieldError(inputEl, `${label} ${verbAdmitir} letras, espacios, guiones o apóstrofos, sin números ni símbolos.`);
       return false;
     }
     this.clearFieldError(inputEl);
@@ -181,10 +226,16 @@ const TunaValidator = {
     return true;
   },
 
-  validatePostalCode(inputEl) {
+  validatePostalCode(inputEl, provinceEl = null) {
     const val = (inputEl?.value || '').trim();
     if (!/^(0[1-9]|[1-4]\d|5[0-2])\d{3}$/.test(val)) {
       this.setFieldError(inputEl, 'El código postal debe tener exactamente 5 cifras españolas (ej. 04001 para Almería).');
+      return false;
+    }
+    const provInput = provinceEl || inputEl?.closest?.('form, section')?.querySelector('#ship-province, [name="province"]');
+    const provRaw = (provInput?.value || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (provRaw && this._PROVINCE_PREFIX[provRaw] && !val.startsWith(this._PROVINCE_PREFIX[provRaw])) {
+      this.setFieldError(inputEl, `El código postal ${val} no corresponde a la provincia indicada (${provInput.value.trim()} empieza por ${this._PROVINCE_PREFIX[provRaw]}).`);
       return false;
     }
     this.clearFieldError(inputEl);
@@ -197,8 +248,16 @@ const TunaValidator = {
       this.setFieldError(inputEl, `Contraseña demasiado corta: escribe al menos ${min} caracteres.`);
       return false;
     }
+    if (val.length > 72) {
+      this.setFieldError(inputEl, 'La contraseña no puede superar los 72 caracteres.');
+      return false;
+    }
     if (!/[A-Za-z]/.test(val) || !/\d/.test(val)) {
       this.setFieldError(inputEl, 'Añade al menos una letra y un número para proteger tu cuenta (ej. Tuna2026).');
+      return false;
+    }
+    if (this._WEAK_PASSWORDS.has(val.trim().toLowerCase())) {
+      this.setFieldError(inputEl, 'Esa contraseña es demasiado común y fácil de adivinar. Elige una combinación más segura.');
       return false;
     }
     this.clearFieldError(inputEl);
@@ -227,57 +286,131 @@ window.TunaValidator = TunaValidator;
 
 const TunaForms = {
   calculateQuote() {
-    const serviceType = document.getElementById('contract-service-type')?.value || 'boda';
-    const durationHours = parseInt(document.getElementById('contract-duration')?.value || '1', 10);
-    const tunoCount = parseInt(document.getElementById('contract-tunos')?.value || '6', 10);
+    const serviceType = document.getElementById('contract-service-type')?.value || '';
+    const durationVal = document.getElementById('contract-duration')?.value || '';
+    const tunoVal = document.getElementById('contract-tunos')?.value || '';
     const displacement = document.getElementById('contract-displacement')?.checked ? 50 : 0;
+
+    const totalEl = document.getElementById('quote-total-price');
+    const breakdownEl = document.getElementById('quote-breakdown');
+
+    if (!serviceType || !durationVal || !tunoVal) {
+      if (totalEl) totalEl.textContent = '—';
+      if (breakdownEl) {
+        breakdownEl.textContent = 'Selecciona tipo de evento, duración y número de tunos para calcular el presupuesto.';
+      }
+      return 0;
+    }
+
+    const durationHours = parseInt(durationVal, 10);
+    const tunoCount = parseInt(tunoVal, 10);
 
     let baseRate = 180;
     if (serviceType === 'boda') baseRate = 220;
-    if (serviceType === 'academico') baseRate = 200;
+    else if (serviceType === 'academico') baseRate = 200;
+    else if (serviceType === 'certamen') baseRate = 300;
 
     const hourlyExtra = Math.max(0, durationHours - 1) * 70;
     const tunoExtra = Math.max(0, tunoCount - 4) * 25;
     const total = baseRate + hourlyExtra + tunoExtra + displacement;
 
-    const totalEl = document.getElementById('quote-total-price');
-    const breakdownEl = document.getElementById('quote-breakdown');
-    if (totalEl) totalEl.textContent = total.toFixed(2) + ' €';
+    if (totalEl) {
+      totalEl.textContent = (window.TunaApp?.format?.money)
+        ? TunaApp.format.money(total)
+        : (total.toFixed(2).replace('.', ',') + ' €');
+    }
     if (breakdownEl) {
       breakdownEl.innerHTML = `Tarifa base: ${baseRate} € · Horas adicionales: ${hourlyExtra} € · Músicos adicionales: ${tunoExtra} € ${displacement > 0 ? '· Desplazamiento provincia: 50 €' : ''}`;
     }
     return total;
   },
 
+  _bindEnterToSubmit(scope, handler) {
+    if (!scope || typeof handler !== 'function') return;
+    scope.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const tag = (e.target?.tagName || '').toUpperCase();
+      if (tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return;
+      e.preventDefault();
+      handler(e);
+    });
+  },
+
   collectAndValidateContract(containerScope) {
     const root = containerScope || document;
     TunaValidator.clearAllErrors(root);
 
-    const serviceEl = root.querySelector('#contract-service-type') || root.querySelector('select');
-    const dateEl    = root.querySelector('#contract-date') || root.querySelector('input[type="date"]');
-    const timeEl    = root.querySelector('#contract-time') || root.querySelector('input[type="time"]');
-    const guestsEl  = root.querySelector('#contract-guests') || root.querySelector('input[type="number"]');
-    const locEl     = root.querySelector('#contract-location') || root.querySelector('input[placeholder*="Dirección"], input[placeholder*="localidad"], input[placeholder*="Lugar"]');
-    const notesEl   = root.querySelector('#contract-notes') || root.querySelector('textarea');
-    const privCheck = root.querySelector('#ctr-privacidad') || root.querySelector('input[type="checkbox"]:not(#contract-displacement)');
+    const serviceEl  = root.querySelector('#contract-service-type') || root.querySelector('select');
+    const dateEl     = root.querySelector('#contract-date') || root.querySelector('input[type="date"]');
+    const timeEl     = root.querySelector('#contract-time') || root.querySelector('input[type="time"]');
+    const durationEl = root.querySelector('#contract-duration');
+    const tunosEl    = root.querySelector('#contract-tunos');
+    const guestsEl   = root.querySelector('#contract-guests') || root.querySelector('input[type="number"]');
+    const locEl      = root.querySelector('#contract-location') || root.querySelector('input[placeholder*="Dirección"], input[placeholder*="localidad"], input[placeholder*="Lugar"]');
+    const notesEl    = root.querySelector('#contract-notes') || root.querySelector('textarea');
+    const privCheck  = root.querySelector('#ctr-privacidad') || root.querySelector('input[type="checkbox"]:not(#contract-displacement)');
 
     let valid = true;
-    const todayIso = new Date().toISOString().split('T')[0];
+    const todayIso = TunaValidator.localTodayIso();
+    const todayHuman = window.TunaApp?.format?.date ? TunaApp.format.date(todayIso) : todayIso;
 
+    if (serviceEl && !serviceEl.value) {
+      TunaValidator.setFieldError(serviceEl, 'Selecciona el tipo de evento.');
+      valid = false;
+    }
     if (dateEl) {
       if (!dateEl.value || dateEl.value < todayIso) {
-        TunaValidator.setFieldError(dateEl, `Selecciona una fecha futura válida a partir de hoy (${todayIso}).`);
+        TunaValidator.setFieldError(dateEl, `Selecciona una fecha válida a partir de hoy (${todayHuman}).`);
         valid = false;
       } else if (dateEl.max && dateEl.value > dateEl.max) {
-        TunaValidator.setFieldError(dateEl, `Solo aceptamos solicitudes con un máximo de 2 años de antelación (hasta ${dateEl.max}).`);
+        const maxHuman = window.TunaApp?.format?.date ? TunaApp.format.date(dateEl.max) : dateEl.max;
+        TunaValidator.setFieldError(dateEl, `Solo aceptamos solicitudes con un máximo de 2 años de antelación (hasta el ${maxHuman}).`);
         valid = false;
       } else if (window.TunaCalendar && this._bookingCalendar?.isDateBooked?.(dateEl.value)) {
         TunaValidator.setFieldError(dateEl, 'Esa fecha ya está reservada. Selecciona otro día libre en el calendario.');
         valid = false;
       }
     }
-    if (locEl && locEl.value.trim().length < 3) {
-      TunaValidator.setFieldError(locEl, 'Indica el lugar o dirección del evento (mínimo 3 caracteres, ej. Hotel Catedral Almería).');
+    if (timeEl) {
+      const tVal = (timeEl.value || '').trim();
+      if (!tVal || !/^([01]\d|2[0-3]):[0-5]\d$/.test(tVal)) {
+        TunaValidator.setFieldError(timeEl, 'Indica una hora válida entre 08:00 y 01:59 (ej. 20:30).');
+        valid = false;
+      } else {
+        const [hh, mm] = tVal.split(':').map(Number);
+        if (hh >= 2 && hh < 8) {
+          TunaValidator.setFieldError(timeEl, 'No realizamos actuaciones de madrugada entre las 02:00 y las 07:59.');
+          valid = false;
+        } else if (dateEl?.value === todayIso) {
+          const now = new Date();
+          const nowMinutes = now.getHours() * 60 + now.getMinutes();
+          if ((hh * 60 + mm) <= nowMinutes) {
+            TunaValidator.setFieldError(timeEl, 'Para una actuación hoy, selecciona una hora posterior a la actual.');
+            valid = false;
+          }
+        }
+      }
+    }
+    if (durationEl && !durationEl.value) {
+      TunaValidator.setFieldError(durationEl, 'Selecciona la duración estimada de la actuación.');
+      valid = false;
+    }
+    if (tunosEl && !tunosEl.value) {
+      TunaValidator.setFieldError(tunosEl, 'Selecciona el número de tunos.');
+      valid = false;
+    }
+    if (locEl) {
+      const locTrim = locEl.value.trim();
+      if (locTrim.length < 3) {
+        TunaValidator.setFieldError(locEl, 'Indica el lugar o dirección del evento (mínimo 3 caracteres, ej. Hotel Catedral Almería).');
+        valid = false;
+      } else if (locTrim.length > 200) {
+        TunaValidator.setFieldError(locEl, 'El lugar del evento no puede superar los 200 caracteres.');
+        valid = false;
+      }
+    }
+    if (notesEl && notesEl.value.trim().length > 1000) {
+      TunaValidator.setFieldError(notesEl, 'Las observaciones no pueden superar los 1.000 caracteres.');
       valid = false;
     }
     if (guestsEl && guestsEl.value !== '') {
@@ -290,8 +423,10 @@ const TunaForms = {
     const user = TunaDB.auth.getCurrentUser();
     const contact = ['name', 'email', 'phone'].map((k) => document.getElementById(`contract-${k}`));
     if (!user) {
-      if (!TunaValidator.validatePersonName(contact[0], 'Tu nombre y apellidos', 3)) valid = false;
+      if (!TunaValidator.validatePersonName(contact[0], 'Tu nombre y apellidos', 3, 120)) valid = false;
       if (!TunaValidator.validateEmail(contact[1])) valid = false;
+      if (!TunaValidator.validatePhone(contact[2], true)) valid = false;
+    } else if (!user.telefono && contact[2]) {
       if (!TunaValidator.validatePhone(contact[2], true)) valid = false;
     }
     if (privCheck && !privCheck.checked) {
@@ -305,23 +440,28 @@ const TunaForms = {
     }
 
     const totalPrice = this.calculateQuote();
+    const rawService = serviceEl?.value || 'boda';
+    const normalizedService = rawService === 'evento' ? 'privado' : rawService;
     const serviceLabel = serviceEl?.options?.[serviceEl.selectedIndex]?.textContent?.trim() || 'Actuación';
+    const resolvedPhone = user
+      ? (user.telefono || (contact[2] ? TunaValidator.getPhoneValue(contact[2]) : ''))
+      : TunaValidator.getPhoneValue(contact[2]);
     const payload = {
-      service: serviceEl?.value || 'boda',
+      service: normalizedService,
       serviceLabel,
       date: dateEl?.value || todayIso,
       time: timeEl?.value || '20:00',
-      guests: guestsEl?.value ? parseInt(guestsEl.value, 10) : 50,
+      guests: (guestsEl && guestsEl.value !== '') ? parseInt(guestsEl.value, 10) : null,
       hours: parseInt(document.getElementById('contract-duration')?.value || '1', 10),
       musicians: parseInt(document.getElementById('contract-tunos')?.value || '6', 10),
       displacement: Boolean(document.getElementById('contract-displacement')?.checked),
       location: locEl?.value.trim() || 'Almería Capital',
-      price: totalPrice.toFixed(2) + ' €',
+      price: (window.TunaApp?.format?.money) ? TunaApp.format.money(totalPrice) : (totalPrice.toFixed(2).replace('.', ',') + ' €'),
       numericPrice: totalPrice,
       notes: notesEl?.value.trim() || '',
       clientName: user ? `${user.nombre} ${user.apellidos || ''}`.trim() : contact[0].value.trim(),
       email: user ? user.email : contact[1].value.trim(),
-      phone: user ? (user.telefono || '') : TunaValidator.getPhoneValue(contact[2]),
+      phone: resolvedPhone,
       privacidad: true
     };
     return { payload, dateEl };
@@ -331,14 +471,15 @@ const TunaForms = {
     if (event) event.preventDefault();
     const collected = this.collectAndValidateContract(containerScope);
     if (!collected) return;
-    if (!window.TunaCart) {
+    const cartApi = window.TunaCart || (typeof TunaCart !== 'undefined' ? TunaCart : null);
+    if (!cartApi) {
       TunaApp.showToast('El módulo de cesta no está disponible en esta página.', 'error');
       return;
     }
 
     const { payload } = collected;
     const fechaEs = TunaApp.format.date(payload.date);
-    TunaCart.addItem({
+    cartApi.addItem({
       type: 'contract',
       id: `contract-${payload.date}`,
       name: `Contratación: ${payload.serviceLabel} (${fechaEs})`,
@@ -369,35 +510,80 @@ const TunaForms = {
 
   async submitContractForm(event, containerScope) {
     if (event) event.preventDefault();
+    const root = containerScope || document;
+    const submitBtn = document.getElementById('btn-submit-contract') || root.querySelector('button.btn-primary');
+    if (submitBtn?.disabled) return;
+
     const collected = this.collectAndValidateContract(containerScope);
     if (!collected) return;
     const { payload, dateEl } = collected;
 
-    const res = await TunaDB.contracts.createAsync(payload);
+    if (submitBtn) submitBtn.disabled = true;
+    let res;
+    try {
+      res = await TunaDB.contracts.createAsync(payload);
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+
     if (!res.success) {
       if (res.errors?.date && dateEl) TunaValidator.setFieldError(dateEl, res.errors.date);
+      if (res.errors?.time) {
+        const timeEl = root.querySelector('#contract-time');
+        if (timeEl) TunaValidator.setFieldError(timeEl, res.errors.time);
+      }
       TunaApp.showToast(res.error || 'Revisa los datos del formulario.', 'error');
       return;
     }
 
+    // Limpiar la fecha del input antes de refrescar el calendario para no disparar el aviso de fecha ocupada sobre la propia reserva
+    if (dateEl) dateEl.value = '';
     if (Array.isArray(res.bookedDates)) {
       TunaDB.state.bookedDates = res.bookedDates;
       this._bookingCalendar?.refresh?.();
     }
 
-    TunaApp.showToast(`Solicitud registrada (${res.contract.id}). Fecha bloqueada y correo de confirmación enviado.`, 'success');
-    setTimeout(() => {
-      if (TunaDB.auth.getCurrentUser()) {
-        window.location.href = '../cliente/Contratos.html';
-      } else {
-        window.location.href = 'index.html';
-      }
-    }, 900);
+    const contractId = res.contract?.id || 'CTR';
+    const esc = TunaApp.format.esc;
+    const fechaEs = TunaApp.format.date(payload.date);
+    const quoteMoney = TunaApp.format.money(res.contract?.numericPrice ?? payload.numericPrice);
+    const isLogged = Boolean(TunaDB.auth.getCurrentUser());
+
+    TunaApp.showToast(`Solicitud registrada (${contractId}). Fecha reservada correctamente.`, 'success');
+
+    const card = document.getElementById('contract-form-card') || (root !== document ? root : null);
+    if (card) {
+      card.innerHTML = `
+        <div class="p-16 bg-soft border-line rounded-12 d-flex flex-column gap-12" role="status" aria-live="polite">
+          <div class="d-flex items-center gap-12 flex-wrap">
+            <span class="badge-estado badge-estado--ok">Solicitud recibida</span>
+            <strong class="fs-18 c-ink">Referencia: ${esc(contractId)}</strong>
+          </div>
+          <p class="m-0 fs-14 c-ink-2">Hemos registrado tu solicitud de actuación y reservado la fecha en nuestra agenda. Nos pondremos en contacto contigo muy pronto para confirmar todos los detalles.</p>
+          <div class="bg-card border-line rounded-8 p-14 d-grid cols-2 gap-12 rejilla-movil fs-13">
+            <div><span class="c-muted d-block fs-11">Evento</span><strong>${esc(payload.serviceLabel)}</strong></div>
+            <div><span class="c-muted d-block fs-11">Fecha y hora</span><strong>${esc(fechaEs)} · ${esc(payload.time)} h</strong></div>
+            <div><span class="c-muted d-block fs-11">Lugar</span><strong>${esc(payload.location)}</strong></div>
+            <div><span class="c-muted d-block fs-11">Presupuesto estimado</span><strong class="c-accent">${esc(quoteMoney)}</strong></div>
+          </div>
+          <p class="m-0 fs-12 c-muted">Para cualquier consulta urgente puedes llamarnos al <a class="fw-600 td-underline" href="tel:685995510">685 99 55 10</a> indicando el código <strong>${esc(contractId)}</strong>.</p>
+          <div class="d-flex gap-12 flex-wrap mt-4">
+            ${isLogged ? `<a class="btn btn-primary" href="../cliente/Contratos.html">Ver en Mis contrataciones</a>` : `<a class="btn btn-primary" href="Contratacion.html">Volver a Contratación</a>`}
+            <a class="btn btn-outline" href="FormularioContratacion.html">Solicitar otra fecha</a>
+            <a class="btn btn-outline" href="index.html">Ir al inicio</a>
+          </div>
+        </div>
+      `;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   },
 
   async submitJoinForm(event, containerScope) {
     if (event) event.preventDefault();
     const root = containerScope || document;
+    const submitBtn = root.querySelector('button.btn-primary, button[type="button"]');
+    if (submitBtn?.disabled) return;
+
     TunaValidator.clearAllErrors(root);
 
     const nameEl  = root.querySelector('#join-name') || root.querySelector('input[type="text"]');
@@ -408,9 +594,13 @@ const TunaForms = {
     const privEl  = root.querySelector('input[type="checkbox"]');
 
     let ok = true;
-    if (nameEl && !TunaValidator.validatePersonName(nameEl, 'Tu nombre y apellidos', 3)) ok = false;
+    if (nameEl && !TunaValidator.validatePersonName(nameEl, 'Tu nombre y apellidos', 3, 120)) ok = false;
     if (emailEl && !TunaValidator.validateEmail(emailEl)) ok = false;
     if (telEl && !TunaValidator.validatePhone(telEl, false)) ok = false;
+    if (expEl && expEl.value.trim().length > 1000) {
+      TunaValidator.setFieldError(expEl, 'La experiencia musical no puede superar los 1.000 caracteres.');
+      ok = false;
+    }
     if (privEl && !privEl.checked) {
       TunaValidator.setFieldError(privEl.parentElement, 'Debes aceptar la Política de Privacidad para enviar tus datos personales.');
       ok = false;
@@ -421,27 +611,50 @@ const TunaForms = {
       return;
     }
 
-    const res = await TunaDB.members.applyJoinAsync({
-      nombre: nameEl?.value.trim() || 'Aspirante',
-      email: emailEl?.value.trim() || 'aspirante@ual.es',
-      telefono: TunaValidator.getPhoneValue(telEl),
-      instrumento: instEl?.value || 'Guitarra',
-      experiencia: expEl?.value.trim() || '',
-      privacidad: true
-    });
+    if (submitBtn) submitBtn.disabled = true;
+    let res;
+    try {
+      res = await TunaDB.members.applyJoinAsync({
+        nombre: nameEl?.value.trim() || 'Aspirante',
+        email: emailEl?.value.trim() || 'aspirante@ual.es',
+        telefono: TunaValidator.getPhoneValue(telEl),
+        instrumento: instEl?.value || 'Guitarra',
+        experiencia: expEl?.value.trim() || '',
+        privacidad: true
+      });
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
 
     if (!res.success) {
       TunaApp.showToast(res.error || 'Error al registrar la solicitud.', 'error');
       return;
     }
 
-    TunaApp.showToast(`Solicitud guardada en MySQL (#${res.applicationId}). Te esperamos en el Edificio CAE`, 'success');
-    const successBox = document.getElementById('join-success-banner');
-    if (successBox) successBox.style.display = 'block';
+    const applicantName = nameEl?.value.trim() || '';
+    TunaApp.showToast(`¡Solicitud enviada (#${res.applicationId})! Te esperamos en el Edificio CAE.`, 'success');
+
+    let successBox = document.getElementById('join-success-banner');
+    if (!successBox && root !== document) {
+      successBox = document.createElement('div');
+      successBox.id = 'join-success-banner';
+      successBox.className = 'p-14 bg-soft border-line rounded-8 fs-13 c-ink';
+      successBox.setAttribute('role', 'status');
+      root.insertBefore(successBox, root.firstChild);
+    }
+    if (successBox) {
+      successBox.style.display = 'block';
+      successBox.innerHTML = `
+        <strong class="c-accent d-block mb-4">✓ Solicitud registrada (#${TunaApp.format.esc(String(res.applicationId))})</strong>
+        Gracias${applicantName ? `, <strong>${TunaApp.format.esc(applicantName)}</strong>` : ''}. Hemos recibido tus datos y avisado a la Tuna. Puedes pasarte también por nuestros ensayos en el <strong>Edificio CAE (Universidad de Almería)</strong> los martes (20:00–22:00) y jueves (19:00–21:00).
+      `;
+      successBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
     if (nameEl) nameEl.value = '';
     if (emailEl) emailEl.value = '';
     if (telEl) telEl.value = '';
     if (expEl) expEl.value = '';
+    if (privEl) privEl.checked = false;
   },
 
   async submitLoginForm(event) {
@@ -503,15 +716,21 @@ const TunaForms = {
     const privCheck   = root.querySelector('input[type="checkbox"]');
 
     let ok = true;
-    if (!TunaValidator.validatePersonName(nombreEl, 'El nombre', 2)) ok = false;
-    if (!TunaValidator.validatePersonName(apellidosEl, 'Los apellidos', 2)) ok = false;
+    if (!TunaValidator.validatePersonName(nombreEl, 'El nombre', 2, 80)) ok = false;
+    if (!TunaValidator.validatePersonName(apellidosEl, 'Los apellidos', 2, 120)) ok = false;
     if (dniEl && !TunaValidator.validateDni(dniEl, true)) ok = false;
     if (fnacEl && !TunaValidator.validateBirthDate(fnacEl, true)) ok = false;
     if (!TunaValidator.validateEmail(emailEl)) ok = false;
     if (!TunaValidator.validatePhone(telEl, true)) ok = false;
-    if (dirEl && dirEl.value.trim().length < 5) {
-      TunaValidator.setFieldError(dirEl, 'Introduce tu dirección fiscal completa para la factura.');
-      ok = false;
+    if (dirEl) {
+      const dirTrim = dirEl.value.trim();
+      if (dirTrim.length < 5) {
+        TunaValidator.setFieldError(dirEl, 'Introduce tu dirección fiscal completa para la factura.');
+        ok = false;
+      } else if (dirTrim.length > 200) {
+        TunaValidator.setFieldError(dirEl, 'La dirección fiscal no puede superar los 200 caracteres.');
+        ok = false;
+      }
     }
     if (!TunaValidator.validateStrongPassword(passEl, 6)) ok = false;
     if (pass2El && pass2El.value !== passEl.value) {
@@ -528,21 +747,28 @@ const TunaForms = {
       return;
     }
 
-    const res = await TunaDB.auth.registerAsync({
-      nombre: nombreEl.value.trim(),
-      apellidos: apellidosEl.value.trim(),
-      dni: dniEl ? dniEl.value.trim().toUpperCase() : '',
-      fecha_nacimiento: fnacEl ? fnacEl.value : '',
-      direccion: dirEl ? dirEl.value.trim() : '',
-      email: emailEl.value.trim(),
-      telefono: TunaValidator.getPhoneValue(telEl),
-      password: passEl.value,
-      passwordConfirm: pass2El ? pass2El.value : passEl.value,
-      privacidad: true
-    });
+    const submitBtn = root.querySelector('button.btn-primary, button[type="button"]');
+    if (submitBtn) submitBtn.disabled = true;
+    let res;
+    try {
+      res = await TunaDB.auth.registerAsync({
+        nombre: nombreEl.value.trim(),
+        apellidos: apellidosEl.value.trim(),
+        dni: dniEl ? dniEl.value.trim().toUpperCase() : '',
+        fecha_nacimiento: fnacEl ? fnacEl.value : '',
+        direccion: dirEl ? dirEl.value.trim() : '',
+        email: emailEl.value.trim(),
+        telefono: TunaValidator.getPhoneValue(telEl),
+        password: passEl.value,
+        passwordConfirm: pass2El ? pass2El.value : passEl.value,
+        privacidad: true
+      });
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
 
     if (res.success) {
-      TunaApp.showToast(`Cuenta creada en MySQL para ${res.user.nombre}`, 'success');
+      TunaApp.showToast(`Cuenta creada para ${res.user.nombre}`, 'success');
       const nextParam = new URLSearchParams(window.location.search).get('next');
       const dest = (nextParam && /^[A-Za-z0-9_.\-]+\.html(\?[A-Za-z0-9_=&%.\-]*)?$/.test(nextParam)) ? nextParam : '../cliente/index.html';
       setTimeout(() => { window.location.href = dest; }, 550);
@@ -574,6 +800,7 @@ const TunaForms = {
       if (!TunaValidator.validateEmail(el('reset-email'))) return;
       if (await send(el('reset-send'), 'requestPasswordReset', { email: el('reset-email').value.trim() })) el('reset-sent').hidden = false;
     });
+    this._bindEnterToSubmit(el('reset-request'), () => el('reset-send').click());
 
     el('reset-save').addEventListener('click', async () => {
       TunaValidator.clearAllErrors(el('reset-confirm'));
@@ -585,6 +812,7 @@ const TunaForms = {
       const ok = await send(el('reset-save'), 'resetPassword', { token, newPassword: el('reset-pass').value, confirmPassword: el('reset-pass2').value });
       if (ok) setTimeout(() => { window.location.href = 'Acceso.html'; }, 1200);
     });
+    this._bindEnterToSubmit(el('reset-confirm'), () => el('reset-save').click());
   },
 
   bindAccountPages() {
@@ -612,42 +840,63 @@ const TunaForms = {
 
       const btn = document.querySelector('main button[type="button"]');
       if (btn) {
-        btn.addEventListener('click', async () => {
+        const saveProfile = async () => {
+          if (btn.disabled) return;
           TunaValidator.clearAllErrors(document);
           let ok = true;
-          if (!TunaValidator.validatePersonName(nomEl, 'El nombre', 2)) ok = false;
-          if (!TunaValidator.validatePersonName(apeEl, 'Los apellidos', 2)) ok = false;
+          if (!TunaValidator.validatePersonName(nomEl, 'El nombre', 2, 80)) ok = false;
+          if (!TunaValidator.validatePersonName(apeEl, 'Los apellidos', 2, 120)) ok = false;
           if (dniEl && !TunaValidator.validateDni(dniEl, false)) ok = false;
           if (fnacEl && !TunaValidator.validateBirthDate(fnacEl, false)) ok = false;
           if (!TunaValidator.validateEmail(mailEl)) ok = false;
           if (!TunaValidator.validatePhone(telEl, false)) ok = false;
+          if (dirEl && dirEl.value.trim().length > 200) {
+            TunaValidator.setFieldError(dirEl, 'La dirección fiscal no puede superar los 200 caracteres.');
+            ok = false;
+          }
           if (!ok) return;
 
-          const res = await TunaDB.users.updateProfileAsync({
+          const profilePayload = {
             nombre: nomEl.value.trim(),
             apellidos: apeEl.value.trim(),
-            dni: dniEl ? dniEl.value.trim().toUpperCase() : '',
-            fecha_nacimiento: fnacEl ? fnacEl.value : '',
-            direccion: dirEl ? dirEl.value.trim() : '',
             email: mailEl.value.trim(),
             telefono: TunaValidator.getPhoneValue(telEl)
-          });
+          };
+          if (dniEl) profilePayload.dni = dniEl.value.trim().toUpperCase();
+          if (fnacEl) profilePayload.fecha_nacimiento = fnacEl.value;
+          if (dirEl) profilePayload.direccion = dirEl.value.trim();
+
+          btn.disabled = true;
+          let res;
+          try {
+            res = await TunaDB.users.updateProfileAsync(profilePayload);
+          } finally {
+            btn.disabled = false;
+          }
           if (res.success) {
-            TunaApp.showToast('Información personal actualizada en MySQL.', 'success');
+            TunaApp.showToast('Información personal actualizada correctamente.', 'success');
             setTimeout(() => { window.location.href = 'Cuenta.html'; }, 600);
           } else {
+            if (res.errors?.email && mailEl) TunaValidator.setFieldError(mailEl, res.errors.email);
+            if (res.errors?.dni && dniEl) TunaValidator.setFieldError(dniEl, res.errors.dni);
             TunaApp.showToast(res.error || 'No se pudieron actualizar los datos.', 'error');
           }
-        });
+        };
+        btn.addEventListener('click', saveProfile);
+        this._bindEnterToSubmit(document.querySelector('main section'), saveProfile);
       }
     }
 
     if (page === 'CuentaPassword.html') {
       const passInputs = document.querySelectorAll('main input[type="password"]');
       const [curEl, newEl, repEl] = passInputs;
+      if (curEl && !curEl.id) curEl.id = 'pwd-current';
+      if (newEl && !newEl.id) newEl.id = 'pwd-new';
+      if (repEl && !repEl.id) repEl.id = 'pwd-confirm';
       const btn = document.querySelector('main button[type="button"]');
       if (btn && curEl && newEl && repEl) {
-        btn.addEventListener('click', async () => {
+        const savePassword = async () => {
+          if (btn.disabled) return;
           TunaValidator.clearAllErrors(document);
           let ok = true;
           if (!curEl.value) {
@@ -661,20 +910,28 @@ const TunaForms = {
           }
           if (!ok) return;
 
-          const res = await TunaDB.users.changePasswordAsync({
-            currentPassword: curEl.value,
-            newPassword: newEl.value,
-            confirmPassword: repEl.value
-          });
+          btn.disabled = true;
+          let res;
+          try {
+            res = await TunaDB.users.changePasswordAsync({
+              currentPassword: curEl.value,
+              newPassword: newEl.value,
+              confirmPassword: repEl.value
+            });
+          } finally {
+            btn.disabled = false;
+          }
           if (res.success) {
-            TunaApp.showToast('Contraseña cifrada con Bcrypt actualizada en MySQL.', 'success');
+            TunaApp.showToast('Contraseña actualizada correctamente.', 'success');
             curEl.value = ''; newEl.value = ''; repEl.value = '';
             setTimeout(() => { window.location.href = 'Cuenta.html'; }, 700);
           } else {
             if (res.errors?.currentPassword) TunaValidator.setFieldError(curEl, res.errors.currentPassword);
             TunaApp.showToast(res.error || 'No se pudo cambiar la contraseña.', 'error');
           }
-        });
+        };
+        btn.addEventListener('click', savePassword);
+        this._bindEnterToSubmit(document.querySelector('main section'), savePassword);
       }
     }
   },
@@ -705,36 +962,53 @@ const TunaForms = {
       if (priv && priv.parentElement) {
         priv.parentElement.innerHTML = `<input type="checkbox" id="reg-privacidad"> <span>Acepto los términos y la <a class="td-underline fw-600" href="PoliticaPrivacidad.html" target="_blank">Política de Privacidad</a></span>`;
       }
-      if (btn) btn.addEventListener('click', (e) => this.submitRegisterForm(e, card));
+      if (btn) {
+        btn.addEventListener('click', (e) => this.submitRegisterForm(e, card));
+        this._bindEnterToSubmit(card, (e) => this.submitRegisterForm(e, card));
+      }
     }
 
     if (page === 'Formulario.html') {
       const card = document.querySelector('main section');
       const sel = card?.querySelector('select:not(.phone-prefix-select)');
       if (sel && !sel.id) sel.id = 'join-instrument';
-      if (sel && sel.options.length <= 1) {
-        sel.innerHTML = ['Guitarra', 'Bandurria', 'Laúd', 'Pandero', 'Acordeón', 'Voz', 'Otro']
-          .map(i => `<option value="${i}">${i}</option>`).join('');
+      if (sel) {
+        const baseInstruments = ['Guitarra', 'Bandurria', 'Laúd', 'Pandero', 'Acordeón', 'Voz'];
+        const dynamicInstruments = (TunaDB.members?.getAll?.() || [])
+          .map((m) => (m.instrument || '').trim())
+          .filter((inst) => inst && !baseInstruments.includes(inst) && inst !== 'Otro');
+        const allInstruments = [...baseInstruments, ...new Set(dynamicInstruments), 'Otro'];
+        sel.innerHTML = allInstruments.map((i) => `<option value="${TunaApp.format.esc(i)}">${TunaApp.format.esc(i)}</option>`).join('');
       }
       const priv = card?.querySelector('input[type="checkbox"]');
       if (priv && priv.parentElement) {
         priv.parentElement.innerHTML = `<input type="checkbox" id="join-privacidad"> <span>Acepto el tratamiento de mis datos según la <a class="td-underline fw-600" href="PoliticaPrivacidad.html" target="_blank">Política de Privacidad</a></span>`;
       }
       const btn = card?.querySelector('button[type="button"]');
-      if (btn) btn.addEventListener('click', (e) => this.submitJoinForm(e, card));
+      if (btn) {
+        btn.addEventListener('click', (e) => this.submitJoinForm(e, card));
+        this._bindEnterToSubmit(card, (e) => this.submitJoinForm(e, card));
+      }
     }
 
     if (page === 'RecuperarContrasena.html') this.initPasswordReset();
 
     if (page === 'AccesoContratacion.html') {
-      // Mantener la fecha del calendario en los enlaces de registro e invitado
-      const fecha = new URLSearchParams(window.location.search).get('fecha');
-      if (fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
-        const q = `fecha=${encodeURIComponent(fecha)}`;
+      // Mantener la fecha del calendario y/o tipo de servicio en los enlaces de registro e invitado
+      const params = new URLSearchParams(window.location.search);
+      const forward = new URLSearchParams();
+      const fecha = params.get('fecha');
+      const servicio = params.get('servicio');
+      if (fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha)) forward.set('fecha', fecha);
+      if (servicio && ['serenata', 'boda', 'privado', 'evento', 'academico', 'certamen'].includes(servicio)) {
+        forward.set('servicio', servicio === 'evento' ? 'privado' : servicio);
+      }
+      const qs = forward.toString();
+      if (qs) {
         const guest = document.getElementById('ctr-guest-link');
-        if (guest) guest.href = `FormularioContratacion.html?${q}`;
+        if (guest) guest.href = `FormularioContratacion.html?${qs}`;
         const reg = document.getElementById('ctr-register-link');
-        if (reg) reg.href = `Registro.html?next=${encodeURIComponent(`FormularioContratacion.html?${q}`)}`;
+        if (reg) reg.href = `Registro.html?next=${encodeURIComponent(`FormularioContratacion.html?${qs}`)}`;
       }
     }
 
@@ -746,12 +1020,36 @@ const TunaForms = {
     }
 
     if (page === 'FormularioContratacion.html') {
-      document.getElementById('contract-contact').hidden = Boolean(TunaDB.auth.getCurrentUser());
+      const currentUser = TunaDB.auth.getCurrentUser();
+      const contactBox = document.getElementById('contract-contact');
+      if (contactBox) {
+        if (!currentUser) {
+          contactBox.hidden = false;
+        } else if (!currentUser.telefono) {
+          // Si el cliente registrado no tiene teléfono guardado en su perfil, pedir solo el teléfono
+          contactBox.hidden = false;
+          const nameWrap = document.getElementById('contract-name')?.closest('.campo');
+          const emailWrap = document.getElementById('contract-email')?.closest('.campo');
+          if (nameWrap) nameWrap.hidden = true;
+          if (emailWrap) emailWrap.hidden = true;
+        } else {
+          contactBox.hidden = true;
+        }
+      }
       const card = document.getElementById('contract-form-card') || document.querySelector('main section');
+      const urlParams = new URLSearchParams(window.location.search);
       const dateInput = card?.querySelector('input[type="date"]');
-      const urlDate = new URLSearchParams(window.location.search).get('fecha');
+      const urlDate = urlParams.get('fecha');
       if (dateInput && urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
         dateInput.value = urlDate;
+      }
+      const serviceSelect = document.getElementById('contract-service-type');
+      const urlService = urlParams.get('servicio');
+      if (serviceSelect && urlService) {
+        const mapped = urlService === 'evento' ? 'privado' : urlService;
+        if ([...serviceSelect.options].some((o) => o.value === mapped)) {
+          serviceSelect.value = mapped;
+        }
       }
       const calEl = document.getElementById('booking-calendar-container');
       if (calEl && window.TunaCalendar) {
@@ -768,13 +1066,22 @@ const TunaForms = {
       const addCartBtn = document.getElementById('btn-add-contract-cart');
       if (addCartBtn) addCartBtn.addEventListener('click', (e) => this.addContractToCart(e, card));
       const submitBtn = document.getElementById('btn-submit-contract') || card?.querySelector('button[type="button"]');
-      if (submitBtn && submitBtn !== addCartBtn) submitBtn.addEventListener('click', (e) => this.submitContractForm(e, card));
+      if (submitBtn && submitBtn !== addCartBtn) {
+        submitBtn.addEventListener('click', (e) => this.submitContractForm(e, card));
+        this._bindEnterToSubmit(card, (e) => this.submitContractForm(e, card));
+      }
       this.calculateQuote();
     }
 
-    // El aviso se quita al escribir: si se quitara al perder el foco, el botón se movería y se perdería el clic
+    // El aviso se quita al escribir o cambiar selección (incluidas casillas de privacidad envueltas en <label>)
     document.addEventListener('input', (e) => {
       if (e.target.classList?.contains('input-invalid')) TunaValidator.clearFieldError(e.target);
+    });
+    document.addEventListener('change', (e) => {
+      if (e.target.classList?.contains('input-invalid')) TunaValidator.clearFieldError(e.target);
+      if (e.target.type === 'checkbox' && e.target.parentElement?.classList?.contains('input-invalid')) {
+        TunaValidator.clearFieldError(e.target.parentElement);
+      }
     });
 
     // Añadir selector de prefijo telefónico internacional en todos los campos tel
@@ -798,8 +1105,47 @@ const TunaForms = {
       { code: '+57', label: 'CO +57' },
     ];
 
-    document.querySelectorAll('main input[type="tel"]').forEach((input) => {
+    document.querySelectorAll('main input[type="tel"]').forEach((input, idx) => {
       if (input.closest('.phone-input-group')) return;
+
+      if (!input.id) input.id = `tuna-tel-${idx + 1}`;
+
+      // Si el input está envuelto en <label class="campo">, convertir ese contenedor en <div class="campo">
+      // y vincular explícitamente su etiqueta al <input type="tel"> para que:
+      // 1) Al pulsar "Teléfono" el foco vaya al número y no al desplegable de prefijo
+      // 2) Los lectores de pantalla anuncien el nombre del campo teléfono
+      // 3) No quede un <div> ni dos controles dentro de un <label> (HTML5 válido)
+      let labelText = input.getAttribute('aria-label') || '';
+      const outerLabel = input.closest('label');
+      if (outerLabel) {
+        const etiquetaSpan = outerLabel.querySelector('.etiqueta');
+        labelText = (etiquetaSpan ? etiquetaSpan.textContent : outerLabel.textContent || '').replace(/\s+/g, ' ').trim();
+        const fieldDiv = document.createElement('div');
+        for (const attr of outerLabel.attributes) {
+          if (attr.name !== 'for') fieldDiv.setAttribute(attr.name, attr.value);
+        }
+        while (outerLabel.firstChild) {
+          fieldDiv.appendChild(outerLabel.firstChild);
+        }
+        if (etiquetaSpan) {
+          const explicitLabel = document.createElement('label');
+          explicitLabel.className = etiquetaSpan.className;
+          explicitLabel.setAttribute('for', input.id);
+          explicitLabel.innerHTML = etiquetaSpan.innerHTML;
+          etiquetaSpan.replaceWith(explicitLabel);
+        }
+        outerLabel.replaceWith(fieldDiv);
+      } else {
+        const explicit = document.querySelector(`label[for="${CSS.escape(input.id)}"]`) || input.parentElement?.querySelector('label');
+        if (explicit) {
+          if (!explicit.getAttribute('for')) explicit.setAttribute('for', input.id);
+          labelText = (explicit.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+      }
+
+      if (!input.getAttribute('aria-label')) {
+        input.setAttribute('aria-label', labelText || 'Teléfono de contacto');
+      }
 
       const wrap = document.createElement('div');
       wrap.className = 'phone-input-group';

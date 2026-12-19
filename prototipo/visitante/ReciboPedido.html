@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Paso 5: Recibo Oficial de Pedido — Tuna de la Facultad de Derecho de Almería</title>
-  <link rel="stylesheet" href="../css/styles.css">
-  <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="stylesheet" href="../css/styles.css?v=2026121901">
+  <link rel="stylesheet" href="../css/componentes.css?v=2026121901">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
   <style>
     @media print {
@@ -72,41 +72,40 @@
       <!-- COLUMNA PRINCIPAL (IZQUIERDA) -->
       <main class="checkout-main-col">
         
-        <!-- BANNER DE CELEBRACIÓN Y ÉXITO -->
-        <div class="bg-verde-8 border-2-verde rounded-8 p-22-24 d-flex items-center gap-16">
-          
-          <div>
-            <h1 class="m-0 fs-22 c-1e5a2d font-serif">
-              Tu pedido está confirmado
+        <!-- BANNER DE ESTADO DEL RECIBO -->
+        <div class="bg-verde-8 border-2-verde rounded-8 p-22-24 d-flex items-center gap-16" id="receipt-status-banner" role="status" aria-live="polite">
+          <div class="min-w-0">
+            <h1 class="m-0 fs-22 c-1e5a2d font-serif" id="receipt-banner-title">
+              Comprobando estado del pedido…
             </h1>
-            <p class="m-4-0-0 fs-13_5 c-ink-2">
-              Hemos recibido tu solicitud y se ha generado tu recibo oficial. En breve recibirás un email con los detalles de seguimiento.
+            <p class="m-4-0-0 fs-13_5 c-ink-2" id="receipt-banner-desc">
+              Cargando los datos de tu recibo y factura oficial.
             </p>
           </div>
         </div>
 
         <!-- JUSTIFICANTE OFICIAL IMPRIMIBLE -->
-        <section class="tuna-card p-28 border-line">
+        <section class="tuna-card p-20 border-line min-w-0" id="receipt-invoice-card">
           
           <!-- Encabezado del Recibo / Factura -->
-          <div class="d-flex justify-between items-start flex-wrap gap-18 border-b-2-line pb-20">
-            <div class="d-flex items-center gap-12">
-              <img class="h-52" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
-              <div>
+          <div class="d-flex justify-between items-start flex-wrap gap-16 border-b-2-line pb-20">
+            <div class="d-flex items-start gap-12 flex-wrap min-w-0">
+              <img class="h-52 flex-none" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
+              <div class="min-w-0">
                 <strong class="d-block fs-15 c-ink">Tuna de la Facultad de Derecho de Almería</strong>
-                <span class="fs-11_5 c-muted d-block">Asociación Musical Universitaria · CIF/NIF: G-04199326</span>
+                <span class="fs-11_5 c-muted d-block">Asociación Musical Universitaria · CIF/NIF: G-04199329</span>
                 <span class="fs-11_5 c-muted d-block">Domicilio fiscal: Edificio CAE, Ctra. de Sacramento s/n · Universidad de Almería</span>
-                <span class="fs-11_5 c-muted d-block">04120 La Cañada de San Urbano, Almería (España) · Tel: 685 99 55 10 · tunaderechoalmeria@hotmail.es</span>
+                <span class="fs-11_5 c-muted d-block">04120 La Cañada de San Urbano, Almería (España) · Tel: 685 99 55 10</span>
               </div>
             </div>
 
-            <div class="text-right">
+            <div class="min-w-0">
               <span class="badge-gold fs-11" id="receipt-order-badge">Factura emitida</span>
               <h2 class="m-6-0-2 fs-20 c-accent font-monospace" id="receipt-invoice-number">
-                FAC-2026-0001
+                —
               </h2>
-              <span class="fs-12 c-muted d-block">Pedido: <strong id="receipt-order-id">PED-2026-003</strong></span>
-              <span class="fs-12 c-muted d-block">Fecha emisión: <strong id="receipt-order-date">08/11/2026</strong></span>
+              <span class="fs-12 c-muted d-block">Pedido: <strong id="receipt-order-id">—</strong></span>
+              <span class="fs-12 c-muted d-block">Fecha emisión: <strong id="receipt-order-date">—</strong></span>
             </div>
           </div>
 
@@ -194,7 +193,7 @@
             </div>
 
             <div class="d-flex gap-10 flex-wrap">
-              <a href="../cliente/Pedidos.html" class="btn btn-outline fs-13 p-10-18">
+              <a href="../cliente/Pedidos.html" id="receipt-panel-orders-btn" class="btn btn-outline fs-13 p-10-18">
                 Ver en mi panel de pedidos
               </a>
               <a href="Catalogo.html" class="btn btn-gold fs-13 p-10-18">
@@ -285,7 +284,7 @@
     <div class="footer-grid">
       <div class="footer-col">
         <div class="footer-marca">
-          <img class="footer-logo" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
+          <img class="footer-logo" src="../assets/img/logo_corporativo_claro.svg" alt="Tuna de Derecho">
         </div>
         <p>
           Agrupación musical tradicional universitaria de la <strong>Facultad de Derecho de la Universidad de Almería</strong>. Fundada en el verano de 1993. Portadora de la alegría, la música y el buen hacer estudiantil.
@@ -337,8 +336,8 @@
 
   <!-- Scripts modulares -->
   <script src="../api.php?controller=bootstrap&action=state"></script>
-  <script src="../js/db.js"></script>
-  <script src="../js/main.js"></script>
-  <script src="../js/cart.js"></script>
+  <script src="../js/db.js?v=2026121901"></script>
+  <script src="../js/main.js?v=2026121901"></script>
+  <script src="../js/cart.js?v=2026121901"></script>
 </body>
 </html>

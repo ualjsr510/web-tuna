@@ -76,8 +76,8 @@ const TunaAdmin = {
       const auditHtml = `
         <section class="border-line bg-card p-16 d-flex flex-column gap-10" id="admin-audit-section">
           <div class="d-flex justify-between items-center flex-wrap gap-8">
-            <h2 class="titulo-bloque">Registro de Auditoría de Seguridad (MySQL · tabla <code>auditoria_seguridad</code>)</h2>
-            <span class="badge badge-ok">${TunaDB.state.connectedMysql ? 'MySQL Activo' : 'Modo Local'}</span>
+            <h2 class="titulo-bloque">Actividad reciente</h2>
+            <span class="badge badge-ok">${TunaDB.state.connectedMysql ? 'Conectado' : 'Sin conexión'}</span>
           </div>
           <div class="table-responsive-wrap">
             <table class="tabla">
@@ -133,28 +133,28 @@ const TunaAdmin = {
         <form id="admin-home-settings-form" class="d-flex flex-column gap-10">
           <label class="d-flex flex-column gap-4 fs-12 fw-600">
             <span>Subtítulo superior</span>
-            <input type="text" id="home-cfg-subtitulo" class="campo" maxlength="120" value="${f.esc(cfg.portada_subtitulo || '')}" required>
+            <input type="text" id="home-cfg-subtitulo" class="control" maxlength="120" value="${f.esc(cfg.portada_subtitulo || '')}" required>
           </label>
           <label class="d-flex flex-column gap-4 fs-12 fw-600">
             <span>Título principal</span>
-            <input type="text" id="home-cfg-titulo" class="campo" maxlength="140" value="${f.esc(cfg.portada_titulo || '')}" required>
+            <input type="text" id="home-cfg-titulo" class="control" maxlength="140" value="${f.esc(cfg.portada_titulo || '')}" required>
           </label>
           <label class="d-flex flex-column gap-4 fs-12 fw-600">
             <span>Descripción destacada</span>
-            <textarea id="home-cfg-desc" class="campo" rows="2" maxlength="260" required>${f.esc(cfg.portada_descripcion || '')}</textarea>
+            <textarea id="home-cfg-desc" class="control h-80 p-8-10" rows="2" maxlength="260" required>${f.esc(cfg.portada_descripcion || '')}</textarea>
           </label>
-          <div class="d-grid cols-3 gap-10">
+          <div class="d-grid cols-3 gap-10 rejilla-movil">
             <label class="d-flex flex-column gap-4 fs-12 fw-600">
               <span>Galardones</span>
-              <input type="text" id="home-cfg-galardones" class="campo" maxlength="20" value="${f.esc(cfg.galardones || '')}" required>
+              <input type="text" id="home-cfg-galardones" class="control" maxlength="20" value="${f.esc(cfg.galardones || '')}" required>
             </label>
             <label class="d-flex flex-column gap-4 fs-12 fw-600">
               <span>Álbumes</span>
-              <input type="text" id="home-cfg-albumes" class="campo" maxlength="20" value="${f.esc(cfg.albumes_grabados || '')}" required>
+              <input type="text" id="home-cfg-albumes" class="control" maxlength="20" value="${f.esc(cfg.albumes_grabados || '')}" required>
             </label>
             <label class="d-flex flex-column gap-4 fs-12 fw-600">
               <span>Rondas / bodas</span>
-              <input type="text" id="home-cfg-rondas" class="campo" maxlength="20" value="${f.esc(cfg.rondas_bodas || '')}" required>
+              <input type="text" id="home-cfg-rondas" class="control" maxlength="20" value="${f.esc(cfg.rondas_bodas || '')}" required>
             </label>
           </div>
           <div class="d-flex gap-10 items-center">
@@ -174,21 +174,21 @@ const TunaAdmin = {
           <div class="d-grid cols-2 gap-10">
             <label class="d-flex flex-column gap-4 fs-12 fw-600">
               <span>Título de la actuación</span>
-              <input type="text" id="perf-titulo" class="campo" maxlength="150" placeholder="Ej. Ronda de Primavera" required>
+              <input type="text" id="perf-titulo" class="control" maxlength="150" placeholder="Ej. Ronda de Primavera" required>
             </label>
             <label class="d-flex flex-column gap-4 fs-12 fw-600">
               <span>Lugar</span>
-              <input type="text" id="perf-lugar" class="campo" maxlength="150" placeholder="Ej. Plaza de la Catedral" required>
+              <input type="text" id="perf-lugar" class="control" maxlength="150" placeholder="Ej. Plaza de la Catedral" required>
             </label>
           </div>
           <div class="d-grid cols-2 gap-10">
             <label class="d-flex flex-column gap-4 fs-12 fw-600">
               <span>Fecha</span>
-              <input type="date" id="perf-fecha" class="campo" required>
+              <input type="date" id="perf-fecha" class="control" required>
             </label>
             <label class="d-flex flex-column gap-4 fs-12 fw-600">
               <span>Hora</span>
-              <input type="time" id="perf-hora" class="campo" value="20:30">
+              <input type="time" id="perf-hora" class="control" value="20:30">
             </label>
           </div>
           <label class="d-flex items-center gap-8 fs-12">
@@ -235,7 +235,7 @@ const TunaAdmin = {
         TunaApp.showToast(res.error || 'No se pudo actualizar la portada.', 'error');
         return;
       }
-      TunaApp.showToast('Información de la portada guardada en MySQL', 'success');
+      TunaApp.showToast('Información de la portada guardada', 'success');
     });
 
     const perfForm = section.querySelector('#admin-perf-form');
@@ -264,7 +264,7 @@ const TunaAdmin = {
       const items = TunaDB.home.getPerformances();
       perfRows.innerHTML = items.map((p) => `
         <tr>
-          <td class="ws-nowrap fs-12">${f.esc(p.fecha)}${p.hora ? ` · ${f.esc(p.hora)}` : ''}</td>
+          <td class="ws-nowrap fs-12">${f.esc(f.date(p.fecha))}${p.hora ? ` · ${f.esc(p.hora)}` : ''}</td>
           <td class="fs-12"><strong>${f.esc(p.titulo)}</strong><br><span class="c-muted">${f.esc(p.lugar)}</span></td>
           <td class="fs-12">${p.publica ? '<span class="badge badge-ok">Visible</span>' : '<span class="badge">Oculta</span>'}</td>
           <td class="ws-nowrap">
@@ -300,6 +300,8 @@ const TunaAdmin = {
       const delBtn = e.target.closest('[data-perf-del]');
       if (delBtn) {
         const id = Number(delBtn.getAttribute('data-perf-del'));
+        const perf = TunaDB.home.getPerformances().find((p) => p.id === id);
+        if (!confirm(`¿Borrar la actuación «${perf?.titulo || ''}» de la agenda?`)) return;
         const res = await TunaDB.home.deletePerformanceAsync(id);
         if (!res.success) {
           TunaApp.showToast(res.error || 'No se pudo eliminar la actuación.', 'error');
@@ -331,7 +333,7 @@ const TunaAdmin = {
       }
       resetPerfForm();
       drawPerformances();
-      TunaApp.showToast(id > 0 ? 'Actuación actualizada en MySQL' : 'Nueva actuación añadida a la portada', 'success');
+      TunaApp.showToast(id > 0 ? 'Actuación actualizada' : 'Nueva actuación añadida a la portada', 'success');
     });
   },
 
@@ -604,16 +606,21 @@ const TunaAdmin = {
       `);
       sortSel = document.getElementById('contracts-sort');
       document.getElementById('contracts-export-json')?.addEventListener('click', () => {
-        this.exportJsonFile('contratos_tuna.json', TunaDB.contracts.getAll());
+        this.exportJsonFile('contratos_tuna.json', shownContracts);
       });
     }
 
+    let shownContracts = TunaDB.contracts.getAll();
+    let lastQuery = 0;
     const applyFilter = async () => {
+      const query = ++lastQuery;
       const list = await TunaDB.contracts.filterAsync({
         search: searchInput?.value.trim() || '',
         status: statusSel?.value || 'all',
         sortBy: sortSel?.value || 'recent'
       });
+      if (query !== lastQuery) return; // ha llegado tarde: ya hay otra búsqueda en marcha
+      shownContracts = list;
       TunaApp.format.setCount('admin-contracts-count', list.length, 'contrato encontrado', 'contratos encontrados');
       tbody.innerHTML = this.contractRows(list) || TunaApp.format.emptyRow(6, 'No hay contratos que coincidan con los criterios.');
     };
@@ -630,7 +637,7 @@ const TunaAdmin = {
       btn.disabled = true;
       const res = await TunaDB.contracts.updateStatusAsync(id, nextStatus);
       if (res.success) {
-        TunaApp.showToast(`Contrato ${id} actualizado a «${nextStatus}» en MySQL`, 'success');
+        TunaApp.showToast(`Contrato ${id} actualizado a «${nextStatus}»`, 'success');
         await applyFilter();
         adminCal?.refresh?.();
       } else {
@@ -639,6 +646,50 @@ const TunaAdmin = {
       }
     });
     applyFilter();
+  },
+
+  /** Filas «etiqueta / valor» que se añaden a la ficha de un contrato o pedido. */
+  detailRows(rows) {
+    const esc = TunaApp.format.esc;
+    return rows.filter(([, html]) => html).map(([label, html]) => `<div class="fila-dato"><span class="c-muted">${esc(label)}</span><span>${html}</span></div>`).join('');
+  },
+  contactLinks(email, phone) {
+    const esc = TunaApp.format.esc;
+    const digits = String(phone || '').replace(/[^\d+]/g, '');
+    const wa = digits.replace(/^\+/, '').replace(/^(\d{9})$/, '34$1');
+    return [
+      ['Correo', email ? `<a class="td-underline" href="mailto:${esc(email)}">${esc(email)}</a>` : ''],
+      ['Teléfono', digits ? `<a class="td-underline" href="tel:${esc(digits)}">${esc(phone)}</a> · <a class="td-underline" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : 'No indicado']
+    ];
+  },
+
+  async initJoinPage() {
+    const tbody = document.getElementById('admin-join-tbody');
+    const count = document.getElementById('admin-join-count');
+    const esc = TunaApp.format.esc;
+    const STATES = ['Nueva', 'Contactada', 'Aceptada', 'Descartada'];
+    const render = (list) => {
+      tbody.innerHTML = list.map((a) => `
+        <tr>
+          <td class="tabla-celda">${esc(a.fecha)}</td>
+          <td class="tabla-celda"><strong>${esc(a.nombre)}</strong></td>
+          <td class="tabla-celda"><a class="td-underline" href="mailto:${esc(a.email)}">${esc(a.email)}</a>${a.telefono ? `<br><a class="td-underline" href="tel:${esc(a.telefono.replace(/\s/g, ''))}">${esc(a.telefono)}</a>` : ''}</td>
+          <td class="tabla-celda">${esc(a.instrumento || '—')}</td>
+          <td class="tabla-celda">${esc(a.experiencia || '—')}</td>
+          <td class="tabla-celda"><select class="control" data-join-id="${a.id}" aria-label="Estado de la solicitud de ${esc(a.nombre)}">${STATES.map((s) => `<option${s === a.estado ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
+        </tr>`).join('');
+      count.textContent = list.length ? `${list.length} ${list.length === 1 ? 'solicitud' : 'solicitudes'}` : 'Todavía no ha llegado ninguna solicitud.';
+    };
+    const res = await TunaDB.request('member', 'listJoinApplications', {}, 'GET');
+    if (!res.success) { count.textContent = res.error || 'No se pudieron cargar las solicitudes.'; return; }
+    render(res.applications);
+    tbody.addEventListener('change', async (e) => {
+      const sel = e.target.closest('[data-join-id]');
+      if (!sel) return;
+      const upd = await TunaDB.request('member', 'updateJoinStatus', { id: sel.dataset.joinId, status: sel.value });
+      if (upd.success) { render(upd.applications); TunaApp.showToast('Estado de la solicitud guardado', 'success'); }
+      else TunaApp.showToast(upd.error || 'No se pudo guardar el estado.', 'error');
+    });
   },
 
   renderContractDetail() {
@@ -653,11 +704,22 @@ const TunaAdmin = {
       service: contract.service,
       datetime: `${f.date(contract.date)} ${contract.time || ''}`.trim(),
       location: contract.location,
-      guests: contract.guests,
+      guests: contract.guests ?? 'Sin especificar',
       notes: contract.notes || 'Sin observaciones',
       price: contract.price
     });
     this.fillClientLink(contract.userId, contract.clientName);
+    const clientRow = document.querySelector('[data-field="client"]')?.closest('.fila-dato');
+    clientRow?.insertAdjacentHTML('afterend', this.detailRows(this.contactLinks(contract.email, contract.phone)));
+    const guestsRow = document.querySelector('[data-field="guests"]')?.closest('.fila-dato');
+    guestsRow?.insertAdjacentHTML('afterend', this.detailRows([
+      ['Duración', `${contract.hours} h`],
+      ['Nº de tunos', `${contract.musicians}`],
+      ['Desplazamiento', contract.desplazamiento ? 'Sí, fuera de Almería capital' : 'No'],
+      ['Pago', contract.paidOrderCode
+        ? `<strong>${contract.paidOrderStatus === 'Reembolsado' ? 'Reembolsado' : 'Pagado en la web'}</strong> · <a class="td-underline" href="PedidoDetalle.html?id=${encodeURIComponent(contract.paidOrderCode)}">${f.esc(contract.paidOrderCode)}</a>`
+        : 'Sin pagar (solicitud directa)']
+    ]));
 
     const select = document.getElementById('detail-status');
     const saveBtn = document.getElementById('detail-status-save');
@@ -666,7 +728,8 @@ const TunaAdmin = {
       saveBtn.addEventListener('click', async () => {
         const res = await TunaDB.contracts.updateStatusAsync(contract.id, select.value);
         if (res.success) {
-          TunaApp.showToast(`Contrato ${contract.id} actualizado a «${select.value}» en MySQL`, 'success');
+          TunaApp.showToast(`Contrato ${contract.id} actualizado a «${select.value}»`, 'success');
+          if (select.value !== 'Pendiente') document.getElementById('detail-accept')?.remove();
         } else {
           TunaApp.showToast(res.error || 'No se pudo actualizar el estado del contrato.', 'error');
         }
@@ -676,6 +739,7 @@ const TunaAdmin = {
       if (contract.status === 'Pendiente') {
         const acceptBtn = document.createElement('button');
         acceptBtn.type = 'button';
+        acceptBtn.id = 'detail-accept';
         acceptBtn.className = 'btn btn-gold';
         acceptBtn.textContent = 'Aceptar contrato';
         acceptBtn.addEventListener('click', async () => {
@@ -684,7 +748,7 @@ const TunaAdmin = {
           if (res.success) {
             select.value = 'Confirmado';
             acceptBtn.remove();
-            TunaApp.showToast(`Contrato ${contract.id} aceptado (Confirmado) en MySQL`, 'success');
+            TunaApp.showToast(`Contrato ${contract.id} aceptado (Confirmado)`, 'success');
           } else {
             acceptBtn.disabled = false;
             TunaApp.showToast(res.error || 'No se pudo aceptar el contrato.', 'error');
@@ -697,12 +761,12 @@ const TunaAdmin = {
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'btn btn-outline btn-peligro';
-      delBtn.textContent = 'Eliminar contrato';
+      delBtn.textContent = 'Cancelar contrato';
       delBtn.addEventListener('click', async () => {
-        if (!confirm(`¿Seguro que deseas eliminar permanentemente el contrato ${contract.id} de MySQL?`)) return;
+        if (!confirm(`¿Cancelar el contrato ${contract.id}? La fecha quedará libre en el calendario.`)) return;
         const res = await TunaDB.contracts.deleteAsync(contract.id);
         if (res.success) {
-          TunaApp.showToast(`Contrato ${contract.id} eliminado`, 'info');
+          TunaApp.showToast(`Contrato ${contract.id} cancelado`, 'info');
           setTimeout(() => { window.location.href = 'Contratos.html'; }, 450);
         } else {
           TunaApp.showToast(res.error || 'No se pudo eliminar el contrato.', 'error');
@@ -764,19 +828,25 @@ const TunaAdmin = {
           <option value="total_asc">Menor importe</option>
           <option value="oldest">Más antiguos</option>
         </select>
-        <a href="${TunaDB.apiUrl('order', 'exportXml')}" class="btn btn-outline h-38 p-0-12 fs-12 d-inline-flex items-center">Exportar XML</a>
+        <a href="${TunaDB.apiUrl('order', 'exportXml')}" id="orders-export-xml" class="btn btn-outline h-38 p-0-12 fs-12 d-inline-flex items-center">Exportar XML</a>
       `);
       methodSel = document.getElementById('orders-method-filter');
       sortSel = document.getElementById('orders-sort-filter');
     }
 
+    let lastQuery = 0;
     const applyFilter = async () => {
-      const list = await TunaDB.orders.filterAsync({
+      const query = ++lastQuery;
+      const filters = {
         search: searchInput?.value.trim() || '',
         status: statusSel?.value || 'all',
         method: methodSel?.value || 'all',
         sortBy: sortSel?.value || 'recent'
-      });
+      };
+      const xmlLink = document.getElementById('orders-export-xml');
+      if (xmlLink) xmlLink.href = TunaDB.apiUrl('order', 'exportXml', filters);
+      const list = await TunaDB.orders.filterAsync(filters);
+      if (query !== lastQuery) return;
       TunaApp.format.setCount('admin-orders-count', list.length, 'pedido encontrado', 'pedidos encontrados');
       tbody.innerHTML = this.orderRows(list) || TunaApp.format.emptyRow(6, 'No hay pedidos con los criterios seleccionados.');
     };
@@ -798,6 +868,11 @@ const TunaAdmin = {
     }
     f.fill({ title: `Pedido ${order.id}`, date: f.date(order.date), address: order.address });
     this.fillClientLink(order.userId, order.clientName);
+    document.querySelector('[data-field="address"]')?.closest('p')?.insertAdjacentHTML('afterend', `<div class="d-flex flex-column gap-0">${this.detailRows([
+      ...this.contactLinks(order.clientEmail, order.clientPhone),
+      ['Recibe el pedido', f.esc(order.envio_destinatario && order.envio_destinatario !== order.clientName ? order.envio_destinatario : '')],
+      ['Notas de entrega', f.esc(order.notes || '')]
+    ])}</div>`);
     document.getElementById('detail-items').innerHTML = f.orderItemRows(order);
 
     // Mostrar registros asociados de las tablas MySQL `pagos` y `facturas`
@@ -809,12 +884,12 @@ const TunaAdmin = {
       box.className = 'relaciones-mysql';
       box.innerHTML = `
         <div>
-          <strong class="d-block c-accent mb-4">Tabla MySQL <code>pagos</code></strong>
+          <strong class="d-block c-accent mb-4">Pago</strong>
           Método: <strong>${f.esc(pay.method || order.paymentMethod || 'Tarjeta')}</strong> (${f.esc(pay.masked || '-')})<br>
           Referencia pasarela: <code>${f.esc(pay.reference || '-')}</code> · Estado: <strong>${f.esc(pay.status || 'Completado')}</strong>
         </div>
         <div>
-          <strong class="d-block c-accent mb-4">Factura oficial (MySQL <code>facturas</code>)</strong>
+          <strong class="d-block c-accent mb-4">Factura</strong>
           Nº Factura: <code>${f.esc(inv.invoiceNumber || '-')}</code> · Emitida: ${f.esc(inv.issuedAt || order.date || '-')}<br>
           DNI / NIF: <strong>${f.esc(inv.clientDni || 'No facilitado')}</strong><br>
           Dirección fiscal: ${f.esc(inv.fiscalAddress || order.address || '-')}<br>
@@ -843,7 +918,7 @@ const TunaAdmin = {
       saveBtn.addEventListener('click', async () => {
         const res = await TunaDB.orders.updateStatusAsync(order.id, select.value);
         if (res.success) {
-          TunaApp.showToast(`Pedido ${order.id} actualizado a «${select.value}» en MySQL`, 'success');
+          TunaApp.showToast(`Pedido ${order.id} actualizado a «${select.value}»`, 'success');
         } else {
           TunaApp.showToast(res.error || 'No se pudo actualizar el estado del pedido.', 'error');
         }
@@ -853,12 +928,12 @@ const TunaAdmin = {
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'btn btn-outline btn-peligro';
-      delBtn.textContent = 'Eliminar pedido';
+      delBtn.textContent = 'Cancelar pedido';
       delBtn.addEventListener('click', async () => {
-        if (!confirm(`¿Seguro que deseas eliminar permanentemente el pedido ${order.id} de MySQL?`)) return;
+        if (!confirm(`¿Cancelar el pedido ${order.id}? Se devolverá el importe y se repondrá el stock.`)) return;
         const res = await TunaDB.orders.deleteAsync(order.id);
         if (res.success) {
-          TunaApp.showToast(`Pedido ${order.id} eliminado`, 'info');
+          TunaApp.showToast(`Pedido ${order.id} cancelado`, 'info');
           setTimeout(() => { window.location.href = 'Pedidos.html'; }, 450);
         } else {
           TunaApp.showToast(res.error || 'No se pudo eliminar el pedido.', 'error');
@@ -1082,7 +1157,7 @@ const TunaAdmin = {
         TunaApp.showToast(res.error || 'Error al crear producto.', 'error');
         return;
       }
-      TunaApp.showToast(`Producto «${res.product.nombre}» dado de alta en MySQL`, 'success');
+      TunaApp.showToast(`Producto «${res.product.nombre}» dado de alta`, 'success');
       setTimeout(() => { window.location.href = 'ProductosGestion.html'; }, 550);
     });
   },
@@ -1124,12 +1199,21 @@ const TunaAdmin = {
           <option value="price_desc">Precio (mayor a menor)</option>
           <option value="stock_asc">Stock (menor a mayor)</option>
         </select>
-        <a href="${TunaDB.apiUrl('product', 'exportXml')}" class="btn btn-outline h-38 p-0-12 fs-12 d-inline-flex items-center">Exportar XML</a>
+        <a href="${TunaDB.apiUrl('product', 'exportXml')}" id="prod-export-xml" class="btn btn-outline h-38 p-0-12 fs-12 d-inline-flex items-center">Exportar XML</a>
       `);
     }
 
     const detailInputs = detailSection.querySelectorAll('input');
     const [editName, editPrice, editStock, editImage] = detailInputs;
+    if (filterBar && searchInput) { searchInput.style.minWidth = '220px'; searchInput.style.flex = '1 1 220px'; }
+    const stockField = editStock.closest('label');
+    stockField.insertAdjacentHTML('beforebegin', `
+      <label class="campo"><span class="etiqueta">Precio anterior (€), si está en oferta</span><input class="control" type="number" step="0.01" min="0" id="edit-prev-price" placeholder="Vacío si no hay oferta"></label>
+      <label class="campo"><span class="etiqueta">Categoría</span><select class="control" id="edit-category"><option value="indumentaria">Indumentaria</option><option value="musica">Música</option><option value="instrumentos">Instrumentos</option><option value="recuerdos">Recuerdos</option></select></label>`);
+    stockField.insertAdjacentHTML('afterend', '<div id="edit-options" class="campo"></div>');
+    const editPrev = document.getElementById('edit-prev-price');
+    const editCat = document.getElementById('edit-category');
+    const optionsBox = document.getElementById('edit-options');
     if (editPrice) editPrice.step = '0.01';
     const editDesc = detailSection.querySelector('textarea');
     const saveBtn = detailSection.querySelector('button[type="button"]');
@@ -1148,18 +1232,33 @@ const TunaAdmin = {
       editName.value = prod.nombre || '';
       editPrice.value = Number(prod.precio || 0).toFixed(2);
       editStock.value = prod.stock ?? 0;
+      editPrev.value = prod.precio_anterior ? Number(prod.precio_anterior).toFixed(2) : '';
+      editCat.value = prod.categoria || 'recuerdos';
+      const opts = (prod.opciones_detalle || []).filter((o) => o.id);
+      const perSize = opts.length > 1;
+      stockField.hidden = perSize;
+      stockField.style.display = perSize ? 'none' : '';
+      optionsBox.style.display = perSize ? '' : 'none';
+      optionsBox.innerHTML = perSize ? `<span class="etiqueta">Stock por talla u opción</span>${opts.map((o) => `
+        <label class="d-flex items-center justify-between gap-10 fs-12_5"><span>${TunaApp.format.esc(o.nombre)}</span><input class="control" style="width:110px" type="number" min="0" max="10000" data-option-id="${o.id}" value="${o.stock ?? ''}" placeholder="Sin límite"></label>`).join('')}` : '';
       editDesc.value = prod.descripcion || '';
       if (editImage) editImage.value = '';
       if (confirmBox) confirmBox.style.display = 'none';
     };
 
+    let lastQuery = 0;
     const loadTable = async () => {
-      const list = await TunaDB.products.filterAsync({
+      const query = ++lastQuery;
+      const filters = {
         search: searchInput?.value.trim() || '',
         category: document.getElementById('prod-cat-filter')?.value || 'all',
         stockStatus: document.getElementById('prod-stock-filter')?.value || '',
         sortBy: document.getElementById('prod-sort-filter')?.value || 'orden'
-      });
+      };
+      const xmlLink = document.getElementById('prod-export-xml');
+      if (xmlLink) xmlLink.href = TunaDB.apiUrl('product', 'exportXml', filters);
+      const list = await TunaDB.products.filterAsync(filters);
+      if (query !== lastQuery) return;
 
       const esc = TunaApp.format.esc;
       tbody.innerHTML = list.map(p => `
@@ -1176,7 +1275,7 @@ const TunaAdmin = {
         </tr>
       `).join('') || TunaApp.format.emptyRow(4, 'No se encontraron productos con esos filtros.');
 
-      if (countP) countP.textContent = `Mostrando ${list.length} ${list.length === 1 ? 'producto' : 'productos'} en MySQL`;
+      if (countP) countP.textContent = `Mostrando ${list.length} ${list.length === 1 ? 'producto' : 'productos'}`;
 
       tbody.querySelectorAll('[data-edit-id]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1223,11 +1322,15 @@ const TunaAdmin = {
         precio: pVal,
         stock: sVal,
         descripcion: editDesc.value.trim(),
-        categoria: selectedProduct.categoria
+        categoria: editCat.value,
+        precio_anterior: editPrev.value,
+        ...(optionsBox.querySelector('[data-option-id]') ? {
+          opciones_stock: JSON.stringify([...optionsBox.querySelectorAll('[data-option-id]')].map((i) => ({ id: Number(i.dataset.optionId), stock: i.value })))
+        } : {})
       });
       if (res.success) {
         if (res.product) selectProduct(res.product);
-        TunaApp.showToast(`Producto «${editName.value.trim()}» actualizado en MySQL`, 'success');
+        TunaApp.showToast(`Producto «${editName.value.trim()}» actualizado`, 'success');
         loadTable();
       } else {
         TunaApp.showToast(res.error || 'Error al guardar cambios.', 'error');
@@ -1253,7 +1356,7 @@ const TunaAdmin = {
       if (res.success) {
         selectedProduct = null;
         if (confirmBox) confirmBox.style.display = 'none';
-        TunaApp.showToast(`Producto «${deletedName}» eliminado de MySQL`, 'info');
+        TunaApp.showToast(`Producto «${deletedName}» eliminado`, 'info');
         loadTable();
       } else {
         TunaApp.showToast(res.error || 'No se pudo eliminar el registro.', 'error');
@@ -1308,7 +1411,7 @@ const TunaAdmin = {
         TunaApp.showToast(res.error || 'Error al registrar miembro.', 'error');
         return;
       }
-      TunaApp.showToast(`Miembro «${res.member.nombre}» registrado en MySQL`, 'success');
+      TunaApp.showToast(`Miembro «${res.member.nombre}» registrado`, 'success');
       setTimeout(() => { window.location.href = 'MiembrosGestion.html'; }, 550);
     });
   },
@@ -1386,7 +1489,7 @@ const TunaAdmin = {
         </tr>
       `).join('') || TunaApp.format.emptyRow(4, 'No hay miembros con esos criterios.');
 
-      if (countP) countP.textContent = `Mostrando ${list.length} ${list.length === 1 ? 'miembro' : 'miembros'} activos en MySQL`;
+      if (countP) countP.textContent = `Mostrando ${list.length} ${list.length === 1 ? 'miembro' : 'miembros'} activos`;
 
       tbody.querySelectorAll('[data-edit-id]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1431,7 +1534,7 @@ const TunaAdmin = {
         return;
       }
       if (res.member) selectMember(res.member);
-      TunaApp.showToast(`Miembro «${editName.value.trim()}» actualizado en MySQL`, 'success');
+      TunaApp.showToast(`Miembro «${editName.value.trim()}» actualizado`, 'success');
       loadTable();
     });
 
@@ -1454,7 +1557,7 @@ const TunaAdmin = {
       if (res.success) {
         selectedMember = null;
         if (confirmBox) confirmBox.style.display = 'none';
-        TunaApp.showToast(`Miembro «${name}» dado de baja en MySQL`, 'info');
+        TunaApp.showToast(`Miembro «${name}» dado de baja`, 'info');
         loadTable();
       } else {
         TunaApp.showToast(res.error || 'No se pudo eliminar el registro.', 'error');
@@ -1521,7 +1624,7 @@ const TunaAdmin = {
         TunaApp.showToast(res.error || 'Error al crear el certamen.', 'error');
         return;
       }
-      TunaApp.showToast(`Certamen «${res.contest.nombre}» guardado en MySQL`, 'success');
+      TunaApp.showToast(`Certamen «${res.contest.nombre}» guardado`, 'success');
       setTimeout(() => { window.location.href = 'CertamenesGestion.html'; }, 550);
     });
   },
@@ -1603,7 +1706,7 @@ const TunaAdmin = {
         </tr>
       `).join('') || f.emptyRow(4, 'No hay certámenes con los criterios seleccionados.');
 
-      if (countP) countP.textContent = `Mostrando ${list.length} ${list.length === 1 ? 'certamen' : 'certámenes'} en MySQL`;
+      if (countP) countP.textContent = `Mostrando ${list.length} ${list.length === 1 ? 'certamen' : 'certámenes'}`;
 
       tbody.querySelectorAll('[data-edit-id]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1650,7 +1753,7 @@ const TunaAdmin = {
         return;
       }
       if (res.contest) selectContest(res.contest);
-      TunaApp.showToast(`Certamen «${editName.value.trim()}» actualizado en MySQL`, 'success');
+      TunaApp.showToast(`Certamen «${editName.value.trim()}» actualizado`, 'success');
       loadTable();
     });
 
@@ -1673,7 +1776,7 @@ const TunaAdmin = {
       if (res.success) {
         selectedContest = null;
         if (confirmBox) confirmBox.style.display = 'none';
-        TunaApp.showToast(`Certamen «${name}» eliminado de MySQL`, 'info');
+        TunaApp.showToast(`Certamen «${name}» eliminado`, 'info');
         loadTable();
       } else {
         TunaApp.showToast(res.error || 'No se pudo eliminar el registro.', 'error');
@@ -1707,6 +1810,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (el('admin-client-orders-tbody')) TunaAdmin.renderClientOrders(el('admin-client-orders-tbody'));
 
   if (page === 'FichaCliente.html') TunaAdmin.renderClientFile();
+  if (page === 'Solicitudes.html') TunaAdmin.initJoinPage();
   if (page === 'ContratoDetalle.html') TunaAdmin.renderContractDetail();
   if (page === 'PedidoDetalle.html') TunaAdmin.renderOrderDetail();
 

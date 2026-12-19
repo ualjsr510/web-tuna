@@ -30,14 +30,21 @@ class Database
                 continue;
             }
             try {
-                $marker = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'tuna_schema_v2_' . md5($cfg['host'] . ':' . $cfg['port'] . ':' . $cfg['dbname']) . '.flag';
+                $marker = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'tuna_schema_v6_' . md5($cfg['host'] . ':' . $cfg['port'] . ':' . $cfg['dbname']) . '.flag';
                 $dsnWithDb = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $cfg['host'], $cfg['port'], $cfg['dbname']);
 
-                // Ruta rápida: si el esquema ya se verificó en este servidor, conectar directo con 1 sola conexión PDO
+                // Ruta rápida: si el esquema ya se verificó en este servidor, conectar directo comprobando que las tablas siguen existiendo
                 if (is_file($marker)) {
-                    self::$pdo = new PDO($dsnWithDb, $cfg['user'], $cfg['pass'], self::pdoOptions());
-                    self::$activeConfig = $cfg;
-                    return self::$pdo;
+                    try {
+                        $fastPdo = new PDO($dsnWithDb, $cfg['user'], $cfg['pass'], self::pdoOptions());
+                        self::applySessionTimezone($fastPdo);
+                        $fastPdo->query("SELECT 1 FROM usuarios LIMIT 1");
+                        self::$pdo = $fastPdo;
+                        self::$activeConfig = $cfg;
+                        return self::$pdo;
+                    } catch (PDOException $fastErr) {
+                        @unlink($marker);
+                    }
                 }
 
                 // 1. Verificar primero que el servidor MySQL responde en este host:puerto
@@ -59,6 +66,7 @@ class Database
                 }
 
                 self::$pdo = new PDO($dsnWithDb, $cfg['user'], $cfg['pass'], self::pdoOptions());
+                self::applySessionTimezone(self::$pdo);
                 self::ensureColumnUpgrades(self::$pdo);
                 self::ensureRoutines(self::$pdo);
                 @file_put_contents($marker, date('c'));
@@ -79,6 +87,22 @@ class Database
     public static function getActiveConfig(): array
     {
         return self::$activeConfig;
+    }
+
+    public static function clearSchemaMarkers(): void
+    {
+        foreach (glob(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'tuna_schema_*.flag') ?: [] as $f) {
+            @unlink($f);
+        }
+    }
+
+    private static function applySessionTimezone(PDO $pdo): void
+    {
+        try {
+            $offset = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('P');
+            $pdo->exec("SET time_zone = " . $pdo->quote($offset));
+        } catch (\Throwable) {
+        }
     }
 
     private static function isPortReachable(string $host, int $port): bool
@@ -342,6 +366,12 @@ class Database
             'facturas' => [
                 'cliente_dni'      => "ALTER TABLE facturas ADD COLUMN cliente_dni VARCHAR(12) NULL AFTER cliente_nombre",
             ],
+            'contratos' => [
+                'pedido_id'        => "ALTER TABLE contratos ADD COLUMN pedido_id INT UNSIGNED NULL AFTER usuario_id",
+            ],
+            'pedidos' => [
+                'stock_repuesto'   => "ALTER TABLE pedidos ADD COLUMN stock_repuesto BOOLEAN NOT NULL DEFAULT FALSE AFTER estado",
+            ],
         ];
 
         $stmt = $pdo->prepare(
@@ -363,6 +393,37 @@ class Database
                     $pdo->exec($ddl);
                 }
             }
+        }
+
+        $pdo->exec("
+CREATE TABLE IF NOT EXISTS pagos_pendientes (
+  stripe_session_id VARCHAR(120) PRIMARY KEY,
+  usuario_id        INT UNSIGNED NULL,
+  datos             MEDIUMTEXT NOT NULL,
+  total_centimos    INT UNSIGNED NOT NULL,
+  revisado_en       DATETIME NULL,
+  creado_en         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_pp_creado (creado_en)
+) ENGINE=InnoDB");
+
+        // Permitir prefijos internacionales (+33, +44, +1...) y longitudes de hasta 28 caracteres en teléfonos
+        foreach ([
+            "ALTER TABLE usuarios DROP CHECK ck_usuarios_tel",
+            "ALTER TABLE usuarios DROP CONSTRAINT ck_usuarios_tel",
+        ] as $dropSql) {
+            try { $pdo->exec($dropSql); } catch (\Throwable) {}
+        }
+        foreach ([
+            "ALTER TABLE usuarios MODIFY COLUMN telefono VARCHAR(28) NULL",
+            "ALTER TABLE solicitudes_ingreso MODIFY COLUMN telefono VARCHAR(28) NULL",
+            "ALTER TABLE contratos MODIFY COLUMN contacto_telefono VARCHAR(28) NULL",
+            "ALTER TABLE pedidos MODIFY COLUMN cliente_telefono VARCHAR(28) NOT NULL",
+            "ALTER TABLE pedidos MODIFY COLUMN envio_telefono VARCHAR(28) NOT NULL",
+            "UPDATE productos SET en_catalogo = 1 WHERE codigo = 'prod-oferta-1'",
+            "UPDATE actuaciones SET titulo = 'Gala Universitaria de Invierno', lugar = 'Paraninfo Universidad de Almería' WHERE titulo LIKE '%Boda Privada%'",
+            "UPDATE actuaciones SET fecha = DATE_ADD(fecha, INTERVAL 1 YEAR) WHERE fecha < '2026-12-20'",
+        ] as $upSql) {
+            try { $pdo->exec($upSql); } catch (\Throwable) {}
         }
     }
 

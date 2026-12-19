@@ -18,8 +18,9 @@ desktop.ini
 # Paquete local del prototipo
 prototipo.zip
 
-# Credenciales locales MySQL XAMPP
+# Credenciales locales MySQL XAMPP y Stripe
 app/Config/db.local.php
+app/Config/stripe.local.php
 
 # Imágenes subidas desde el panel y correos guardados en local
 prototipo/assets/*_uploads/

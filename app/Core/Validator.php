@@ -38,19 +38,22 @@ class Validator
         $clean = strtolower(Security::clean($value));
         if ($clean === '') {
             $this->addError($field, 'El correo electrónico es obligatorio. Ejemplo: marta.gil@ual.es');
-        } elseif (!filter_var($clean, FILTER_VALIDATE_EMAIL)) {
+        } elseif (mb_strlen($clean) > 254 || !filter_var($clean, FILTER_VALIDATE_EMAIL)) {
             $this->addError($field, 'Introduce un formato de correo válido con @ y dominio (ej. nombre@ual.es).');
         }
         return $clean;
     }
 
-    public function personName(string $field, mixed $value, string $label = 'El nombre', int $min = 2): string
+    public function personName(string $field, mixed $value, string $label = 'El nombre', int $min = 2, int $max = 120): string
     {
         $clean = Security::clean($value);
+        $verb = preg_match('/^(Los|Las)\b/u', $label) ? 'deben' : 'debe';
         if (mb_strlen($clean) < $min) {
-            $this->addError($field, "{$label} debe contener al menos {$min} caracteres (ej. Marta Gil).");
-        } elseif (!preg_match('/^[\p{L}\s\'\-\.]+$/u', $clean)) {
-            $this->addError($field, "{$label} solo puede contener letras y espacios, sin números ni símbolos especiales.");
+            $this->addError($field, "{$label} {$verb} contener al menos {$min} caracteres (ej. Marta Gil).");
+        } elseif (mb_strlen($clean) > $max) {
+            $this->addError($field, "{$label} no puede superar los {$max} caracteres.");
+        } elseif (!preg_match('/^[\p{L}\s\'\x{2019}\-\.]+$/u', $clean) || !preg_match('/\p{L}.*\p{L}/u', $clean)) {
+            $this->addError($field, "{$label} solo puede contener letras y espacios válidos, sin números ni símbolos especiales.");
         }
         return $clean;
     }
@@ -66,13 +69,19 @@ class Validator
         }
         $normalized = preg_replace('/[\s\-\.\(\)]/', '', $clean) ?? '';
         if (str_starts_with($normalized, '+34') || !str_starts_with($normalized, '+')) {
-            if (!preg_match('/^(\+34)?[6789]\d{8}$/', $normalized)) {
+            if (!preg_match('/^(\+34)?([6789]\d{8})$/', $normalized, $m)) {
                 $this->addError($field, 'Introduce un teléfono español válido de 9 dígitos que empiece por 6, 7, 8 o 9 (ej. +34 685 99 55 10).');
+                return $clean;
             }
-        } elseif (!preg_match('/^\+\d{1,3}\d{7,14}$/', $normalized)) {
-            $this->addError($field, 'Introduce un teléfono internacional válido con prefijo y entre 7 y 14 dígitos (ej. +33 612 345 678).');
+            $d = $m[2];
+            $prefix = $m[1] !== '' ? '+34 ' : '';
+            return $prefix . substr($d, 0, 3) . ' ' . substr($d, 3, 3) . ' ' . substr($d, 6, 3);
         }
-        return $clean;
+        if (!preg_match('/^(\+\d{1,3})(\d{7,14})$/', $normalized, $m)) {
+            $this->addError($field, 'Introduce un teléfono internacional válido con prefijo y entre 7 y 14 dígitos (ej. +33 612 345 678).');
+            return $clean;
+        }
+        return $m[1] . ' ' . $m[2];
     }
 
     public function postalCode(string $field, mixed $value): string
@@ -135,10 +144,15 @@ class Validator
     public function strongPassword(string $field, mixed $value, int $min = 6): string
     {
         $raw = (string)($value ?? '');
+        $weakList = ['password1', '123456a', '1234567a', '12345678a', 'qwerty1', 'abc123', 'abc1234', '111111a', '000000a'];
         if (strlen($raw) < $min) {
             $this->addError($field, "La contraseña es demasiado corta: usa al menos {$min} caracteres combinando letras y números.");
+        } elseif (strlen($raw) > 72) {
+            $this->addError($field, 'La contraseña no puede superar los 72 caracteres.');
         } elseif (!preg_match('/[A-Za-z]/', $raw) || !preg_match('/\d/', $raw)) {
             $this->addError($field, 'Para mayor seguridad, la contraseña debe incluir al menos una letra y un número (ej. Tuna2026).');
+        } elseif (in_array(strtolower(trim($raw)), $weakList, true)) {
+            $this->addError($field, 'Esa contraseña es demasiado común y fácil de adivinar. Elige una clave más segura.');
         }
         return $raw;
     }
@@ -147,8 +161,11 @@ class Validator
     {
         $clean = Security::clean($value);
         $len = mb_strlen($clean);
+        $isFem = (bool)preg_match('/^(La|Las)\b/u', $label);
+        $isPlural = (bool)preg_match('/^(Los|Las)\b/u', $label);
+        $obl = $isPlural ? ($isFem ? 'son obligatorias y deben' : 'son obligatorios y deben') : ($isFem ? 'es obligatoria y debe' : 'es obligatorio y debe');
         if ($len < $min) {
-            $this->addError($field, "{$label} es obligatorio y debe tener al menos {$min} caracteres.");
+            $this->addError($field, "{$label} {$obl} tener al menos {$min} caracteres.");
         } elseif ($len > $max) {
             $this->addError($field, "{$label} no puede superar los {$max} caracteres (actualmente {$len}).");
         }

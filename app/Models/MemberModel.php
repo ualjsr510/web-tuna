@@ -135,6 +135,23 @@ class MemberModel extends Model
         return (int)$this->db->lastInsertId();
     }
 
+    /** Solicitudes del formulario «Únete», de la más reciente a la más antigua. */
+    public function getJoinApplications(): array
+    {
+        return $this->db->query("
+            SELECT s.id, s.nombre, s.email, IFNULL(s.telefono, '') AS telefono, IFNULL(i.nombre, '') AS instrumento,
+                   IFNULL(s.experiencia, '') AS experiencia, s.estado, DATE_FORMAT(s.creado_en, '%d/%m/%Y %H:%i') AS fecha
+              FROM solicitudes_ingreso s
+              LEFT JOIN instrumentos i ON i.id = s.instrumento_id
+             ORDER BY s.creado_en DESC, s.id DESC
+        ")->fetchAll();
+    }
+
+    public function updateJoinStatus(int $id, string $status): void
+    {
+        $this->db->prepare("UPDATE solicitudes_ingreso SET estado = :st WHERE id = :id")->execute([':st' => $status, ':id' => $id]);
+    }
+
     private function resolveInstrumentId(string $nameOrId): int
     {
         if (ctype_digit(trim($nameOrId))) {

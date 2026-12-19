@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tuna de la Facultad de Derecho de Almería — Portal Oficial</title>
-  <link rel="stylesheet" href="../css/styles.css">
-  <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="stylesheet" href="../css/styles.css?v=2026121901">
+  <link rel="stylesheet" href="../css/componentes.css?v=2026121901">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
   <style>
     /* Portada: imagen a ancho completo de extremo a extremo */
@@ -279,7 +279,7 @@
           <div class="price"><span>22.50 €</span><s>30.00 €</s></div>
           <p>CD doble en directo, libreto conmemorativo e insignia dorada de solapa</p>
           <div class="offer-actions">
-            <a href="Catalogo.html" class="btn btn-outline flex-1">Detalles</a>
+            <a href="Catalogo.html?producto=prod-oferta-1" class="btn btn-outline flex-1">Detalles</a>
             <button type="button" class="btn btn-primary" onclick="TunaCart.addItem({id:'prod-oferta-1', name:'Pack Conmemorativo XXV Aniversario', price:22.50, img:'../assets/img/prod_cd_vinilo.jpg', size:'Edición Especial', qty:1})">Añadir</button>
           </div>
         </article>
@@ -305,7 +305,7 @@
           <span class="offer-meta"><b>-20 %</b> · Novedad</span>
           <h3>Sudadera Oficial Derecho Almería</h3>
           <div class="price"><span>28.00 €</span><s>35.00 €</s></div>
-          <p>Algodón grueso con serigrafía dorada de la Tuna de Derecho y capucha reforzada</p>
+          <p>Algodón grueso con escudo bordado de la Tuna de Derecho y capucha reforzada</p>
           <div class="offer-actions">
             <a href="Catalogo.html?producto=prod-3" class="btn btn-outline flex-1">Detalles</a>
             <button type="button" class="btn btn-primary" onclick="TunaCart.addItem({id:'prod-3', name:'Sudadera Derecho Almería', price:28.00, img:'../assets/img/prod_sudadera.jpg', size:'L', qty:1})">Añadir</button>
@@ -340,10 +340,10 @@
 
   <!-- PIE DE PÁGINA OFICIAL -->
   <footer class="site-footer">
-    <div class="footer-grid footer-grid-3">
+    <div class="footer-grid">
       <div class="footer-col">
         <div class="footer-marca">
-          <img class="footer-logo" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
+          <img class="footer-logo" src="../assets/img/logo_corporativo_claro.svg" alt="Tuna de Derecho">
         </div>
         <p>
           Agrupación musical tradicional universitaria de la <strong>Facultad de Derecho de la Universidad de Almería</strong>. Fundada en el verano de 1993. Portadora de la alegría, la música y el buen hacer estudiantil.
@@ -371,6 +371,15 @@
           <li><a href="../admin/index.html">Panel de administración</a></li>
         </ul>
       </div>
+      <div class="footer-col">
+        <h4>Contacto Oficial</h4>
+        <p>
+          <strong>Teléfono:</strong> <a class="enlace-blanco" href="tel:685995510">685 99 55 10</a><br>
+          <strong>Email:</strong> <a class="enlace-claro" href="mailto:tunaderechoalmeria@hotmail.es">tunaderechoalmeria@hotmail.es</a><br>
+          <strong>Instagram:</strong> <a class="enlace-claro" href="https://instagram.com/tunaderechoalmeria" target="_blank" rel="noopener noreferrer">@tunaderechoalmeria</a><br>
+          <strong>YouTube:</strong> <a class="enlace-claro" href="https://www.youtube.com/channel/UCAYXgNyTwe-L2edchU-Ee0A" target="_blank" rel="noopener noreferrer">Tuna Derecho Almería</a>
+        </p>
+      </div>
     </div>
     <div class="footer-bottom">
       <div>
@@ -386,8 +395,8 @@
 
   <!-- Scripts modulares -->
   <script src="../api.php?controller=bootstrap&action=state"></script>
-  <script src="../js/db.js"></script>
-  <script src="../js/main.js"></script>
-  <script src="../js/cart.js"></script>
+  <script src="../js/db.js?v=2026121901"></script>
+  <script src="../js/main.js?v=2026121901"></script>
+  <script src="../js/cart.js?v=2026121901"></script>
 </body>
 </html>

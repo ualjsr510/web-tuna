@@ -45,7 +45,8 @@ class OrderModel extends Model
             $params[':met'] = $filters['method'];
         }
         if (!empty($filters['search'])) {
-            $q = '%' . trim((string)$filters['search']) . '%';
+            $escaped = strtr(trim((string)$filters['search']), ['\\' => '\\\\', '%' => '\\%', '_' => '\\_']);
+            $q = '%' . $escaped . '%';
             $sql .= " AND (p.codigo LIKE :q1 OR p.cliente_nombre LIKE :q2 OR p.cliente_email LIKE :q3 OR p.envio_ciudad LIKE :q4)";
             $params[':q1'] = $q;
             $params[':q2'] = $q;
@@ -139,7 +140,7 @@ class OrderModel extends Model
         // 4. Cargar devoluciones si existen
         $retStmt = $this->db->prepare("
             SELECT d.id, d.pedido_id, d.motivo, d.comentarios,
-                   GROUP_CONCAT(pl.nombre_producto SEPARATOR ', ') AS items_str
+                   GROUP_CONCAT(CONCAT(pl.nombre_producto, IF(pl.opcion IS NOT NULL AND pl.opcion <> '', CONCAT(' (', pl.opcion, ')'), '')) SEPARATOR ', ') AS items_str
               FROM devoluciones d
               LEFT JOIN devolucion_lineas dl ON dl.devolucion_id = d.id
               LEFT JOIN pedido_lineas pl ON pl.id = dl.pedido_linea_id
@@ -183,6 +184,143 @@ class OrderModel extends Model
     }
 
     /**
+     * Busca un pedido por la referencia de pasarela guardada en `pagos` (idempotencia Stripe).
+     */
+    public function findByPaymentReference(string $ref): ?array
+    {
+        if ($ref === '') {
+            return null;
+        }
+        $stmt = $this->db->prepare("
+            SELECT p.codigo
+              FROM pagos pg
+              JOIN pedidos p ON p.id = pg.pedido_id
+             WHERE pg.referencia_pasarela = :ref
+             LIMIT 1
+        ");
+        $stmt->execute([':ref' => $ref]);
+        $code = $stmt->fetchColumn();
+        return $code ? $this->getByCode((string)$code) : null;
+    }
+
+    /**
+     * Calcula en servidor los importes reales y valida stock y fechas de contratación
+     * antes de crear una sesión de Stripe Checkout (sin modificar aún la base de datos).
+     */
+    public function quoteCheckout(array $payload): array
+    {
+        $items = $payload['items'] ?? [];
+        if (empty($items) || !is_array($items)) {
+            throw new RuntimeException('La cesta de la compra está vacía.');
+        }
+
+        // En quoteCheckout validamos qty antes de resolver producto
+        foreach ($items as $idx => $chkItem) {
+            $isC = (($chkItem['type'] ?? '') === 'contract') || !empty($chkItem['contractData']);
+            if (!$isC) {
+                $q = (int)($chkItem['qty'] ?? 1);
+                if ($q < 1 || $q > self::MAX_QTY_PER_LINE) {
+                    throw new \InvalidArgumentException('La cantidad de cada artículo debe estar entre 1 y ' . self::MAX_QTY_PER_LINE . ' unidades.');
+                }
+            }
+        }
+        $lines = [];
+        $subtotal = 0.0;
+        $physicalSubtotal = 0.0;
+        $hasPhysicalProducts = false;
+        $cartContractDates = [];
+        $contractModel = null;
+
+        foreach ($items as $item) {
+            $isContract = (($item['type'] ?? '') === 'contract') || !empty($item['contractData']);
+            if ($isContract) {
+                $cData = is_array($item['contractData'] ?? null) ? $item['contractData'] : [];
+                $service = trim((string)($cData['service'] ?? 'boda'));
+                $fecha   = trim((string)($cData['date'] ?? ''));
+                $hora    = trim((string)($cData['time'] ?? '20:00')) ?: '20:00';
+                $lugar   = trim((string)($cData['location'] ?? ''));
+                $hours   = max(1, min(8, (int)($cData['hours'] ?? 1)));
+                $musicians = max(3, min(25, (int)($cData['musicians'] ?? 6)));
+                $displacement = !empty($cData['displacement']);
+
+                $dt = \DateTime::createFromFormat('!Y-m-d', $fecha);
+                $today = new \DateTime('today');
+                $maxDate = (new \DateTime('today'))->modify('+2 years');
+                if (!$dt || $dt->format('Y-m-d') !== $fecha || $dt < $today || $dt > $maxDate) {
+                    throw new \InvalidArgumentException('La fecha de la contratación incluida en la cesta no es válida o ya ha pasado.');
+                }
+                if (mb_strlen($lugar) < 3) {
+                    throw new \InvalidArgumentException('Indica un lugar válido para la contratación incluida en la cesta.');
+                }
+                if (in_array($fecha, $cartContractDates, true)) {
+                    throw new RuntimeException("Ya has incluido una contratación para el día {$fecha} en esta misma cesta.");
+                }
+
+                $contractModel ??= new ContractModel();
+                if ($contractModel->isDateBooked($fecha)) {
+                    throw new RuntimeException("La fecha {$fecha} ya está reservada. Elimínala de la cesta o elige otro día.");
+                }
+
+                $unitPrice = self::calculateContractPrice($service, $hours, $musicians, $displacement);
+                $cartContractDates[] = $fecha;
+                $fechaEs = date('d/m/Y', (int)strtotime($fecha));
+                $serviceLabel = trim((string)($item['name'] ?? "Contratación ({$fechaEs})"));
+
+                $subtotal += $unitPrice;
+                $lines[] = [
+                    'name'        => mb_substr($serviceLabel, 0, 120),
+                    'description' => mb_substr("{$hora} · {$lugar} ({$hours}h, {$musicians} tunos)", 0, 180),
+                    'unit_price'  => $unitPrice,
+                    'qty'         => 1,
+                ];
+                continue;
+            }
+
+            $qty = (int)($item['qty'] ?? 1);
+            $prodRow = $this->resolveProductRow($item);
+            $optRow = $this->resolveProductOption((int)$prodRow['id'], (string)($item['size'] ?? ''));
+
+            if ($optRow && $optRow['stock'] !== null && (int)$optRow['stock'] < $qty) {
+                throw new RuntimeException(
+                    sprintf('Stock insuficiente para «%s» (%s): disponibles %d uds.', $prodRow['nombre'], $optRow['nombre'], (int)$optRow['stock'])
+                );
+            }
+
+            $optLabel = $optRow ? $optRow['nombre'] : ((string)($item['size'] ?? 'Estándar'));
+            $isDigital = str_contains(mb_strtolower($optLabel), 'digital') || str_contains(mb_strtolower($optLabel), 'flac');
+            if (!$isDigital) {
+                $hasPhysicalProducts = true;
+            }
+            $unitPrice = (float)$prodRow['precio'];
+            $subtotal += $unitPrice * $qty;
+            if (!$isDigital) {
+                $physicalSubtotal = ($physicalSubtotal ?? 0.0) + ($unitPrice * $qty);
+            }
+            $lines[] = [
+                'product_id'  => (int)$prodRow['id'],
+                'name'        => mb_substr((string)$prodRow['nombre'], 0, 120),
+                'description' => mb_substr("Opción/Talla: {$optLabel}", 0, 180),
+                'unit_price'  => $unitPrice,
+                'qty'         => $qty,
+            ];
+        }
+
+        $subtotal = round($subtotal, 2);
+        $physicalSubtotal = round($physicalSubtotal ?? 0.0, 2);
+        $modalidad = ($payload['modalidad_entrega'] ?? 'domicilio') === 'recogida' ? 'recogida' : 'domicilio';
+        $shipping = (!$hasPhysicalProducts || $modalidad === 'recogida' || $physicalSubtotal > 40.0) ? 0.00 : 4.50;
+        $total = round($subtotal + $shipping, 2);
+
+        return [
+            'lines'               => $lines,
+            'subtotal'            => $subtotal,
+            'shipping'            => $shipping,
+            'total'               => $total,
+            'hasPhysicalProducts' => $hasPhysicalProducts,
+        ];
+    }
+
+    /**
      * Proceso de pago del carrito y anotación atómica de la venta en las diferentes tablas de MySQL:
      *  1. `pedidos` (cabecera de pedido, código PED-2026-XXX por trigger)
      *  2. `pedido_lineas` (detalle de artículos comprados)
@@ -199,16 +337,32 @@ class OrderModel extends Model
             throw new RuntimeException('La cesta de la compra está vacía.');
         }
 
+        // Reservar en exclusiva las fechas de actuación de la cesta: nadie más puede ocuparlas mientras se registra el pedido
+        $lockModel = new ContractModel();
+        $lockedDates = [];
+        foreach ($items as $it) {
+            $f = (string)(is_array($it['contractData'] ?? null) ? ($it['contractData']['date'] ?? '') : '');
+            if ($f !== '' && !in_array($f, $lockedDates, true)) {
+                $lockedDates[] = $f;
+            }
+        }
+        sort($lockedDates);
+        foreach ($lockedDates as $f) {
+            $lockModel->acquireDateLock($f);
+        }
+
         $this->db->beginTransaction();
         try {
             $resolvedLines = [];
             $subtotal = 0.0;
+            $physicalSubtotal = 0.0;
             $hasPhysicalProducts = false;
             $createdContracts = [];
             $cartContractDates = [];
             $contractModel = null;
+            $lockedPrices = is_array($payload['locked_prices'] ?? null) ? $payload['locked_prices'] : [];
 
-            foreach ($items as $item) {
+            foreach ($items as $itemIdx => $item) {
                 $isContract = (($item['type'] ?? '') === 'contract') || !empty($item['contractData']);
                 if ($isContract) {
                     $cData = is_array($item['contractData'] ?? null) ? $item['contractData'] : [];
@@ -216,7 +370,7 @@ class OrderModel extends Model
                     $fecha   = trim((string)($cData['date'] ?? ''));
                     $hora    = trim((string)($cData['time'] ?? '20:00')) ?: '20:00';
                     $lugar   = trim((string)($cData['location'] ?? ''));
-                    $guests  = max(1, min(5000, (int)($cData['guests'] ?? 50)));
+                    $guests  = ($cData['guests'] ?? null) !== null && $cData['guests'] !== '' ? max(1, min(5000, (int)$cData['guests'])) : null;
                     $hours   = max(1, min(8, (int)($cData['hours'] ?? 1)));
                     $musicians = max(3, min(25, (int)($cData['musicians'] ?? 6)));
                     $displacement = !empty($cData['displacement']);
@@ -240,7 +394,9 @@ class OrderModel extends Model
                         throw new RuntimeException("La fecha {$fecha} ya está reservada. Elimínala de la cesta o elige otro día.");
                     }
 
-                    $unitPrice = self::calculateContractPrice($service, $hours, $musicians, $displacement);
+                    $unitPrice = isset($lockedPrices[$itemIdx])
+                        ? (float)$lockedPrices[$itemIdx]
+                        : self::calculateContractPrice($service, $hours, $musicians, $displacement);
                     $createdContract = $contractModel->create([
                         'usuario_id'        => $payload['usuario_id'] ?? null,
                         'service'           => $service,
@@ -276,7 +432,6 @@ class OrderModel extends Model
                     continue;
                 }
 
-                $hasPhysicalProducts = true;
                 $qty = (int)($item['qty'] ?? 1);
                 if ($qty < 1 || $qty > self::MAX_QTY_PER_LINE) {
                     throw new \InvalidArgumentException('La cantidad de cada artículo debe estar entre 1 y ' . self::MAX_QTY_PER_LINE . ' unidades.');
@@ -290,30 +445,47 @@ class OrderModel extends Model
                     );
                 }
 
-                $unitPrice = (float)$prodRow['precio'];
+                $optLabel = $optRow ? $optRow['nombre'] : ((string)($item['size'] ?? 'Estándar'));
+                $isDigital = str_contains(mb_strtolower($optLabel), 'digital') || str_contains(mb_strtolower($optLabel), 'flac');
+                if (!$isDigital) {
+                    $hasPhysicalProducts = true;
+                }
+
+                $unitPrice = isset($lockedPrices[$itemIdx]) ? (float)$lockedPrices[$itemIdx] : (float)$prodRow['precio'];
                 $subtotal += $unitPrice * $qty;
+                if (!$isDigital) {
+                    $physicalSubtotal += $unitPrice * $qty;
+                }
                 $resolvedLines[] = [
                     'producto_id' => (int)$prodRow['id'],
                     'opcion_id'   => $optRow ? (int)$optRow['id'] : null,
                     'nombre'      => $prodRow['nombre'],
-                    'opcion'      => $optRow ? $optRow['nombre'] : ((string)($item['size'] ?? 'Estándar')),
+                    'opcion'      => $optLabel,
                     'precio'      => $unitPrice,
                     'cantidad'    => $qty,
                 ];
             }
 
             $subtotal = round($subtotal, 2);
+            $physicalSubtotal = round($physicalSubtotal, 2);
             $modalidad = ($payload['modalidad_entrega'] ?? 'domicilio') === 'recogida' ? 'recogida' : 'domicilio';
-            $shipping = (!$hasPhysicalProducts || $modalidad === 'recogida' || $subtotal > 40.0) ? 0.00 : 4.50;
+            $shipping = isset($payload['locked_shipping'])
+                ? (float)$payload['locked_shipping']
+                : ((!$hasPhysicalProducts || $modalidad === 'recogida' || $physicalSubtotal > 40.0) ? 0.00 : 4.50);
             $total = round($subtotal + $shipping, 2);
 
             $metodoPago = $payload['metodo_pago'];
-            $prefixRef = match ($metodoPago) {
-                'Bizum'         => 'BZM',
-                'Transferencia' => 'TRF',
-                default         => 'TXN',
-            };
-            $referenciaPago = sprintf('%s-%s-%s', $prefixRef, date('Y'), strtoupper(substr(bin2hex(random_bytes(3)), 0, 5)));
+            $customRef = trim((string)($payload['referencia_pago'] ?? ''));
+            if ($customRef !== '') {
+                $referenciaPago = mb_substr($customRef, 0, 80);
+            } else {
+                $prefixRef = match ($metodoPago) {
+                    'Bizum'         => 'BZM',
+                    'Transferencia' => 'TRF',
+                    default         => 'TXN',
+                };
+                $referenciaPago = sprintf('%s-%s-%s', $prefixRef, date('Y'), strtoupper(substr(bin2hex(random_bytes(3)), 0, 5)));
+            }
             $estadoPedido = $metodoPago === 'Transferencia' ? 'Pendiente' : 'En preparación';
             $estadoPago = $metodoPago === 'Transferencia' ? 'Pendiente' : 'Completado';
 
@@ -352,6 +524,18 @@ class OrderModel extends Model
             ]);
             $pedidoId = (int)$this->db->lastInsertId();
 
+            // Vincular contrataciones creadas en este checkout con su pedido pagado
+            if (!empty($createdContracts)) {
+                $linkStmt = $this->db->prepare("UPDATE contratos SET pedido_id = :pid WHERE codigo = :cod");
+                foreach ($createdContracts as &$cc) {
+                    if (!empty($cc['id'])) {
+                        $linkStmt->execute([':pid' => $pedidoId, ':cod' => $cc['id']]);
+                        $cc['pedidoId'] = $pedidoId;
+                    }
+                }
+                unset($cc);
+            }
+
             // 2. Insertar líneas en `pedido_lineas` (el trigger `trg_pl_stock` descuenta stock en `producto_opciones`)
             $insLine = $this->db->prepare("
                 INSERT INTO pedido_lineas (pedido_id, producto_id, opcion_id, nombre_producto, opcion, precio_unitario, cantidad)
@@ -383,11 +567,17 @@ class OrderModel extends Model
                 ':estado'  => $estadoPago,
             ]);
 
-            // 4. Insertar registro en `facturas`
+            // 4. Insertar registro en `facturas` (con datos fiscales del comprador e IVA sobre el total con envío)
             $numFactura = sprintf('FAC-%s-%04d', date('Y'), $pedidoId);
-            $baseImponible = round($subtotal / 1.21, 2);
-            $ivaImporte = round($subtotal - $baseImponible, 2);
-            $dirFiscal = sprintf('%s, %s %s', $payload['envio_direccion'], $payload['envio_cp'], $payload['envio_ciudad']);
+            $baseImponible = round($total / 1.21, 2);
+            $ivaImporte = round($total - $baseImponible, 2);
+            $fiscalNombre = !empty($payload['fiscal_nombre']) ? (string)$payload['fiscal_nombre'] : (string)$payload['cliente_nombre'];
+            $fiscalDni = !empty($payload['fiscal_dni']) ? mb_substr((string)$payload['fiscal_dni'], 0, 12) : (!empty($payload['cliente_dni']) ? mb_substr((string)$payload['cliente_dni'], 0, 12) : null);
+            $dirFiscal = !empty($payload['fiscal_direccion'])
+                ? mb_substr((string)$payload['fiscal_direccion'], 0, 250)
+                : ($modalidad === 'recogida' || !$hasPhysicalProducts
+                    ? 'No facilitada (recogida / servicio)'
+                    : mb_substr(sprintf('%s, %s %s', $payload['envio_direccion'], $payload['envio_cp'], $payload['envio_ciudad']), 0, 250));
 
             $insInv = $this->db->prepare("
                 INSERT INTO facturas (numero_factura, pedido_id, cliente_nombre, cliente_dni, cliente_email, direccion_fiscal, base_imponible, iva_porcentaje, iva_importe, gastos_envio, total)
@@ -396,8 +586,8 @@ class OrderModel extends Model
             $insInv->execute([
                 ':num'     => $numFactura,
                 ':pid'     => $pedidoId,
-                ':cnombre' => $payload['cliente_nombre'],
-                ':cdni'    => !empty($payload['cliente_dni']) ? $payload['cliente_dni'] : null,
+                ':cnombre' => $fiscalNombre,
+                ':cdni'    => $fiscalDni,
                 ':cemail'  => $payload['cliente_email'],
                 ':dir'     => $dirFiscal,
                 ':base'    => $baseImponible,
@@ -406,12 +596,13 @@ class OrderModel extends Model
                 ':total'   => $total,
             ]);
 
-            // 5. Actualizar dirección por defecto en `usuarios` si está autenticado
-            if (!empty($payload['usuario_id']) && $modalidad === 'domicilio') {
+            // 5. No sobrescribir la dirección fiscal existente del perfil de usuario al enviar un regalo a otra dirección;
+            // solo rellenarla si el perfil aún no tenía ninguna dirección guardada.
+            if (!empty($payload['usuario_id']) && $modalidad === 'domicilio' && $hasPhysicalProducts) {
                 $updUser = $this->db->prepare("
                     UPDATE usuarios
                        SET direccion = :dir, ciudad = :ciudad, codigo_postal = :cp, provincia = :prov
-                     WHERE id = :uid
+                     WHERE id = :uid AND (direccion IS NULL OR TRIM(direccion) = '')
                 ");
                 $updUser->execute([
                     ':dir'    => $payload['envio_direccion'],
@@ -446,7 +637,63 @@ class OrderModel extends Model
                 $this->db->rollBack();
             }
             throw $e;
+        } finally {
+            foreach ($lockedDates as $f) {
+                $lockModel->releaseDateLock($f);
+            }
         }
+    }
+
+    /**
+     * Pagos iniciados en Stripe que aún no son pedido. Se guardan en MySQL (no solo en la sesión)
+     * para poder registrar el pedido aunque el cliente cierre la pestaña o vuelva desde otro navegador.
+     */
+    public function savePendingCheckout(string $sessionId, array $pending): void
+    {
+        $this->db->exec("DELETE FROM pagos_pendientes WHERE creado_en < DATE_SUB(NOW(), INTERVAL 3 DAY)");
+        $stmt = $this->db->prepare("
+            REPLACE INTO pagos_pendientes (stripe_session_id, usuario_id, datos, total_centimos, creado_en)
+            VALUES (:sid, :uid, :datos, :total, NOW())
+        ");
+        $stmt->execute([
+            ':sid'   => $sessionId,
+            ':uid'   => $pending['payload']['usuario_id'] ?? null,
+            ':datos' => json_encode($pending, JSON_UNESCAPED_UNICODE),
+            ':total' => (int)$pending['expected_total_cents'],
+        ]);
+    }
+
+    public function findPendingCheckout(string $sessionId): ?array
+    {
+        $stmt = $this->db->prepare("SELECT datos FROM pagos_pendientes WHERE stripe_session_id = :sid");
+        $stmt->execute([':sid' => $sessionId]);
+        $data = json_decode((string)$stmt->fetchColumn(), true);
+        return is_array($data) ? $data : null;
+    }
+
+    public function deletePendingCheckout(string $sessionId): void
+    {
+        $this->db->prepare("DELETE FROM pagos_pendientes WHERE stripe_session_id = :sid")->execute([':sid' => $sessionId]);
+    }
+
+    /** Pagos sin cerrar que toca volver a consultar en Stripe (como mucho 3, una vez por minuto cada uno). */
+    public function takePendingCheckoutsToCheck(?int $userId): array
+    {
+        $sql = "SELECT stripe_session_id FROM pagos_pendientes
+                 WHERE creado_en < DATE_SUB(NOW(), INTERVAL 1 MINUTE)
+                   AND (revisado_en IS NULL OR revisado_en < DATE_SUB(NOW(), INTERVAL 1 MINUTE))";
+        $params = [];
+        if ($userId !== null) {
+            $sql .= " AND usuario_id = :uid";
+            $params[':uid'] = $userId;
+        }
+        $stmt = $this->db->prepare($sql . " ORDER BY creado_en ASC LIMIT 3");
+        $stmt->execute($params);
+        $ids = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        foreach ($ids as $id) {
+            $this->db->prepare("UPDATE pagos_pendientes SET revisado_en = NOW() WHERE stripe_session_id = :sid")->execute([':sid' => $id]);
+        }
+        return $ids;
     }
 
     /**
@@ -455,12 +702,14 @@ class OrderModel extends Model
      */
     public static function calculateContractPrice(string $service, int $hours = 1, int $musicians = 6, bool $displacement = false): float
     {
-        $slug = strtolower(trim($service));
+        $slug = mb_strtolower(trim($service), 'UTF-8');
         $baseRate = 180.0;
         if (str_contains($slug, 'boda')) {
             $baseRate = 220.0;
-        } elseif (str_contains($slug, 'academ')) {
+        } elseif (str_contains($slug, 'academ') || str_contains($slug, 'académ')) {
             $baseRate = 200.0;
+        } elseif (str_contains($slug, 'certam')) {
+            $baseRate = 300.0;
         }
         $hourlyExtra = max(0, $hours - 1) * 70.0;
         $tunoExtra   = max(0, $musicians - 4) * 25.0;
@@ -470,14 +719,37 @@ class OrderModel extends Model
 
     public function updateStatus(string $codigo, string $newStatus): bool
     {
-        $stmt = $this->db->prepare("UPDATE pedidos SET estado = :st WHERE codigo = :cod");
-        $ok = $stmt->execute([':st' => $newStatus, ':cod' => $codigo]);
+        $curStmt = $this->db->prepare("SELECT id, estado FROM pedidos WHERE codigo = :cod LIMIT 1");
+        $curStmt->execute([':cod' => $codigo]);
+        $cur = $curStmt->fetch();
+        if (!$cur) {
+            throw new RuntimeException('El pedido indicado no existe.');
+        }
+        if ($cur['estado'] === $newStatus) {
+            return true;
+        }
+        if ($cur['estado'] === 'Devuelto' && $newStatus !== 'Devuelto') {
+            throw new RuntimeException('Un pedido ya devuelto y reembolsado no puede volver a un estado activo.');
+        }
+
+        $stmt = $this->db->prepare("UPDATE pedidos SET estado = :st, stock_repuesto = IF(:st2 = 'Devuelto', 1, stock_repuesto) WHERE codigo = :cod");
+        $ok = $stmt->execute([':st' => $newStatus, ':st2' => $newStatus, ':cod' => $codigo]);
         if ($ok && $newStatus === 'Devuelto') {
-            $updPay = $this->db->prepare("
-                UPDATE pagos SET estado = 'Reembolsado'
-                 WHERE pedido_id = (SELECT id FROM pedidos WHERE codigo = :cod)
-            ");
-            $updPay->execute([':cod' => $codigo]);
+            $payStmt = $this->db->prepare("SELECT referencia_pasarela, estado FROM pagos WHERE pedido_id = :pid LIMIT 1");
+            $payStmt->execute([':pid' => (int)$cur['id']]);
+            $pay = $payStmt->fetch();
+            if ($pay && ($pay['estado'] ?? '') !== 'Reembolsado') {
+                $ref = (string)($pay['referencia_pasarela'] ?? '');
+                if (str_starts_with($ref, 'pi_') && \App\Core\StripeClient::isConfigured()) {
+                    try {
+                        \App\Core\StripeClient::refundPaymentIntent($ref);
+                    } catch (\Throwable $_) {
+                        // Si el cargo es de prueba o ya fue reembolsado en el dashboard de Stripe, continuamos
+                    }
+                }
+                $updPay = $this->db->prepare("UPDATE pagos SET estado = 'Reembolsado' WHERE pedido_id = :pid");
+                $updPay->execute([':pid' => (int)$cur['id']]);
+            }
         }
         return $ok;
     }
@@ -492,7 +764,7 @@ class OrderModel extends Model
     {
         // Comprobar antes que el pedido existe, es del cliente y sigue siendo editable:
         // así nunca se responde «éxito» ni se devuelven datos de un pedido ajeno
-        $check = $this->db->prepare("SELECT usuario_id, estado FROM pedidos WHERE codigo = :cod");
+        $check = $this->db->prepare("SELECT usuario_id, estado, modalidad_entrega FROM pedidos WHERE codigo = :cod");
         $check->execute([':cod' => $codigo]);
         $row = $check->fetch();
         if (!$row || ($userId !== null && (int)$row['usuario_id'] !== $userId)) {
@@ -501,13 +773,17 @@ class OrderModel extends Model
         if ($userId !== null && !in_array($row['estado'], self::EDITABLE_STATUSES, true)) {
             throw new RuntimeException("El pedido ya está «{$row['estado']}»: la dirección solo se puede cambiar mientras está pendiente o en preparación.");
         }
+        if (($row['modalidad_entrega'] ?? '') === 'recogida' && $userId !== null) {
+            throw new RuntimeException('Este pedido se tramitó con recogida gratuita en el local de ensayo; para cambiarlo a envío a domicilio contacta con la Tuna.');
+        }
 
         $sql = "
             UPDATE pedidos
                SET envio_direccion = :dir,
                    envio_cp = :cp,
                    envio_ciudad = :ciudad,
-                   envio_destinatario = COALESCE(NULLIF(:dest, ''), envio_destinatario)
+                   envio_destinatario = COALESCE(NULLIF(:dest, ''), envio_destinatario),
+                   envio_telefono = COALESCE(NULLIF(:tel, ''), envio_telefono)
              WHERE codigo = :cod
         ";
         $params = [
@@ -515,6 +791,7 @@ class OrderModel extends Model
             ':cp'     => $data['cp'],
             ':ciudad' => $data['ciudad'],
             ':dest'   => $data['destinatario'] ?? '',
+            ':tel'    => $data['telefono'] ?? '',
             ':cod'    => $codigo,
         ];
         if ($userId !== null) {
@@ -529,14 +806,38 @@ class OrderModel extends Model
     {
         $this->db->beginTransaction();
         try {
-            $stmt = $this->db->prepare("SELECT id, estado FROM pedidos WHERE codigo = :cod AND usuario_id = :uid FOR UPDATE");
+            $stmt = $this->db->prepare("SELECT id, estado, creado_en FROM pedidos WHERE codigo = :cod AND usuario_id = :uid FOR UPDATE");
             $stmt->execute([':cod' => $codigo, ':uid' => $userId]);
             $order = $stmt->fetch();
             if (!$order) {
                 throw new RuntimeException('El pedido no existe o no pertenece a tu cuenta.');
             }
+
+            $dupStmt = $this->db->prepare("SELECT id FROM devoluciones WHERE pedido_id = :pid LIMIT 1");
+            $dupStmt->execute([':pid' => (int)$order['id']]);
+            if ($dupStmt->fetch()) {
+                throw new RuntimeException('Ya existe una solicitud de devolución registrada para este pedido.');
+            }
+
             if ($order['estado'] !== 'Entregado') {
                 throw new RuntimeException('Solo pueden solicitarse devoluciones sobre pedidos en estado «Entregado».');
+            }
+
+            if (!empty($order['creado_en'])) {
+                $createdDt = new \DateTime((string)$order['creado_en']);
+                $daysElapsed = (int)$createdDt->diff(new \DateTime())->format('%a');
+                if ($daysElapsed > 30) {
+                    throw new RuntimeException('Ha transcurrido el plazo legal de desistimiento y devolución para este pedido.');
+                }
+            }
+
+            $lineStmt = $this->db->prepare("SELECT id, producto_id, nombre_producto, opcion FROM pedido_lineas WHERE pedido_id = :pid");
+            $lineStmt->execute([':pid' => (int)$order['id']]);
+            $allLines = $lineStmt->fetchAll();
+
+            $returnableLines = array_values(array_filter($allLines, static fn($l) => $l['producto_id'] !== null));
+            if (empty($returnableLines)) {
+                throw new RuntimeException('Este pedido solo contiene servicios de contratación y no admite devolución de artículos físicos.');
             }
 
             $insDev = $this->db->prepare("INSERT INTO devoluciones (pedido_id, motivo, comentarios) VALUES (:pid, :mot, :com)");
@@ -547,20 +848,25 @@ class OrderModel extends Model
             ]);
             $devId = (int)$this->db->lastInsertId();
 
-            $lineStmt = $this->db->prepare("SELECT id, nombre_producto FROM pedido_lineas WHERE pedido_id = :pid");
-            $lineStmt->execute([':pid' => (int)$order['id']]);
-            $allLines = $lineStmt->fetchAll();
-
             $insDl = $this->db->prepare("INSERT IGNORE INTO devolucion_lineas (devolucion_id, pedido_linea_id) VALUES (:did, :lid)");
             $matched = 0;
-            foreach ($allLines as $l) {
-                if (empty($itemNames) || in_array($l['nombre_producto'], $itemNames, true)) {
-                    $insDl->execute([':did' => $devId, ':lid' => (int)$l['id']]);
+            $wantedIds = array_map('intval', array_filter($itemNames, static fn($v) => is_numeric($v)));
+            $wantedStrings = array_map('strval', $itemNames);
+
+            foreach ($returnableLines as $l) {
+                $lid = (int)$l['id'];
+                $withSize = $l['nombre_producto'] . (!empty($l['opcion']) ? " ({$l['opcion']})" : '');
+                $isMatch = empty($itemNames)
+                    || in_array($lid, $wantedIds, true)
+                    || in_array((string)$l['nombre_producto'], $wantedStrings, true)
+                    || in_array($withSize, $wantedStrings, true);
+                if ($isMatch) {
+                    $insDl->execute([':did' => $devId, ':lid' => $lid]);
                     $matched++;
                 }
             }
             if ($matched === 0) {
-                throw new RuntimeException('Los artículos seleccionados no pertenecen a este pedido.');
+                throw new RuntimeException('Selecciona al menos un producto físico válido del pedido para solicitar su devolución.');
             }
 
             $this->db->commit();
@@ -575,8 +881,17 @@ class OrderModel extends Model
 
     public function deleteByCode(string $codigo): bool
     {
-        $stmt = $this->db->prepare("DELETE FROM pedidos WHERE codigo = :cod");
-        return $stmt->execute([':cod' => $codigo]);
+        $curStmt = $this->db->prepare("SELECT id, estado, stock_repuesto FROM pedidos WHERE codigo = :cod LIMIT 1");
+        $curStmt->execute([':cod' => $codigo]);
+        $cur = $curStmt->fetch();
+        if (!$cur) {
+            return false;
+        }
+        // Si el pedido no había repuesto stock todavía, reponerlo antes de darlo de baja/cancelarlo
+        if (($cur['estado'] ?? '') !== 'Devuelto' && empty($cur['stock_repuesto'])) {
+            $this->updateStatus($codigo, 'Devuelto');
+        }
+        return true;
     }
 
     private function resolveProductRow(array $item): array

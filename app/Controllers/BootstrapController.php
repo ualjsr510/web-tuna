@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Security;
+use App\Core\StripeClient;
 use App\Models\ContractModel;
 use App\Models\ContestModel;
 use App\Models\HomeModel;
@@ -46,6 +47,11 @@ class BootstrapController extends Controller
         $bookedDates = (new ContractModel())->getPublicBookedDates();
 
         if ($user) {
+            try {
+                (new OrderController())->recoverPaidCheckouts();
+            } catch (\Throwable $e) {
+                // Si Stripe no responde, el portal carga igual
+            }
             if (($user['rol'] ?? '') === 'admin') {
                 $users     = (new UserModel())->getAllForClientSync();
                 $contracts = (new ContractModel())->getAll();
@@ -81,8 +87,10 @@ class BootstrapController extends Controller
         }
 
         return [
-            'connectedMysql' => true,
-            'csrfToken'      => Security::getCsrfToken(),
+            'connectedMysql'   => true,
+            'stripeConfigured' => StripeClient::isConfigured(),
+            'stripeMode'       => StripeClient::modeLabel(),
+            'csrfToken'        => Security::getCsrfToken(),
             'sessionExpired' => $sessionExpired,
             'lang'           => $lang,
             'cookieConsent'  => $cookieConsent,

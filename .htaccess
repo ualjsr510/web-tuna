@@ -9,13 +9,18 @@ Options -Indexes
 DirectoryIndex index.php index.html
 
 # 3. Bloquear acceso HTTP directo a ficheros SQL, bases de datos y configuración
-<FilesMatch "\.(sql|db|sqlite|ini|log|sh|py|eml)$">
+<FilesMatch "\.(sql|db|sqlite|ini|log|sh|py|eml|md|bat|flag|yml|yaml|lock)$">
     Require all denied
 </FilesMatch>
 
-<Files "db.local.php">
+<FilesMatch "^(\.|Dockerfile|.*\.local(\.example)?\.php$)">
     Require all denied
-</Files>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(app|database|storage|docs|\.git)(/|$) - [F,L]
+</IfModule>
 
 # 4. Cabeceras HTTP de seguridad en respuestas servidas por Apache
 <IfModule mod_headers.c>
@@ -32,6 +37,11 @@ DirectoryIndex index.php index.html
     ExpiresByType image/png "access plus 7 days"
     ExpiresByType image/webp "access plus 7 days"
     ExpiresByType image/svg+xml "access plus 7 days"
-    ExpiresByType text/css "access plus 1 day"
-    ExpiresByType application/javascript "access plus 1 day"
+</IfModule>
+
+# 6. HTML, CSS y JavaScript se revalidan siempre: tras un despliegue todos ven la versión nueva
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|css|js)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
 </IfModule>

@@ -98,30 +98,36 @@ const TunaCliente = {
     const f = TunaApp.format;
     const contracts = TunaDB.contracts.getByUser(user.id);
     f.setCount('client-contracts-count', contracts.length, 'contrato', 'contratos');
-    tbody.innerHTML = contracts.map((c) => `
+    tbody.innerHTML = contracts.map((c) => {
+      const url = `ContratoDetalle.html?id=${encodeURIComponent(c.id)}`;
+      return `
       <tr>
-        <td><strong>${f.esc(c.id)}</strong></td>
+        <td><a class="fw-600 c-accent" href="${url}">${f.esc(c.id)}</a></td>
         <td>${f.esc(c.service)}</td>
         <td>${f.esc(f.date(c.date))}</td>
         <td>${f.contractBadge(c.status)}</td>
-        <td><a href="ContratoDetalle.html?id=${encodeURIComponent(c.id)}">Ver detalle</a></td>
+        <td><a href="${url}" aria-label="Ver detalle del contrato ${f.esc(c.id)}">Ver detalle</a></td>
       </tr>
-    `).join('') || f.emptyRow(5, 'Todavía no has solicitado ninguna actuación.');
+    `;
+    }).join('') || f.emptyRow(5, 'Todavía no has solicitado ninguna actuación.');
   },
 
   renderOrdersList(tbody, user) {
     const f = TunaApp.format;
     const orders = TunaDB.orders.getByUser(user.id);
     f.setCount('client-orders-count', orders.length, 'pedido', 'pedidos');
-    tbody.innerHTML = orders.map((o) => `
+    tbody.innerHTML = orders.map((o) => {
+      const url = `PedidoDetalle.html?id=${encodeURIComponent(o.id)}`;
+      return `
       <tr>
-        <td><strong>${f.esc(o.id)}</strong></td>
+        <td><a class="fw-600 c-accent" href="${url}">${f.esc(o.id)}</a></td>
         <td>${f.esc(f.date(o.date))}</td>
         <td>${f.money(o.total)}</td>
         <td>${f.orderBadge(o.status)}</td>
-        <td><a href="PedidoDetalle.html?id=${encodeURIComponent(o.id)}">Ver detalle</a></td>
+        <td><a href="${url}" aria-label="Ver detalle del pedido ${f.esc(o.id)}">Ver detalle</a></td>
       </tr>
-    `).join('') || f.emptyRow(5, 'Todavía no has hecho ningún pedido.');
+    `;
+    }).join('') || f.emptyRow(5, 'Todavía no has hecho ningún pedido.');
   },
 
   renderContractDetail(user) {
@@ -134,15 +140,32 @@ const TunaCliente = {
     f.fill({
       title: `Contrato ${contract.id}`,
       service: contract.service,
-      datetime: `${f.date(contract.date)} ${contract.time || ''}`.trim(),
+      datetime: `${f.date(contract.date)} ${contract.time ? `· ${contract.time} h` : ''}`.trim(),
       location: contract.location,
-      guests: contract.guests,
+      guests: contract.guests != null ? String(contract.guests) : 'No especificado',
       notes: contract.notes || 'Sin observaciones',
       price: contract.price
     });
     const st = document.querySelector('[data-field="status"]');
     if (st) st.innerHTML = f.contractBadge(contract.status);
     document.getElementById('contract-download').href = TunaDB.apiUrl('contract', 'downloadPdf', { id: contract.id });
+
+    const card = document.querySelector('main section.tarjeta');
+    if (card && !document.getElementById('client-contract-extra')) {
+      const extra = document.createElement('div');
+      extra.id = 'client-contract-extra';
+      extra.className = 'bg-soft border-line rounded-8 p-14 fs-13 c-ink d-flex flex-column gap-6';
+      const paidInfo = contract.paidOrderCode
+        ? `<div><strong>Pago adelantado:</strong> Registrado en pedido <a class="fw-600 td-underline" href="PedidoDetalle.html?id=${encodeURIComponent(contract.paidOrderCode)}">${f.esc(contract.paidOrderCode)}</a></div>`
+        : '';
+      extra.innerHTML = `
+        <div><strong>Formación contratada:</strong> ${f.esc(String(contract.hours || 1))} h · ${f.esc(String(contract.musicians || 6))} tunos · Desplazamiento: ${contract.desplazamiento ? 'Sí (+50 €)' : 'No (Almería capital)'}</div>
+        ${paidInfo}
+        <div class="fs-12 c-muted pt-4 border-t-line-soft">¿Necesitas modificar algún dato o solicitar la cancelación de esta actuación? Llámanos o escríbenos por WhatsApp al <a class="fw-600 td-underline" href="tel:685995510">685 99 55 10</a> indicando la referencia <strong>${f.esc(contract.id)}</strong>.</div>
+      `;
+      const dlBtn = document.getElementById('contract-download')?.parentElement || card.lastElementChild;
+      dlBtn.parentNode.insertBefore(extra, dlBtn);
+    }
   },
 
   renderOrderDetail(user) {
@@ -177,15 +200,34 @@ const TunaCliente = {
       TunaDB.orders.bindEmailInvoiceButton(extraBox.querySelector('[data-email-invoice]'));
     }
 
+    if (order.returnRequest) {
+      const retBox = document.createElement('div');
+      retBox.className = 'bg-soft border-line rounded-8 p-14 fs-13 c-ink';
+      retBox.style.marginTop = '12px';
+      const retItems = Array.isArray(order.returnRequest.items) && order.returnRequest.items.length
+        ? order.returnRequest.items.map((x) => f.esc(x)).join(', ')
+        : 'Artículos del pedido';
+      retBox.innerHTML = `
+        <strong class="c-accent d-block mb-4">Solicitud de devolución registrada</strong>
+        <strong>Artículos:</strong> ${retItems}<br>
+        <strong>Motivo:</strong> ${f.esc(order.returnRequest.reason || '-')}${order.returnRequest.comments ? `<br><strong>Comentarios:</strong> ${f.esc(order.returnRequest.comments)}` : ''}
+      `;
+      document.getElementById('detail-items').closest('table')?.insertAdjacentElement('afterend', retBox);
+    }
+
+    const hasPhysicalLines = (order.items || []).some((it) => it.productId !== null);
+    const canEditAddr = this.EDITABLE_ORDER_STATUSES.includes(order.status) && order.deliveryMode !== 'recogida' && hasPhysicalLines;
+    const canReturn = order.status === 'Entregado' && !order.returnRequest && hasPhysicalLines;
+
     const query = `?id=${encodeURIComponent(order.id)}`;
     const setAction = (page, allowed) => {
       const link = document.querySelector(`main a[href="${page}"]`);
       if (!link) return;
       link.href = page + query;
-      link.parentElement.style.display = allowed ? '' : 'none';
+      link.style.display = allowed ? '' : 'none';
     };
-    setAction('PedidoEditar.html', this.EDITABLE_ORDER_STATUSES.includes(order.status));
-    setAction('PedidoDevolucion.html', order.status === 'Entregado');
+    setAction('PedidoEditar.html', canEditAddr);
+    setAction('PedidoDevolucion.html', canReturn);
   },
 
   linkOrderDetail(order) {
@@ -214,6 +256,10 @@ const TunaCliente = {
       this.blockOrderForm('Editar datos del pedido', order, `El pedido está «${order.status}» y ya no se puede editar.`);
       return;
     }
+    if (order.deliveryMode === 'recogida') {
+      this.blockOrderForm('Editar datos del pedido', order, 'Este pedido tiene recogida gratuita en el local de ensayo y no requiere dirección postal de envío.');
+      return;
+    }
 
     const detailUrl = `PedidoDetalle.html?id=${encodeURIComponent(order.id)}`;
     f.fill({ title: `Pedido ${order.id}` });
@@ -224,34 +270,58 @@ const TunaCliente = {
     field('edit-address').value = order.envio_direccion || (parts ? parts[1] : order.address || '');
     field('edit-postcode').value = order.envio_cp || (parts ? parts[2] : '');
     field('edit-city').value = order.envio_ciudad || (parts ? parts[3] : '');
-    field('edit-phone').value = order.envio_telefono || user.telefono || '';
+    const rawTel = order.envio_telefono || order.clientPhone || user.telefono || '';
+    const phoneEl = field('edit-phone');
+    if (phoneEl) {
+      const grpSel = phoneEl.closest('.phone-input-group')?.querySelector('.phone-prefix-select');
+      const matchOpt = grpSel && [...grpSel.options].find((o) => rawTel.startsWith(o.value));
+      if (matchOpt) {
+        grpSel.value = matchOpt.value;
+        phoneEl.value = rawTel.slice(matchOpt.value.length).trim();
+      } else {
+        phoneEl.value = rawTel;
+      }
+    }
 
     field('edit-save').addEventListener('click', async () => {
+      if (field('edit-save').disabled) return;
       if (window.TunaValidator) TunaValidator.clearAllErrors(document);
       let ok = true;
-      if (field('edit-address').value.trim().length < 5) {
-        if (window.TunaValidator) TunaValidator.setFieldError(field('edit-address'), 'Indica calle, número y piso (mínimo 5 caracteres).');
+      if (window.TunaValidator) {
+        if (!TunaValidator.validatePersonName(field('edit-name'), 'El nombre del destinatario', 3, 120)) ok = false;
+        if (phoneEl && !TunaValidator.validatePhone(phoneEl, true)) ok = false;
+      }
+      if (field('edit-address').value.trim().length < 5 || field('edit-address').value.trim().length > 200) {
+        if (window.TunaValidator) TunaValidator.setFieldError(field('edit-address'), 'Indica calle, número y piso (entre 5 y 200 caracteres).');
         ok = false;
       }
       if (window.TunaValidator && !TunaValidator.validatePostalCode(field('edit-postcode'))) ok = false;
-      if (field('edit-city').value.trim().length < 2) {
+      if (field('edit-city').value.trim().length < 2 || field('edit-city').value.trim().length > 100) {
         if (window.TunaValidator) TunaValidator.setFieldError(field('edit-city'), 'Indica el municipio o ciudad.');
         ok = false;
       }
       if (!ok) return;
 
-      const res = await TunaDB.orders.updateAddressAsync({
-        id: order.id,
-        destinatario: field('edit-name').value.trim(),
-        direccion: field('edit-address').value.trim(),
-        cp: field('edit-postcode').value.trim(),
-        ciudad: field('edit-city').value.trim()
-      });
+      const fullTel = (window.TunaValidator && phoneEl) ? TunaValidator.getPhoneValue(phoneEl) : (phoneEl?.value.trim() || '');
+      field('edit-save').disabled = true;
+      let res;
+      try {
+        res = await TunaDB.orders.updateAddressAsync({
+          id: order.id,
+          destinatario: field('edit-name').value.trim(),
+          telefono: fullTel,
+          direccion: field('edit-address').value.trim(),
+          cp: field('edit-postcode').value.trim(),
+          ciudad: field('edit-city').value.trim()
+        });
+      } finally {
+        field('edit-save').disabled = false;
+      }
       if (!res.success) {
         TunaApp.showToast(res.error || 'No se pudo actualizar la dirección.', 'error');
         return;
       }
-      TunaApp.showToast('Dirección actualizada en MySQL', 'success');
+      TunaApp.showToast('Datos de entrega actualizados correctamente.', 'success');
       setTimeout(() => { window.location.href = detailUrl; }, 550);
     });
   },
@@ -264,35 +334,55 @@ const TunaCliente = {
       return;
     }
     this.linkOrderDetail(order);
+    if (order.returnRequest) {
+      this.blockOrderForm('Tramitar devolución', order, 'Ya existe una solicitud de devolución registrada para este pedido.');
+      return;
+    }
     if (order.status !== 'Entregado') {
       this.blockOrderForm('Tramitar devolución', order, `El pedido está «${order.status}»: solo se pueden devolver pedidos entregados.`);
+      return;
+    }
+    const physicalItems = (order.items || []).filter((item) => item.productId !== null);
+    if (physicalItems.length === 0) {
+      this.blockOrderForm('Tramitar devolución', order, 'Este pedido solo incluye servicios de contratación y no contiene productos físicos retornables.');
       return;
     }
 
     const detailUrl = `PedidoDetalle.html?id=${encodeURIComponent(order.id)}`;
     f.fill({ title: `Pedido ${order.id}` });
-    document.getElementById('return-items').innerHTML = (order.items || []).map((item, i) => `
-      <label class="return-item"><input type="checkbox" value="${i}"> ${f.esc(item.name)} × ${f.esc(item.qty)}</label>
+    document.getElementById('return-items').innerHTML = physicalItems.map((item, i) => `
+      <label class="return-item"><input type="checkbox" value="${f.esc(String(item.lineId || i))}" data-idx="${i}"> ${f.esc(item.name)}${item.size ? ` (${f.esc(item.size)})` : ''} × ${f.esc(item.qty)}</label>
     `).join('');
 
-    document.getElementById('return-submit').addEventListener('click', async () => {
-      const selected = [...document.querySelectorAll('#return-items input:checked')].map((box) => order.items[Number(box.value)].name);
+    const submitBtn = document.getElementById('return-submit');
+    submitBtn.addEventListener('click', async () => {
+      if (submitBtn.disabled) return;
+      const selected = [...document.querySelectorAll('#return-items input:checked')].map((box) => {
+        const it = physicalItems[Number(box.dataset.idx)];
+        return it?.lineId ? it.lineId : (it?.name || '');
+      }).filter(Boolean);
       const reason = document.getElementById('return-reason').value;
       if (selected.length === 0 || !reason) {
         TunaApp.showToast('Selecciona al menos un producto y el motivo de la devolución.', 'error');
         return;
       }
-      const res = await TunaDB.orders.requestReturnAsync({
-        id: order.id,
-        reason,
-        comments: document.getElementById('return-comments').value.trim(),
-        items: selected
-      });
+      submitBtn.disabled = true;
+      let res;
+      try {
+        res = await TunaDB.orders.requestReturnAsync({
+          id: order.id,
+          reason,
+          comments: document.getElementById('return-comments').value.trim(),
+          items: selected
+        });
+      } finally {
+        submitBtn.disabled = false;
+      }
       if (!res.success) {
         TunaApp.showToast(res.error || 'Error al registrar la devolución.', 'error');
         return;
       }
-      TunaApp.showToast('Devolución registrada en MySQL', 'success');
+      TunaApp.showToast('Solicitud de devolución registrada correctamente.', 'success');
       setTimeout(() => { window.location.href = detailUrl; }, 550);
     });
   }

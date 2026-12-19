@@ -22,10 +22,10 @@ class InvoicePdf
         $fiscalAddress = (string)(($inv['fiscalAddress'] ?? '') ?: $order['address']);
         $clientDni = (string)(($inv['clientDni'] ?? '') ?: 'No facilitado');
         $vatRate = (float)($inv['vatRate'] ?? 21.0);
-        $taxBase = isset($inv['taxBase']) ? (float)$inv['taxBase'] : round(((float)$order['subtotal']) / (1 + $vatRate / 100), 2);
-        $vatAmount = isset($inv['vatAmount']) ? (float)$inv['vatAmount'] : round(((float)$order['subtotal']) - $taxBase, 2);
         $shipping = (float)($inv['shipping'] ?? $order['shipping'] ?? 0);
         $total = (float)($inv['total'] ?? $order['total'] ?? 0);
+        $taxBase = isset($inv['taxBase']) ? (float)$inv['taxBase'] : round($total / (1 + $vatRate / 100), 2);
+        $vatAmount = isset($inv['vatAmount']) ? (float)$inv['vatAmount'] : round($total - $taxBase, 2);
         $fmt = static fn(float $n): string => number_format($n, 2, ',', '.') . ' EUR';
 
         $pdf = new SimplePdf();
@@ -36,13 +36,13 @@ class InvoicePdf
 
         $pdf->text('DATOS DEL EMISOR', 11, true);
         $pdf->text('Razón social: Tuna de la Facultad de Derecho de Almería (Asociación Musical Universitaria)', 10);
-        $pdf->text('CIF / NIF: G-04199326', 10);
+        $pdf->text('CIF / NIF: G-04199329', 10);
         $pdf->text('Domicilio fiscal: Edificio CAE, Ctra. de Sacramento s/n, Universidad de Almería, 04120 Almería (España)', 10);
         $pdf->text('Contacto: 685 99 55 10 · tunaderechoalmeria@hotmail.es', 10);
         $pdf->space(10);
 
         $pdf->text('DATOS FISCALES DEL CLIENTE', 11, true);
-        $pdf->text('Nombre / Razón social: ' . ($order['clientName'] ?? ''), 10);
+        $pdf->text('Nombre / Razón social: ' . ($inv['clientName'] ?? $order['clientName'] ?? ''), 10);
         $pdf->text('DNI / NIF: ' . $clientDni, 10);
         $pdf->text('Dirección fiscal: ' . $fiscalAddress, 10);
         $pdf->text('Dirección de entrega: ' . ($order['address'] ?? ''), 10);

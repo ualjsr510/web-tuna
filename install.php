@@ -52,8 +52,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $cfg['pass'],
                     [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]
                 );
-                Database::installSchemaFromSql($serverPdo);
-                $message = 'Base de datos «tuna» reinstalada y poblada con éxito en MySQL.';
+                Database::installSchemaFromSql($serverPdo, $cfg['dbname'] ?? 'tuna');
+                Database::clearSchemaMarkers();
+                $message = 'Base de datos «' . htmlspecialchars((string)($cfg['dbname'] ?? 'tuna')) . '» reinstalada y poblada con éxito en MySQL.';
             } catch (\Throwable $e) {
                 $error = 'Error al reinstalar esquema SQL: ' . $e->getMessage();
             }

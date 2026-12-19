@@ -72,8 +72,8 @@ class Security
         header(
             "Content-Security-Policy: default-src 'self'; "
             . "script-src 'self' 'unsafe-inline'; "
-            . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            . "font-src 'self' https://fonts.gstatic.com data:; "
+            . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; "
+            . "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; "
             . "img-src 'self' data: https:; "
             . "connect-src 'self'; "
             . "frame-ancestors 'self';"
@@ -154,7 +154,20 @@ class Security
 
     public static function clientIp(): string
     {
-        return substr((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'), 0, 45);
+        $remote = trim((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'));
+        $isBehindProxy = getenv('RAILWAY_ENVIRONMENT') !== false
+            || getenv('RAILWAY_PROJECT_ID') !== false
+            || filter_var($remote, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+
+        if ($isBehindProxy && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            $parts = array_map('trim', explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR']));
+            foreach ($parts as $candidate) {
+                if (filter_var($candidate, FILTER_VALIDATE_IP)) {
+                    return substr($candidate, 0, 45);
+                }
+            }
+        }
+        return substr($remote ?: '127.0.0.1', 0, 45);
     }
 
     /**

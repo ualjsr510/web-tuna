@@ -18,7 +18,7 @@ class AuthController extends Controller
 
         $v = new Validator();
         $email = $v->email('email', $input['email'] ?? '');
-        $password = trim((string)($input['password'] ?? ''));
+        $password = (string)($input['password'] ?? '');
         if ($password === '') {
             $v->addError('password', 'Introduce tu contraseña para iniciar sesión.');
         }
@@ -42,6 +42,14 @@ class AuthController extends Controller
         $user = $userModel->findByEmail($email);
 
         if (!$user || !Security::verifyPassword($password, (string)$user['password_hash'])) {
+            $anyStatus = !$user ? $userModel->findByEmailAnyStatus($email) : null;
+            if ($anyStatus && empty($anyStatus['activo'])) {
+                $this->json([
+                    'success' => false,
+                    'error'   => 'Esta cuenta de cliente fue dada de baja. Contacta con la Tuna si necesitas reactivarla.',
+                    'errors'  => ['email' => 'Cuenta dada de baja.'],
+                ], 403);
+            }
             Security::recordLoginAttempt($email, false);
             $newLock = Security::checkLoginLockout($email);
             $remainingTries = max(0, Security::MAX_LOGIN_ATTEMPTS - (int)$newLock['attempts']);
@@ -85,11 +93,11 @@ class AuthController extends Controller
         $this->requirePostAndCsrf($input);
 
         $v = new Validator();
-        $nombre    = $v->personName('nombre', $input['nombre'] ?? '', 'El nombre', 2);
-        $apellidos = $v->personName('apellidos', $input['apellidos'] ?? '', 'Los apellidos', 2);
+        $nombre    = $v->personName('nombre', $input['nombre'] ?? '', 'El nombre', 2, 80);
+        $apellidos = $v->personName('apellidos', $input['apellidos'] ?? '', 'Los apellidos', 2, 120);
         $dni       = $v->dni('dni', $input['dni'] ?? '', true);
         $fechaNac  = $v->birthDate('fecha_nacimiento', $input['fecha_nacimiento'] ?? '', true);
-        $direccion = $v->requiredText('direccion', $input['direccion'] ?? '', 'La dirección fiscal', 5, 250);
+        $direccion = $v->requiredText('direccion', $input['direccion'] ?? '', 'La dirección fiscal', 5, 200);
         $email     = $v->email('email', $input['email'] ?? '');
         $telefono  = $v->phone('telefono', $input['telefono'] ?? '', true);
         $password  = $v->strongPassword('password', $input['password'] ?? '', 6);
@@ -100,8 +108,14 @@ class AuthController extends Controller
         }
 
         $userModel = new UserModel();
-        if (!$v->hasErrors() && $userModel->findByEmail($email)) {
-            $v->addError('email', 'Ya existe una cuenta registrada con este correo electrónico. Inicia sesión o usa otro correo.');
+        if (!$v->hasErrors()) {
+            $existingAny = $userModel->findByEmailAnyStatus($email);
+            if ($existingAny) {
+                $msg = !empty($existingAny['activo'])
+                    ? 'Ya existe una cuenta registrada con este correo electrónico. Inicia sesión o usa otro correo.'
+                    : 'Este correo pertenece a una cuenta dada de baja. Contacta con la Tuna para reactivarla o utiliza otro correo.';
+                $v->addError('email', $msg);
+            }
         }
 
         if ($v->hasErrors()) {
@@ -164,18 +178,22 @@ class AuthController extends Controller
         $current = $this->requireAuth();
 
         $v = new Validator();
-        $nombre    = $v->personName('nombre', $input['nombre'] ?? '', 'El nombre', 2);
-        $apellidos = $v->personName('apellidos', $input['apellidos'] ?? '', 'Los apellidos', 2);
+        $nombre    = $v->personName('nombre', $input['nombre'] ?? '', 'El nombre', 2, 80);
+        $apellidos = $v->personName('apellidos', $input['apellidos'] ?? '', 'Los apellidos', 2, 120);
         $email     = $v->email('email', $input['email'] ?? '');
         $telefono  = $v->phone('telefono', $input['telefono'] ?? '', false);
-        $direccion = Security::clean($input['direccion'] ?? ($current['direccion'] ?? ''));
-        $ciudad    = Security::clean($input['ciudad'] ?? ($current['ciudad'] ?? 'Almería'));
+        $direccion = array_key_exists('direccion', $input)
+            ? (trim((string)$input['direccion']) !== '' ? $v->requiredText('direccion', $input['direccion'], 'La dirección', 5, 200) : '')
+            : ($current['direccion'] ?? '');
+        $ciudad    = array_key_exists('ciudad', $input)
+            ? mb_substr(Security::clean($input['ciudad']), 0, 100)
+            : ($current['ciudad'] ?? 'Almería');
         $cp        = !empty($input['cp']) ? $v->postalCode('cp', $input['cp']) : ($current['cp'] ?? '04001');
-        $dni       = isset($input['dni']) ? $v->dni('dni', $input['dni'], false) : ($current['dni'] ?? '');
-        $fechaNac  = isset($input['fecha_nacimiento']) ? $v->birthDate('fecha_nacimiento', $input['fecha_nacimiento'], false) : ($current['fechaNacimiento'] ?? '');
+        $dni       = array_key_exists('dni', $input) ? $v->dni('dni', $input['dni'], false) : ($current['dni'] ?? '');
+        $fechaNac  = array_key_exists('fecha_nacimiento', $input) ? $v->birthDate('fecha_nacimiento', $input['fecha_nacimiento'], false) : ($current['fechaNacimiento'] ?? '');
 
         $userModel = new UserModel();
-        $existing = $userModel->findByEmail($email);
+        $existing = $userModel->findByEmailAnyStatus($email);
         if ($existing && (int)$existing['id'] !== (int)$current['id']) {
             $v->addError('email', 'Ese correo electrónico ya pertenece a otro usuario registrado.');
         }
@@ -271,6 +289,10 @@ class AuthController extends Controller
         }
 
         $userModel->updatePassword((int)$m[1], $newPwd);
+        $resetUser = $userModel->findById((int)$m[1]);
+        if ($resetUser && !empty($resetUser['email'])) {
+            Security::recordLoginAttempt((string)$resetUser['email'], true);
+        }
         Security::audit((int)$m[1], 'PASSWORD_RESET', 'usuarios', $m[1], 'Contraseña restablecida con enlace de recuperación');
         $this->json(['success' => true, 'message' => 'Contraseña cambiada. Ya puedes iniciar sesión.']);
     }
@@ -352,10 +374,13 @@ class AuthController extends Controller
             case 'email':
                 $email = $v->email('email', $value);
                 if (!$v->hasErrors() && in_array($context, ['register', 'profile'], true)) {
-                    $existing = (new UserModel())->findByEmail($email);
+                    $existing = (new UserModel())->findByEmailAnyStatus($email);
                     $me = $this->currentUser();
                     if ($existing && (!$me || (int)$existing['id'] !== (int)$me['id'])) {
-                        $v->addError('email', 'Ya existe una cuenta registrada con este correo electrónico.');
+                        $msg = !empty($existing['activo'])
+                            ? 'Ya existe una cuenta registrada con este correo electrónico.'
+                            : 'Este correo pertenece a una cuenta dada de baja. Utiliza otro correo o contacta con la Tuna.';
+                        $v->addError('email', $msg);
                     } else {
                         $okMessage = 'Correo disponible';
                     }
@@ -363,11 +388,15 @@ class AuthController extends Controller
                 break;
 
             case 'nombre':
-                $v->personName('nombre', $value, 'El nombre', 2);
+                $v->personName('nombre', $value, 'El nombre', 2, 80);
                 break;
 
             case 'apellidos':
-                $v->personName('apellidos', $value, 'Los apellidos', 2);
+                $v->personName('apellidos', $value, 'Los apellidos', 2, 120);
+                break;
+
+            case 'direccion':
+                $v->requiredText('direccion', $value, 'La dirección', 5, 200);
                 break;
 
             case 'telefono':
@@ -387,7 +416,11 @@ class AuthController extends Controller
 
             case 'fecha':
                 $v->dateFormat('fecha', $value, 'La fecha del evento', $context === 'contract', null, $context === 'contract' ? '+2 years' : null);
-                $okMessage = 'Fecha disponible';
+                if (!$v->hasErrors() && $context === 'contract' && (new \App\Models\ContractModel())->isDateBooked($value)) {
+                    $v->addError('fecha', 'Esa fecha ya está reservada o tiene una actuación programada. Elige otro día libre en el calendario.');
+                } else {
+                    $okMessage = 'Fecha disponible';
+                }
                 break;
 
             case 'dni':

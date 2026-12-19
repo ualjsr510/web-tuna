@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\Mailer;
 use App\Core\Security;
 use App\Core\Validator;
 use App\Models\MemberModel;
@@ -96,10 +97,35 @@ class MemberController extends Controller
         $this->json(['success' => true, 'members' => $model->getAll()]);
     }
 
+    public function listJoinApplications(): never
+    {
+        $this->requireAdmin();
+        $this->json(['success' => true, 'applications' => (new MemberModel())->getJoinApplications()]);
+    }
+
+    public function updateJoinStatus(): never
+    {
+        $input = $this->getInput();
+        $this->requirePostAndCsrf($input);
+        $admin = $this->requireAdmin();
+        $id = (int)($input['id'] ?? 0);
+        $status = (string)($input['status'] ?? '');
+        if ($id <= 0 || !in_array($status, ['Nueva', 'Contactada', 'Aceptada', 'Descartada'], true)) {
+            $this->json(['success' => false, 'error' => 'Solicitud o estado no válido.'], 422);
+        }
+        $model = new MemberModel();
+        $model->updateJoinStatus($id, $status);
+        Security::audit((int)$admin['id'], 'JOIN_REQUEST_STATUS', 'solicitudes_ingreso', (string)$id, "Solicitud #{$id} -> {$status}");
+        $this->json(['success' => true, 'applications' => $model->getJoinApplications()]);
+    }
+
     public function applyJoin(): never
     {
         $input = $this->getInput();
         $this->requirePostAndCsrf($input);
+        if (Security::countRecentByIp('JOIN_REQUEST_CREATED', 24 * 60) >= 8) {
+            $this->json(['success' => false, 'error' => 'Se han enviado demasiadas solicitudes desde tu conexión hoy. Llámanos al 685 99 55 10.'], 429);
+        }
 
         $v = new Validator();
         $nombre = $v->personName('nombre', $input['nombre'] ?? '', 'Tu nombre completo', 3);
@@ -117,8 +143,13 @@ class MemberController extends Controller
             'email'       => $email,
             'telefono'    => $tel,
             'instrumento' => $instr,
-            'experiencia' => Security::clean($input['experiencia'] ?? ''),
+            'experiencia' => mb_substr(Security::clean($input['experiencia'] ?? ''), 0, 1000),
         ]);
+
+        Mailer::send('tunaderechoalmeria@hotmail.es', "[Únete] Nueva solicitud de ingreso de {$nombre}",
+            "Nueva solicitud de ingreso recibida en la web:\n\n- Nombre: {$nombre}\n- Correo: {$email}\n- Teléfono: " . ($tel ?: 'No indicado')
+            . "\n- Instrumento: {$instr}\n- Experiencia: " . (Security::clean($input['experiencia'] ?? '') ?: 'No indicada')
+            . "\n\nPuedes gestionarla en el panel: Lista de miembros > Solicitudes de ingreso.");
 
         Security::audit(null, 'JOIN_REQUEST_CREATED', 'solicitudes_ingreso', (string)$id, "Nueva solicitud de ingreso: {$nombre}");
         $this->json(['success' => true, 'applicationId' => $id]);

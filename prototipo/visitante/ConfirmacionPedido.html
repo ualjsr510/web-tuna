@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Paso 4: Confirmación del Pedido — Tuna de la Facultad de Derecho de Almería</title>
-  <link rel="stylesheet" href="../css/styles.css">
-  <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="stylesheet" href="../css/styles.css?v=2026121901">
+  <link rel="stylesheet" href="../css/componentes.css?v=2026121901">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
@@ -123,10 +123,10 @@
             </div>
             <div class="fs-13 lh-1_6 c-ink">
               <span class="fw-500 c-accent" id="review-payment-text">
-                Tarjeta de crédito / débito (Visa / Mastercard)
+                Stripe Checkout (Tarjeta / Apple Pay / Google Pay)
               </span>
               <p class="m-6-0-0 fs-12 c-muted">
-                Transacción protegida mediante protocolo 3D Secure / PSD2 de CaixaBank.
+                Al confirmar serás redirigido a la pasarela oficial de Stripe (PCI-DSS Nivel 1 · 3D Secure / PSD2).
               </p>
             </div>
           </section>
@@ -148,7 +148,7 @@
             </a>
 
             <button type="button" id="btn-confirm-order" onclick="processOrderCheckout()" class="btn btn-gold fs-15_5 p-14-28 fw-500">
-              Formalizar y Pagar Pedido
+              Pagar
             </button>
           </div>
         </section>
@@ -229,7 +229,7 @@
             <span id="review-total-val">0.00 €</span>
           </div>
           <div class="mt-14 text-center">
-            <span class="fs-11_5 c-muted">Pasarela bancaria certificada</span>
+            <span class="fs-11_5 c-muted">Pago seguro procesado por Stripe</span>
           </div>
         </div>
 
@@ -243,7 +243,7 @@
     <div class="footer-grid">
       <div class="footer-col">
         <div class="footer-marca">
-          <img class="footer-logo" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
+          <img class="footer-logo" src="../assets/img/logo_corporativo_claro.svg" alt="Tuna de Derecho">
         </div>
         <p>
           Agrupación musical tradicional universitaria de la <strong>Facultad de Derecho de la Universidad de Almería</strong>. Fundada en el verano de 1993. Portadora de la alegría, la música y el buen hacer estudiantil.
@@ -295,38 +295,9 @@
 
   <!-- Scripts modulares -->
   <script src="../api.php?controller=bootstrap&action=state"></script>
-  <script src="../js/db.js"></script>
-  <script src="../js/main.js"></script>
-  <script src="../js/cart.js"></script>
-
-  <script>
-    function processOrderCheckout() {
-      const chk = document.getElementById('terms-agree');
-      if (chk && !chk.checked) {
-        alert('Por favor, acepta las condiciones de compra para formalizar el pedido.');
-        return;
-      }
-
-      const btn = document.getElementById('btn-confirm-order');
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = 'Procesando pago seguro...';
-      }
-
-      setTimeout(() => {
-        const order = TunaCart.submitCheckoutOrder();
-        if (order) {
-          TunaApp.showToast(`Pedido ${order.id} procesado`, 'success');
-          setTimeout(() => {
-            window.location.href = 'ReciboPedido.html';
-          }, 600);
-        } else {
-          alert('Hubo un error al tramitar el pedido. Por favor, revisa tu cesta.');
-          window.location.href = 'Cesta.html';
-        }
-      }, 700);
-    }
-  </script>
-  <script src="../js/forms.js"></script>
+  <script src="../js/db.js?v=2026121901"></script>
+  <script src="../js/main.js?v=2026121901"></script>
+  <script src="../js/cart.js?v=2026121901"></script>
+  <script src="../js/forms.js?v=2026121901"></script>
 </body>
 </html>

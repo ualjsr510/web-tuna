@@ -45,7 +45,8 @@ class ProductController extends Controller
             'descripcion' => $desc,
             'categoria'   => Security::clean($input['categoria'] ?? 'indumentaria'),
             'opciones'    => Security::clean($input['opciones'] ?? 'Estándar'),
-            'imagen_url'  => $this->storeUploadedImage('imagen', 'products_uploads', 'producto') ?: Security::clean($input['imagen_url'] ?? '../assets/img/prod_capa.jpg'),
+            'etiqueta'    => Security::clean($input['etiqueta'] ?? ''),
+            'imagen_url'  => $this->storeUploadedImage('imagen', 'products_uploads', 'producto') ?: Security::clean($input['imagen_url'] ?? '../assets/img/logo_corporativo.svg'),
         ]);
 
         Security::audit((int)$admin['id'], 'PRODUCT_CREATED', 'productos', (string)($created['id'] ?? ''), "Alta producto: {$nombre}");
@@ -71,14 +72,42 @@ class ProductController extends Controller
         }
 
         $model = new ProductModel();
-        $updated = $model->update($id, [
+        if (!$model->getById($id)) {
+            $this->json(['success' => false, 'error' => 'El producto solicitado no existe o fue dado de baja.'], 404);
+        }
+
+        $opcionesStock = null;
+        if (!empty($input['opciones_stock'])) {
+            if (is_string($input['opciones_stock'])) {
+                $decoded = json_decode($input['opciones_stock'], true);
+                if (is_array($decoded)) {
+                    $opcionesStock = $decoded;
+                }
+            } elseif (is_array($input['opciones_stock'])) {
+                $opcionesStock = $input['opciones_stock'];
+            }
+        }
+
+        $updateData = [
             'nombre'      => $nombre,
             'precio'      => $precio,
             'stock'       => $stock,
             'descripcion' => $desc,
             'categoria'   => Security::clean($input['categoria'] ?? ''),
             'imagen_url'  => $this->storeUploadedImage('imagen', 'products_uploads', 'producto') ?: Security::clean($input['imagen_url'] ?? ''),
-        ]);
+        ];
+        if (array_key_exists('etiqueta', $input)) {
+            $updateData['etiqueta'] = Security::clean($input['etiqueta'] ?? '');
+        }
+        if (array_key_exists('precio_anterior', $input)) {
+            $rawPrev = trim(str_replace(',', '.', (string)($input['precio_anterior'] ?? '')));
+            $updateData['precio_anterior'] = ($rawPrev !== '' && is_numeric($rawPrev) && (float)$rawPrev > $precio) ? round((float)$rawPrev, 2) : null;
+        }
+        if ($opcionesStock !== null) {
+            $updateData['opciones_stock'] = $opcionesStock;
+        }
+
+        $updated = $model->update($id, $updateData);
 
         Security::audit((int)$admin['id'], 'PRODUCT_UPDATED', 'productos', (string)$id, "Modificación producto: {$nombre}");
 
@@ -97,7 +126,9 @@ class ProductController extends Controller
         }
 
         $model = new ProductModel();
-        $model->delete($id);
+        if (!$model->delete($id)) {
+            $this->json(['success' => false, 'error' => 'El producto indicado no existe o ya había sido eliminado.'], 404);
+        }
         Security::audit((int)$admin['id'], 'PRODUCT_DELETED', 'productos', (string)$id, "Baja lógica de producto #{$id}");
 
         $this->json(['success' => true, 'products' => $model->getAll()]);

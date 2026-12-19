@@ -60,7 +60,7 @@ class HomeModel extends Model
         $sql = "SELECT id, titulo, lugar, fecha, TIME_FORMAT(hora, '%H:%i') AS hora, publica
                   FROM actuaciones";
         if ($onlyPublic) {
-            $sql .= " WHERE publica = 1";
+            $sql .= " WHERE publica = 1 AND fecha >= CURDATE()";
         }
         $sql .= " ORDER BY fecha ASC, hora ASC, id ASC";
 
@@ -104,6 +104,11 @@ class HomeModel extends Model
 
     public function updatePerformance(int $id, array $data): bool
     {
+        $chk = $this->db->prepare("SELECT id FROM actuaciones WHERE id = :id LIMIT 1");
+        $chk->execute([':id' => $id]);
+        if (!$chk->fetchColumn()) {
+            return false;
+        }
         $stmt = $this->db->prepare("
             UPDATE actuaciones
                SET titulo = :titulo,
@@ -122,7 +127,7 @@ class HomeModel extends Model
             ':id'      => $id,
         ]);
 
-        return $stmt->rowCount() >= 0;
+        return true;
     }
 
     public function deletePerformance(int $id): bool

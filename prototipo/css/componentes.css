@@ -280,12 +280,31 @@
   display: block;
 }
 
-/* Botón de acción destructiva (Eliminar contrato) */
+/* Botón de acción destructiva (contraste WCAG AA >= 5.6:1 sobre fondo blanco/crema) */
 .btn-peligro {
-  color: #c92a2a;
-  border-color: #c92a2a;
+  color: #a61e22;
+  border-color: #a61e22;
   padding: 8px 14px;
   font-size: 13px;
+}
+
+.badge-custom-budget {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.badge-custom-budget .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: inline-block;
 }
 
 /* Recuadro con los registros de las tablas pagos y facturas (panel de pedidos) */
@@ -797,6 +816,7 @@
 .w-120 { width: 120px; }
 .w-200 { width: 200px; }
 .w-240 { width: 240px; }
+.w-280 { width: min(280px, 100%); }
 .w-340 { width: 340px; }
 .w-360 { width: 360px; }
 .w-380 { width: 380px; }
@@ -1145,6 +1165,7 @@
 .cal-dot--confirmed { background: #7a1f2b; }
 .cal-dot--pending { background: #c59b3f; }
 .cal-dot--performance { background: #2c4a6e; }
+.cal-dot--done { background: #5f6570; }
 .cal-dot--free { background: #2e7d4f; }
 
 .cal-weekdays {
@@ -1190,26 +1211,36 @@
   background: #faf5ec;
 }
 
-.cal-day--confirmed {
-  background: #f9ecee;
-  border-color: #d9a7ae;
-  color: #5d141f;
+.cal-day--confirmed, .cal-day--confirmed:hover {
+  background: #7a1f2b;
+  border-color: #5d141f;
+  color: #ffffff;
 }
 
-.cal-day--pending {
-  background: #fdf6e6;
-  border-color: #e4c989;
-  color: #6b4e0b;
+.cal-day--pending, .cal-day--pending:hover {
+  background: #f2cb66;
+  border-color: #c59b3f;
+  color: #3f2d02;
 }
 
-.cal-day--performance {
-  background: #eef3f8;
-  border-color: #b4c7dc;
-  color: #1f3957;
+.cal-day--performance, .cal-day--performance:hover {
+  background: #2c4a6e;
+  border-color: #1f3957;
+  color: #ffffff;
+}
+
+.cal-day--done, .cal-day--done:hover {
+  background: #5f6570;
+  border-color: #454a53;
+  color: #ffffff;
+}
+
+.cal-day .cal-dot {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
 }
 
 /* Días pasados: atenuados con un gris que mantiene el contraste 4.5:1 (WCAG 1.4.3), sin opacidad */
-.cal-day.is-past {
+.cal-day--free.is-past {
   color: #625c5e;
   background: #f6f3f3;
 }
@@ -1219,14 +1250,15 @@
 }
 
 .cal-day.is-selected {
-  background: var(--accent, #7a1f2b);
-  border-color: var(--accent, #7a1f2b);
-  color: #fdf9ee;
-  opacity: 1;
+  outline: 3px solid var(--ink, #181214);
+  outline-offset: 1px;
 }
 
-.cal-day.is-selected .cal-dot {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8);
+.cal-day--free.is-selected:not(.is-past) {
+  background: #2e7d4f;
+  border-color: #1b5a36;
+  color: #ffffff;
+  outline: none;
 }
 
 .cal-day-dots {
@@ -1317,6 +1349,7 @@
 .cal-tag--confirmed { background: #7a1f2b; color: #fdf9ee; }
 .cal-tag--pending { background: #f3dfae; color: #5b4004; }
 .cal-tag--performance { background: #2c4a6e; color: #ffffff; }
+.cal-tag--done { background: #5f6570; color: #ffffff; }
 .cal-tag--free { background: #dff2e7; color: #1b5a36; }
 .cal-tag--past { background: #e8e2da; color: #52443e; }
 

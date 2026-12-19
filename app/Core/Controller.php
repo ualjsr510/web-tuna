@@ -89,7 +89,21 @@ abstract class Controller
     protected function currentUser(): ?array
     {
         Security::startSecureSession();
-        return $_SESSION['user'] ?? null;
+        $u = $_SESSION['user'] ?? null;
+        if (!is_array($u) || empty($u['id'])) {
+            return null;
+        }
+        try {
+            $fresh = (new \App\Models\UserModel())->findById((int)$u['id']);
+            if (!$fresh) {
+                unset($_SESSION['user']);
+                return null;
+            }
+            $_SESSION['user'] = $fresh;
+            return $fresh;
+        } catch (\Throwable) {
+            return $u;
+        }
     }
 
     protected function requireAuth(): array

@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Paso 1: Identificación — Tuna de la Facultad de Derecho de Almería</title>
-  <link rel="stylesheet" href="../css/styles.css">
-  <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="stylesheet" href="../css/styles.css?v=2026121901">
+  <link rel="stylesheet" href="../css/componentes.css?v=2026121901">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
@@ -136,7 +136,7 @@
               </button>
 
               <div class="fs-11_5 c-muted text-center mt-4">
-                ¿Prefieres tener cuenta? <a class="c-accent fw-600" href="Registro.html">Regístrate aquí</a>
+                ¿Prefieres tener cuenta? <a class="c-accent fw-600" href="Registro.html?next=DireccionEnvio.html">Regístrate aquí</a>
               </div>
             </form>
           </section>
@@ -175,7 +175,7 @@
               <span class="stepper-bubble">3</span>
               <div class="stepper-label">
                 <span class="stepper-title">Método de pago</span>
-                <span class="stepper-sub">Tarjeta, Bizum o transf.</span>
+                <span class="stepper-sub">Stripe Checkout</span>
               </div>
             </li>
             <!-- 4. Confirmación -->
@@ -234,7 +234,7 @@
     <div class="footer-grid">
       <div class="footer-col">
         <div class="footer-marca">
-          <img class="footer-logo" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
+          <img class="footer-logo" src="../assets/img/logo_corporativo_claro.svg" alt="Tuna de Derecho">
         </div>
         <p>
           Agrupación musical tradicional universitaria de la <strong>Facultad de Derecho de la Universidad de Almería</strong>. Fundada en el verano de 1993. Portadora de la alegría, la música y el buen hacer estudiantil.
@@ -286,19 +286,38 @@
 
   <!-- Scripts modulares -->
   <script src="../api.php?controller=bootstrap&action=state"></script>
-  <script src="../js/db.js"></script>
-  <script src="../js/main.js"></script>
-  <script src="../js/forms.js"></script>
-  <script src="../js/cart.js"></script>
+  <script src="../js/db.js?v=2026121901"></script>
+  <script src="../js/main.js?v=2026121901"></script>
+  <script src="../js/forms.js?v=2026121901"></script>
+  <script src="../js/cart.js?v=2026121901"></script>
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
+      if (TunaCart.getCart().length === 0) {
+        window.location.replace('Cesta.html');
+        return;
+      }
       const user = TunaDB.auth.getCurrentUser();
       if (user) {
         const banner = document.getElementById('active-session-banner');
         const desc = document.getElementById('active-session-user-desc');
         if (banner) banner.style.display = 'block';
         if (desc) desc.textContent = `Conectado como ${user.nombre} ${user.apellidos || ''} (${user.email})`;
+      } else {
+        const saved = TunaCart.getShippingAddress();
+        if (saved.name && document.getElementById('guest-name')) document.getElementById('guest-name').value = saved.name;
+        if (saved.email && document.getElementById('guest-email')) document.getElementById('guest-email').value = saved.email;
+        if (saved.phone && document.getElementById('guest-phone')) {
+          const phoneEl = document.getElementById('guest-phone');
+          const grpSel = phoneEl.closest('.phone-input-group')?.querySelector('.phone-prefix-select');
+          const matchOpt = grpSel && [...grpSel.options].find((o) => saved.phone.startsWith(o.value));
+          if (matchOpt) {
+            grpSel.value = matchOpt.value;
+            phoneEl.value = saved.phone.slice(matchOpt.value.length).trim();
+          } else {
+            phoneEl.value = saved.phone;
+          }
+        }
       }
     });
 
@@ -308,24 +327,37 @@
 
     function handleGuestCheckout(event) {
       event.preventDefault();
-      const name = document.getElementById('guest-name').value;
-      const email = document.getElementById('guest-email').value;
-      const phone = document.getElementById('guest-phone').value;
+      const nameEl = document.getElementById('guest-name');
+      const emailEl = document.getElementById('guest-email');
+      const phoneEl = document.getElementById('guest-phone');
+
+      if (window.TunaValidator) {
+        TunaValidator.clearAllErrors(event.currentTarget || document);
+        let ok = true;
+        if (!TunaValidator.validatePersonName(nameEl, 'Tu nombre y apellidos', 3, 120)) ok = false;
+        if (!TunaValidator.validateEmail(emailEl)) ok = false;
+        if (!TunaValidator.validatePhone(phoneEl, true)) ok = false;
+        if (!ok) {
+          document.querySelector('.input-invalid')?.focus();
+          return;
+        }
+      }
+
+      const prev = TunaCart.getShippingAddress();
+      const fullPhone = window.TunaValidator ? TunaValidator.getPhoneValue(phoneEl) : phoneEl.value.trim();
 
       TunaCart.saveShippingAddress({
-        name: name,
-        email: email,
-        phone: phone,
-        street: '',
-        city: '',
-        postalCode: '',
-        province: 'Almería'
+        ...prev,
+        name: nameEl.value.trim(),
+        email: emailEl.value.trim(),
+        phone: fullPhone,
+        province: prev.province || 'Almería'
       });
 
       TunaApp.showToast('Datos de contacto guardados', 'info');
       setTimeout(() => {
         window.location.href = 'DireccionEnvio.html';
-      }, 400);
+      }, 300);
     }
   </script>
 </body>

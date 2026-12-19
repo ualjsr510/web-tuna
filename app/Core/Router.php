@@ -47,7 +47,12 @@ class Router
         $class = self::CONTROLLERS[$ctrlKey];
         $instance = new $class();
 
-        if (!method_exists($instance, $action)) {
+        $isPublicAction = false;
+        if (method_exists($instance, $action) && !method_exists(Controller::class, $action)) {
+            $ref = new \ReflectionMethod($instance, $action);
+            $isPublicAction = $ref->isPublic() && !$ref->isStatic() && !$ref->isConstructor();
+        }
+        if (!$isPublicAction) {
             Security::sendSecurityHeaders();
             http_response_code(404);
             header('Content-Type: application/json; charset=utf-8');

@@ -53,7 +53,7 @@ const TunaCalendar = {
       contracts.forEach((c) => {
         if (c.status === 'Rechazado') return;
         push(c.date, {
-          kind: c.status === 'Pendiente' ? 'pending' : 'confirmed',
+          kind: c.status === 'Pendiente' ? 'pending' : (c.status === 'Realizado' ? 'done' : 'confirmed'),
           status: c.status,
           title: c.service || c.serviceTypeName || 'Reserva de servicio',
           client: window.TunaAdmin?.clientName?.(c.userId, c.clientName) || c.clientName || 'Cliente web',
@@ -95,6 +95,7 @@ const TunaCalendar = {
     if (events.some((e) => e.kind === 'confirmed')) return 'confirmed';
     if (events.some((e) => e.kind === 'performance')) return 'performance';
     if (events.some((e) => e.kind === 'pending')) return 'pending';
+    if (events.some((e) => e.kind === 'done')) return 'done';
     return 'free';
   },
 
@@ -104,11 +105,17 @@ const TunaCalendar = {
     const mode = options.mode || 'public';
     const dateInput = options.dateInput || null;
     const today = this.todayIso();
+    const maxDateObj = new Date();
+    maxDateObj.setFullYear(maxDateObj.getFullYear() + 2);
+    const maxIso = (dateInput && dateInput.max) ? dateInput.max : this.toIso(maxDateObj.getFullYear(), maxDateObj.getMonth(), maxDateObj.getDate());
+    if (dateInput) {
+      if (!dateInput.min) dateInput.min = today;
+      if (!dateInput.max) dateInput.max = maxIso;
+    }
 
     let selectedIso = options.initialDate || (dateInput && dateInput.value) || '';
-    const eventsByDate = this.collectEvents(mode);
 
-    // Arrancar en el mes de la fecha seleccionada o en el mes actual (o el primer mes con reservas futuras si no hay nada este mes)
+    // Arrancar en el mes de la fecha seleccionada o en el mes actual
     const now = new Date();
     let viewYear = now.getFullYear();
     let viewMonth = now.getMonth();
@@ -118,6 +125,10 @@ const TunaCalendar = {
     }
 
     const render = () => {
+      const activeEl = document.activeElement;
+      const focusAction = container.contains(activeEl) ? activeEl.getAttribute('data-cal-action') : null;
+      const focusDate = container.contains(activeEl) ? activeEl.getAttribute('data-date') : null;
+
       const currentEventsMap = this.collectEvents(mode);
       const firstDay = new Date(viewYear, viewMonth, 1);
       const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -131,7 +142,7 @@ const TunaCalendar = {
       currentEventsMap.forEach((evs, iso) => {
         if (!iso.startsWith(monthPrefix)) return;
         evs.forEach((e) => {
-          if (e.kind === 'confirmed') monthConfirmed++;
+          if (e.kind === 'confirmed' || e.kind === 'done') monthConfirmed++;
           else if (e.kind === 'pending') monthPending++;
           else if (e.kind === 'performance') monthPerf++;
         });
@@ -148,23 +159,24 @@ const TunaCalendar = {
         const status = this.dayPriority(evs);
         const isToday = iso === today;
         const isPast = iso < today;
+        const isTooFar = mode !== 'admin' && iso > maxIso;
         const isSelected = iso === selectedIso;
 
         const classes = [
           'cal-day',
           `cal-day--${status}`,
           isToday ? 'is-today' : '',
-          isPast ? 'is-past' : '',
+          (isPast || isTooFar) ? 'is-past' : '',
           isSelected ? 'is-selected' : ''
         ].filter(Boolean).join(' ');
 
-        const statusLabel = status === 'confirmed'
+        const statusLabel = status === 'done' ? 'Actuación realizada' : status === 'confirmed'
           ? 'Reservada'
           : status === 'pending'
             ? 'Solicitud pendiente'
             : status === 'performance'
               ? 'Actuación oficial'
-              : (isPast ? 'Fecha pasada' : 'Disponible');
+              : (isPast ? 'Fecha pasada' : (isTooFar ? 'Fuera del plazo máximo de 2 años' : 'Disponible'));
 
         const dots = evs.slice(0, 3).map((e) => `<span class="cal-dot cal-dot--${e.kind}" aria-hidden="true"></span>`).join('');
         const ariaText = `${day} de ${this.MONTHS[viewMonth]} de ${viewYear}: ${statusLabel}${evs.length ? ` (${evs.length})` : ''}`;
@@ -186,7 +198,7 @@ const TunaCalendar = {
 
         if (selEvents.length > 0) {
           const itemsHtml = selEvents.map((e) => {
-            const badgeClass = e.kind === 'confirmed' ? 'cal-tag--confirmed' : e.kind === 'pending' ? 'cal-tag--pending' : 'cal-tag--performance';
+            const badgeClass = e.kind === 'done' ? 'cal-tag--done' : e.kind === 'confirmed' ? 'cal-tag--confirmed' : e.kind === 'pending' ? 'cal-tag--pending' : 'cal-tag--performance';
             const adminLink = (mode === 'admin' && e.code)
               ? `<a class="btn btn-outline cal-detail-btn" href="ContratoDetalle.html?id=${encodeURIComponent(e.code)}">Gestionar ${f.esc(e.code)}</a>`
               : '';
@@ -224,11 +236,13 @@ const TunaCalendar = {
             </div>
           `;
         } else {
+          const selTooFar = mode !== 'admin' && selectedIso > maxIso;
+          const isSyncedInput = Boolean(dateInput && dateInput.value === selectedIso);
           const isAdminUser = window.TunaDB?.auth?.getCurrentUser?.()?.rol === 'admin';
           const ctaHref = window.TunaDB?.auth?.getCurrentUser?.()
             ? `FormularioContratacion.html?fecha=${encodeURIComponent(selectedIso)}`
             : `AccesoContratacion.html?fecha=${encodeURIComponent(selectedIso)}`;
-          const publicCta = (mode === 'public' && !selPast && !isAdminUser)
+          const publicCta = (mode === 'public' && !selPast && !selTooFar && !isAdminUser)
             ? `<a href="${ctaHref}" class="btn btn-primary cal-detail-btn">Solicitar reserva para el ${this.formatEs(selectedIso)}</a>`
             : '';
 
@@ -236,10 +250,10 @@ const TunaCalendar = {
             <div class="cal-detail">
               <div class="cal-detail-head">
                 <strong>${this.formatEs(selectedIso)}</strong>
-                <span class="cal-tag ${selPast ? 'cal-tag--past' : 'cal-tag--free'}">${selPast ? 'Fecha pasada' : 'Disponible'}</span>
+                <span class="cal-tag ${(selPast || selTooFar) ? 'cal-tag--past' : 'cal-tag--free'}">${selPast ? 'Fecha pasada' : (selTooFar ? 'Fuera de plazo' : 'Disponible')}</span>
               </div>
               <p class="cal-detail-empty">
-                ${selPast ? 'Esta fecha ya ha pasado.' : (mode === 'booking' ? 'Fecha disponible y seleccionada en el formulario.' : 'No hay reservas registradas para este día. La tuna está disponible.')}
+                ${selPast ? 'Esta fecha ya ha pasado.' : (selTooFar ? `Solo se admiten reservas hasta el ${this.formatEs(maxIso)}.` : (mode === 'booking' ? (isSyncedInput ? 'Fecha disponible y seleccionada en el formulario.' : 'Fecha disponible. Haz clic sobre el día para usarla en el formulario.') : 'No hay reservas registradas para este día. La tuna está disponible.'))}
               </p>
               ${publicCta}
             </div>
@@ -274,10 +288,12 @@ const TunaCalendar = {
           </div>
 
           <div class="cal-legend" aria-label="Leyenda del calendario">
-            <span class="cal-legend-item"><span class="cal-dot cal-dot--confirmed"></span>Reservada</span>
+            <span class="cal-legend-item"><span class="cal-dot cal-dot--confirmed"></span>${mode === 'admin' ? 'Confirmado' : 'Reservada'}</span>
             <span class="cal-legend-item"><span class="cal-dot cal-dot--pending"></span>Pendiente</span>
             <span class="cal-legend-item"><span class="cal-dot cal-dot--performance"></span>Actuación oficial</span>
-            <span class="cal-legend-item"><span class="cal-dot cal-dot--free"></span>Disponible</span>
+            ${mode === 'admin'
+              ? '<span class="cal-legend-item"><span class="cal-dot cal-dot--done"></span>Realizado</span>'
+              : '<span class="cal-legend-item"><span class="cal-dot cal-dot--free"></span>Seleccionada</span>'}
           </div>
 
           <div class="cal-weekdays" aria-hidden="true">
@@ -298,6 +314,14 @@ const TunaCalendar = {
       });
 
       container.querySelector('[data-cal-action="next"]')?.addEventListener('click', () => {
+        if (mode !== 'admin') {
+          const nextY = viewMonth === 11 ? viewYear + 1 : viewYear;
+          const nextM = viewMonth === 11 ? 0 : viewMonth + 1;
+          if (this.toIso(nextY, nextM, 1) > maxIso) {
+            window.TunaApp?.showToast?.('El calendario admite reservas con hasta 2 años de antelación.', 'info');
+            return;
+          }
+        }
         viewMonth += 1;
         if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
         render();
@@ -307,7 +331,21 @@ const TunaCalendar = {
         const d = new Date();
         viewYear = d.getFullYear();
         viewMonth = d.getMonth();
-        selectedIso = today;
+        const todayEvs = currentEventsMap.get(today) || [];
+        const todayStatus = this.dayPriority(todayEvs);
+        if (mode === 'booking' && dateInput) {
+          if (todayStatus === 'free') {
+            selectedIso = today;
+            dateInput.value = today;
+            dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+            window.TunaValidator?.clearFieldError?.(dateInput);
+          } else {
+            selectedIso = dateInput.value || '';
+            window.TunaApp?.showToast?.('Hoy no está disponible para reservar. Elige un día libre en el calendario.', 'info');
+          }
+        } else {
+          selectedIso = today;
+        }
         render();
       });
 
@@ -316,22 +354,37 @@ const TunaCalendar = {
           const iso = btn.getAttribute('data-date');
           const evs = currentEventsMap.get(iso) || [];
           const status = this.dayPriority(evs);
-          selectedIso = iso;
 
           if (mode === 'booking' && dateInput) {
             if (iso < today) {
               window.TunaApp?.showToast?.('Selecciona una fecha futura a partir de hoy.', 'info');
-            } else if (status === 'confirmed' || status === 'pending') {
-              window.TunaApp?.showToast?.(`El ${this.formatEs(iso)} ya está reservado. Elige otra fecha disponible.`, 'error');
-            } else {
-              dateInput.value = iso;
-              dateInput.dispatchEvent(new Event('change', { bubbles: true }));
-              window.TunaValidator?.clearFieldError?.(dateInput);
+              return;
             }
+            if (iso > maxIso) {
+              window.TunaApp?.showToast?.(`Solo aceptamos reservas con hasta 2 años de antelación (hasta el ${this.formatEs(maxIso)}).`, 'info');
+              return;
+            }
+            if (status !== 'free') {
+              window.TunaApp?.showToast?.(`El ${this.formatEs(iso)} no está disponible (${status === 'performance' ? 'actuación oficial' : 'fecha reservada'}). Elige otro día libre.`, 'error');
+              return;
+            }
+            selectedIso = iso;
+            dateInput.value = iso;
+            dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+            window.TunaValidator?.clearFieldError?.(dateInput);
+          } else {
+            selectedIso = iso;
           }
           render();
         });
       });
+
+      // Restaurar foco de teclado tras re-renderizar (accesibilidad WCAG)
+      if (focusAction) {
+        container.querySelector(`[data-cal-action="${focusAction}"]`)?.focus();
+      } else if (focusDate) {
+        (container.querySelector(`[data-date="${focusDate}"]`) || container.querySelector('.cal-day'))?.focus();
+      }
     };
 
     if (dateInput) {

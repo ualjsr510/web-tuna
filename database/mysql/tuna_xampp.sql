@@ -42,7 +42,7 @@ CREATE TABLE usuarios (
   apellidos              VARCHAR(120) NOT NULL DEFAULT '',
   dni                    VARCHAR(12)  NULL,
   fecha_nacimiento       DATE         NULL,
-  telefono               VARCHAR(20)  NULL,
+  telefono               VARCHAR(28)  NULL,
   direccion              VARCHAR(200) NULL,
   ciudad                 VARCHAR(100) NULL,
   codigo_postal          CHAR(5)      NULL,
@@ -55,7 +55,7 @@ CREATE TABLE usuarios (
   KEY ix_usuarios_rol (rol, fecha_registro),
   CONSTRAINT ck_usuarios_email  CHECK (email LIKE '%_@_%._%'),
   CONSTRAINT ck_usuarios_nombre CHECK (CHAR_LENGTH(TRIM(nombre)) >= 2),
-  CONSTRAINT ck_usuarios_tel    CHECK (telefono IS NULL OR (REPLACE(telefono, ' ', '') REGEXP '^(\\+34)?[0-9]{9}$')),
+  CONSTRAINT ck_usuarios_tel    CHECK (telefono IS NULL OR (REPLACE(telefono, ' ', '') REGEXP '^(\\+[0-9]{1,3})?[0-9]{7,14}$')),
   CONSTRAINT ck_usuarios_cp     CHECK (codigo_postal IS NULL OR (codigo_postal REGEXP '^[0-9]{5}$'))
 ) ENGINE=InnoDB;
 
@@ -103,7 +103,7 @@ CREATE TABLE solicitudes_ingreso (
   id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nombre              VARCHAR(150) NOT NULL,
   email               VARCHAR(255) NOT NULL,
-  telefono            VARCHAR(20)  NULL,
+  telefono            VARCHAR(28)  NULL,
   instrumento_id      TINYINT UNSIGNED NULL,
   experiencia         TEXT NULL,
   privacidad_aceptada BOOLEAN NOT NULL,
@@ -168,11 +168,12 @@ CREATE TABLE contratos (
   id                    INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   codigo                VARCHAR(20)  NOT NULL DEFAULT '',
   usuario_id            INT UNSIGNED NULL,
+  pedido_id             INT UNSIGNED NULL,
   tipo_evento_id        TINYINT UNSIGNED NOT NULL,
   evento                VARCHAR(100) NOT NULL DEFAULT '',
   contacto_nombre       VARCHAR(200) NOT NULL DEFAULT '',
   contacto_email        VARCHAR(255) NOT NULL DEFAULT '',
-  contacto_telefono     VARCHAR(20)  NULL,
+  contacto_telefono     VARCHAR(28)  NULL,
   fecha                 DATE NOT NULL,
   hora                  TIME NULL,
   lugar                 VARCHAR(200) NOT NULL,
@@ -273,10 +274,10 @@ CREATE TABLE pedidos (
   usuario_id         INT UNSIGNED NULL,
   cliente_nombre     VARCHAR(200) NOT NULL,
   cliente_email      VARCHAR(255) NOT NULL,
-  cliente_telefono   VARCHAR(20)  NOT NULL,
+  cliente_telefono   VARCHAR(28)  NOT NULL,
   -- Paso 2: dirección y entrega (cliente/PedidoEditar.html la puede cambiar)
   envio_destinatario VARCHAR(200) NOT NULL,
-  envio_telefono     VARCHAR(20)  NOT NULL,
+  envio_telefono     VARCHAR(28)  NOT NULL,
   envio_direccion    VARCHAR(200) NOT NULL,
   envio_cp           CHAR(5)      NOT NULL,
   envio_ciudad       VARCHAR(100) NOT NULL,
@@ -292,6 +293,7 @@ CREATE TABLE pedidos (
   total              DECIMAL(10,2) AS (subtotal + gastos_envio) STORED,
   estado             ENUM('Pendiente','En preparación','Enviado','Entregado','Devolución solicitada','Devuelto')
                      NOT NULL DEFAULT 'En preparación',
+  stock_repuesto     BOOLEAN NOT NULL DEFAULT FALSE,
   creado_en          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado_en     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_pedido_codigo (codigo),
@@ -799,9 +801,9 @@ INSERT INTO contratos (codigo, usuario_id, tipo_evento_id, evento, fecha, hora, 
  ('CTR-2026-04',4,3,'Evento de empresa',   '2027-02-12','19:00','Auditorio Maestro Padilla, Almería',150,2,10,'',                                           'Pendiente', '2026-11-02 09:30');
 
 INSERT INTO actuaciones (titulo, lugar, fecha, hora) VALUES
- ('Ronda en el Casco Histórico de Almería','Plaza de la Catedral',     '2026-11-14','21:30'),
- ('Boda Privada Palacio de Congresos',     'Cabo de Gata',             '2026-11-22','19:00'),
- ('Certamen Internacional de Tunas',       'Auditorio Maestro Padilla','2026-12-05','20:00');
+ ('Ronda en el Casco Histórico de Almería','Plaza de la Catedral',            '2027-02-14','21:30'),
+ ('Gala Universitaria de Invierno',        'Paraninfo Universidad de Almería','2027-03-06','19:30'),
+ ('Certamen Internacional de Tunas',       'Auditorio Maestro Padilla',       '2027-04-17','20:00');
 
 -- ------------------------------------------------------------------ tienda
 INSERT INTO categorias_producto (id, slug, nombre, descripcion, orden) VALUES
@@ -837,7 +839,7 @@ INSERT INTO productos (id, codigo, nombre, descripcion, categoria_id, precio, pr
   2,12.00,NULL,'../assets/img/prod_cancionero.jpg',NULL,4.8,17,TRUE,FALSE,8),
  (9,'prod-oferta-1','Pack Conmemorativo XXV Aniversario',
   'Incluye CD doble en directo + cancionero completo encuadernado + insignia dorada de solapa de la Tuna.',
-  2,22.50,30.00,'../assets/img/prod_cd_vinilo.jpg','OFERTA DESTACADA',NULL,0,FALSE,TRUE,0);
+  2,22.50,30.00,'../assets/img/prod_cd_vinilo.jpg','OFERTA DESTACADA',NULL,0,TRUE,TRUE,0);
 
 INSERT INTO producto_opciones (producto_id, nombre, stock, orden) VALUES
  (1,'S',4,1),(1,'M',6,2),(1,'L',5,3),(1,'XL',3,4),(1,'A medida',NULL,5),
@@ -951,6 +953,16 @@ CREATE TABLE pagos (
   UNIQUE KEY uq_pago_ref (referencia_pasarela),
   KEY ix_pago_pedido (pedido_id),
   CONSTRAINT fk_pago_pedido FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS pagos_pendientes (
+  stripe_session_id VARCHAR(120) PRIMARY KEY,
+  usuario_id        INT UNSIGNED NULL,
+  datos             MEDIUMTEXT NOT NULL,
+  total_centimos    INT UNSIGNED NOT NULL,
+  revisado_en       DATETIME NULL,
+  creado_en         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_pp_creado (creado_en)
 ) ENGINE=InnoDB;
 
 CREATE TABLE facturas (

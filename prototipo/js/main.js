@@ -92,8 +92,20 @@ const TunaI18n = {
     return this.dictPromise;
   },
 
+  allowsPrefCookies() {
+    const saved = TunaCookieUI.getSavedConsent();
+    return !saved || Boolean(saved.preferences);
+  },
+
   init() {
-    this.current = this.getCookieLang() || TunaDB.state.lang || localStorage.getItem('tuna_lang') || 'es';
+    let sessionLang = null;
+    try { sessionLang = sessionStorage.getItem('tuna_lang_session'); } catch (_) {}
+    const prefAllowed = this.allowsPrefCookies();
+    this.current = sessionLang
+      || (prefAllowed ? this.getCookieLang() : null)
+      || TunaDB.state.lang
+      || (prefAllowed ? localStorage.getItem('tuna_lang') : null)
+      || 'es';
     if (!this.LANGS.includes(this.current)) this.current = 'es';
     document.documentElement.lang = this.current;
     this.renderSwitcher();
@@ -106,7 +118,13 @@ const TunaI18n = {
     if (!this.LANGS.includes(lang)) return;
     this.current = lang;
     document.documentElement.lang = lang;
-    document.cookie = `tuna_lang=${lang}; max-age=31536000; path=/; SameSite=Lax`;
+    try { sessionStorage.setItem('tuna_lang_session', lang); } catch (_) {}
+    if (this.allowsPrefCookies()) {
+      document.cookie = `tuna_lang=${lang}; max-age=31536000; path=/; SameSite=Lax`;
+    } else {
+      document.cookie = 'tuna_lang=; max-age=0; path=/; SameSite=Lax';
+      try { localStorage.removeItem('tuna_lang'); } catch (_) {}
+    }
     document.querySelectorAll('.lang-switcher button').forEach((b) => {
       b.classList.toggle('active', b.getAttribute('data-lang') === lang);
     });
@@ -114,7 +132,9 @@ const TunaI18n = {
     // Los componentes que pintan textos propios (calendario) se repintan antes de traducir
     document.dispatchEvent(new CustomEvent('tuna:langchange', { detail: { lang } }));
     this.translateTree(document.body);
-    Promise.resolve(TunaDB.privacy.setLangAsync(lang)).catch(() => {});
+    if (this.allowsPrefCookies()) {
+      Promise.resolve(TunaDB.privacy.setLangAsync(lang)).catch(() => {});
+    }
   },
 
   // El texto de un <textarea> es lo que escribe el usuario: solo se traducen sus atributos
@@ -251,11 +271,19 @@ const TunaCookieUI = {
       lang: TunaI18n.current || 'es'
     };
     document.cookie = `tuna_cookie_consent=${encodeURIComponent(JSON.stringify(payload))}; max-age=31536000; path=/; SameSite=Lax`;
-    localStorage.setItem('tuna_cookie_consent', JSON.stringify(payload));
-    await TunaDB.privacy.saveConsentAsync(payload);
+    try { localStorage.setItem('tuna_cookie_consent', JSON.stringify(payload)); } catch (_) {}
+    if (!payload.preferences) {
+      document.cookie = 'tuna_lang=; max-age=0; path=/; SameSite=Lax';
+      try { localStorage.removeItem('tuna_lang'); } catch (_) {}
+    }
 
     document.getElementById('tuna-cookie-banner')?.remove();
     document.getElementById('tuna-cookie-modal')?.remove();
+    this._lastFocusBeforeModal?.focus?.();
+
+    try {
+      await TunaDB.privacy.saveConsentAsync(payload);
+    } catch (_) {}
   },
 
   renderBannerIfNeeded() {
@@ -288,8 +316,9 @@ const TunaCookieUI = {
   },
 
   openPreferencesModal() {
+    this._lastFocusBeforeModal = document.activeElement;
     document.getElementById('tuna-cookie-modal')?.remove();
-    const current = this.getSavedConsent() || { preferences: true, analytics: false };
+    const current = this.getSavedConsent() || { preferences: false, analytics: false };
 
     const modal = document.createElement('div');
     modal.id = 'tuna-cookie-modal';
@@ -298,27 +327,27 @@ const TunaCookieUI = {
       <div class="cookie-modal-card" role="dialog" aria-modal="true" aria-labelledby="cookie-modal-title">
         <h3 class="m-0-0-8 fs-18" id="cookie-modal-title">Preferencias de Cookies y Privacidad</h3>
         <p class="m-0-0-14 fs-12_5 c-muted">
-          Tu elección se guarda mediante cookie HTTP y se registra de forma anonimizada en MySQL (tabla <code>consentimientos_cookies</code>).
+          Puedes elegir qué categorías de cookies opcionales autorizas. Tu preferencia se conserva durante 12 meses y puedes modificarla en cualquier momento.
         </p>
         <label class="cookie-opt-row">
           <input type="checkbox" checked disabled>
           <div>
             <strong>Cookies técnicas y de seguridad (Obligatorias)</strong>
-            <span>Imprescindibles para la sesión segura (<code>TUNA_SESSID</code>), protección anti-CSRF y cesta de la compra.</span>
+            <span>Imprescindibles para mantener tu sesión iniciada, la seguridad del formulario y la cesta de la compra.</span>
           </div>
         </label>
         <label class="cookie-opt-row">
           <input type="checkbox" id="chk-cookie-pref" ${current.preferences ? 'checked' : ''}>
           <div>
-            <strong>Cookies de personalización e idioma (<code>tuna_lang</code>)</strong>
-            <span>Recuerdan el idioma seleccionado (ES / EN / FR) y preferencias visuales.</span>
+            <strong>Cookies de personalización e idioma</strong>
+            <span>Recuerdan el idioma seleccionado (ES / EN / FR) entre distintas visitas.</span>
           </div>
         </label>
         <label class="cookie-opt-row">
           <input type="checkbox" id="chk-cookie-ana" ${current.analytics ? 'checked' : ''}>
           <div>
             <strong>Cookies estadísticas anónimas</strong>
-            <span>Nos ayudan a conocer las secciones musicales y de tienda más visitadas sin identificarte.</span>
+            <span>Nos ayudan a conocer las secciones musicales y de tienda más visitadas de forma agregada y sin identificarte.</span>
           </div>
         </label>
         <div class="d-flex justify-end gap-10 mt-16 flex-wrap">
@@ -329,8 +358,16 @@ const TunaCookieUI = {
       </div>
     `;
     document.body.appendChild(modal);
+    setTimeout(() => document.getElementById('chk-cookie-pref')?.focus(), 0);
 
-    document.getElementById('cookie-modal-cancel')?.addEventListener('click', () => modal.remove());
+    const closeModal = () => {
+      modal.remove();
+      this._lastFocusBeforeModal?.focus?.();
+    };
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    document.getElementById('cookie-modal-cancel')?.addEventListener('click', closeModal);
     document.getElementById('cookie-modal-save')?.addEventListener('click', () => {
       this.applyConsent({
         preferences: document.getElementById('chk-cookie-pref')?.checked,
@@ -599,18 +636,53 @@ const TunaAjaxFeatures = {
       });
     }
 
-    // Ofertas de la portada: precios y disponibilidad de MySQL
+    // Ofertas de la portada: precios, enlace a ficha y disponibilidad real por talla de MySQL
     document.querySelectorAll('[data-product]').forEach((card) => {
       if (!TunaDB.state.connectedMysql) return;
       const p = TunaDB.products.getById(card.getAttribute('data-product'));
-      if (!p) { card.remove(); return; }
+      if (!p || !p.precio_anterior || Number(p.precio_anterior) <= Number(p.precio)) {
+        card.remove();
+        return;
+      }
       const [now, before] = card.querySelectorAll('.price > *');
       const discount = card.querySelector('.offer-meta b');
-      now.textContent = TunaApp.format.money(p.precio);
-      before.textContent = p.precio_anterior ? TunaApp.format.money(p.precio_anterior) : '';
-      if (p.precio_anterior) discount.textContent = `-${Math.round(100 - (p.precio * 100) / p.precio_anterior)} %`;
-      else card.querySelector('.offer-meta').remove();
-      card.querySelector('button').disabled = Number(p.stock) <= 0;
+      if (now) now.textContent = TunaApp.format.money(p.precio);
+      if (before) before.textContent = TunaApp.format.money(p.precio_anterior);
+      if (discount) discount.textContent = `-${Math.round(100 - (p.precio * 100) / p.precio_anterior)} %`;
+
+      const detailLink = card.querySelector('a[href*="Catalogo.html"]');
+      if (detailLink) detailLink.setAttribute('href', `Catalogo.html?producto=${encodeURIComponent(p.codigo)}`);
+
+      const btn = card.querySelector('button');
+      if (btn) {
+        const hasUnlimited = Boolean(p.tiene_stock_ilimitado);
+        const avail = hasUnlimited || Number(p.stock) > 0;
+        btn.disabled = !avail;
+        if (!avail) {
+          btn.textContent = 'Agotado';
+        } else {
+          btn.removeAttribute('onclick');
+          btn.addEventListener('click', () => {
+            const optList = Array.isArray(p.opciones_detalle) && p.opciones_detalle.length
+              ? p.opciones_detalle
+              : String(p.opciones || 'Estándar').split('|').map((nombre) => ({ nombre, stock: p.stock }));
+            const inStockOpts = optList.filter((o) => o.stock === null || Number(o.stock) > 0);
+            if (optList.length > 1 && ['indumentaria'].includes(p.categoria)) {
+              window.location.href = `Catalogo.html?producto=${encodeURIComponent(p.codigo)}`;
+              return;
+            }
+            const chosen = (inStockOpts.find((o) => /estándar|especial|físico/i.test(o.nombre)) || inStockOpts[0] || optList[0])?.nombre || 'Estándar';
+            window.TunaCart?.addItem({
+              id: p.codigo,
+              name: p.nombre,
+              price: p.precio,
+              qty: 1,
+              size: chosen,
+              img: p.imagen_url || '../assets/img/prod_capa.jpg'
+            });
+          });
+        }
+      }
     });
 
     if (page === 'Certamenes.html') {
@@ -736,51 +808,183 @@ const TunaApp = {
 
   updateHeaderAuth() {
     const user = TunaDB.auth.getCurrentUser();
-    const loginBtn = document.querySelector('.btn-header-login');
     const headerActions = document.querySelector('.header-actions');
     if (!headerActions) return;
 
-    const isRoot = !window.location.pathname.includes('/visitante/') &&
-                   !window.location.pathname.includes('/cliente/') &&
-                   !window.location.pathname.includes('/admin/');
+    const path = window.location.pathname.replace(/\\/g, '/').toLowerCase();
+    const isClientArea = path.includes('/cliente/');
+    const isAdminArea = path.includes('/admin/');
+    const isRoot = !path.includes('/visitante/') && !isClientArea && !isAdminArea;
     const pathPrefix = isRoot ? '' : '../';
+    const currentFile = (path.split('/').pop() || 'index.html').toLowerCase();
 
-    if (user) {
-      if (loginBtn) loginBtn.remove();
-      let userBox = document.getElementById('header-user-status');
-      if (!userBox) {
-        userBox = document.createElement('div');
-        userBox.id = 'header-user-status';
-        userBox.className = 'header-user-box';
-        headerActions.appendChild(userBox);
+    // Renderizar sub-barra de pestañas dentro de /cliente/
+    if (isClientArea && !document.getElementById('tuna-account-subnav')) {
+      const header = document.querySelector('.site-header');
+      if (header) {
+        const subnav = document.createElement('nav');
+        subnav.id = 'tuna-account-subnav';
+        subnav.className = 'account-subnav';
+        subnav.setAttribute('aria-label', 'Navegación de mi cuenta');
+        const activeTab = currentFile.startsWith('pedido')
+          ? 'pedidos'
+          : (currentFile.startsWith('contrato') ? 'contratos' : (currentFile.startsWith('cuenta') ? 'cuenta' : 'inicio'));
+        subnav.innerHTML = `
+          <div class="account-subnav-inner">
+            <a href="index.html" class="${activeTab === 'inicio' ? 'active' : ''}">Resumen</a>
+            <a href="Pedidos.html" class="${activeTab === 'pedidos' ? 'active' : ''}">Mis pedidos</a>
+            <a href="Contratos.html" class="${activeTab === 'contratos' ? 'active' : ''}">Mis contrataciones</a>
+            <a href="Cuenta.html" class="${activeTab === 'cuenta' ? 'active' : ''}">Mi cuenta</a>
+          </div>
+        `;
+        header.insertAdjacentElement('afterend', subnav);
       }
+    }
 
-      const hasOwnLogout = headerActions.querySelector('[onclick="TunaApp.logout()"]');
-      // En el área de cliente el «Cerrar sesión» viene en el HTML: la cuenta va delante de él
-      if (hasOwnLogout && userBox.nextElementSibling !== hasOwnLogout) headerActions.insertBefore(userBox, hasOwnLogout);
-      const logoutButton = hasOwnLogout ? '' : `
-        <button type="button" onclick="TunaDB.auth.logout()" class="btn btn-outline">
-          Cerrar sesión
-        </button>
+    if (!user) return;
+
+    // Limpiar botones antiguos (Iniciar sesión, Portal Público, Cerrar sesión suelto)
+    headerActions.querySelector('.btn-header-login')?.remove();
+    headerActions.querySelectorAll('[onclick*="logout"]').forEach((el) => el.remove());
+    headerActions.querySelectorAll('a.btn-header-cart').forEach((el) => {
+      if (!el.querySelector('.cart-icon')) el.remove();
+    });
+
+    if (user.rol === 'admin') {
+      const cartBtn = headerActions.querySelector('.btn-header-cart');
+      if (cartBtn) cartBtn.hidden = true;
+    }
+
+    let menu = document.getElementById('tuna-account-menu');
+    if (!menu) {
+      menu = document.createElement('div');
+      menu.id = 'tuna-account-menu';
+      menu.className = 'account-menu';
+      headerActions.appendChild(menu);
+    }
+
+    const firstName = (user.nombre || 'Mi cuenta').trim().split(/\s+/)[0];
+    const fullName = `${user.nombre || ''} ${user.apellidos || ''}`.trim() || firstName;
+    const initials = fullName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('') || 'U';
+    const esc = this.format.esc;
+
+    const iconSummary = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>';
+    const iconBag = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
+    const iconCalendar = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+    const iconUser = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>';
+    const iconGlobe = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+    const iconLogout = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+
+    const itemsHtml = user.rol === 'admin'
+      ? `
+        <a href="${pathPrefix}admin/index.html" class="account-dropdown-item" role="menuitem">
+          ${iconSummary}<span>Panel de administración</span>
+        </a>
+        <a href="${pathPrefix}visitante/index.html" class="account-dropdown-item" role="menuitem">
+          ${iconGlobe}<span>Ver la web</span>
+        </a>
+      `
+      : `
+        <a href="${pathPrefix}cliente/index.html" class="account-dropdown-item${isClientArea && currentFile === 'index.html' ? ' is-active' : ''}" role="menuitem">
+          ${iconSummary}<span>Resumen de mi cuenta</span>
+        </a>
+        <a href="${pathPrefix}cliente/Pedidos.html" class="account-dropdown-item${isClientArea && currentFile.startsWith('pedido') ? ' is-active' : ''}" role="menuitem">
+          ${iconBag}<span>Mis pedidos</span>
+        </a>
+        <a href="${pathPrefix}cliente/Contratos.html" class="account-dropdown-item${isClientArea && currentFile.startsWith('contrato') ? ' is-active' : ''}" role="menuitem">
+          ${iconCalendar}<span>Mis contrataciones</span>
+        </a>
+        <a href="${pathPrefix}cliente/Cuenta.html" class="account-dropdown-item${isClientArea && currentFile.startsWith('cuenta') ? ' is-active' : ''}" role="menuitem">
+          ${iconUser}<span>Datos y seguridad</span>
+        </a>
       `;
 
-      if (user.rol === 'admin') {
-        const cartBtn = headerActions.querySelector('.btn-header-cart');
-        if (cartBtn) cartBtn.hidden = true;
-        userBox.innerHTML = `
-          <a href="${pathPrefix}admin/index.html" class="btn btn-primary">
-            Panel Admin
-          </a>
-          ${logoutButton}
-        `;
-      } else {
-        userBox.innerHTML = `
-          <a href="${pathPrefix}cliente/index.html" class="btn btn-outline" title="Ver mi cuenta">
-            Hola, ${this.format.esc(user.nombre)}
-          </a>
-          ${logoutButton}
-        `;
+    // Si la sesión está iniciada, ocultar enlaces redundantes de login/registro en el pie
+    document.querySelectorAll('.site-footer a[href$="Acceso.html"], .site-footer a[href$="Registro.html"]').forEach((a) => {
+      const li = a.closest('li');
+      if (li) li.hidden = true;
+    });
+
+    menu.innerHTML = `
+      <button type="button" class="account-trigger" id="tuna-account-toggle"
+              aria-label="Menú de cuenta de ${esc(fullName)}"
+              aria-haspopup="menu" aria-expanded="false" aria-controls="tuna-account-dropdown">
+        <span class="account-avatar" aria-hidden="true">${esc(initials)}</span>
+        <span class="account-name">${esc(firstName)}</span>
+        <svg class="account-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+      <div class="account-dropdown" id="tuna-account-dropdown" role="menu" hidden>
+        <div class="account-dropdown-head">
+          <span class="account-dropdown-fullname">${esc(fullName)}</span>
+          <span class="account-dropdown-email">${esc(user.email || '')}</span>
+        </div>
+        ${itemsHtml}
+        <div class="account-dropdown-sep" role="separator"></div>
+        <button type="button" class="account-dropdown-item account-dropdown-logout" id="tuna-account-logout" role="menuitem">
+          ${iconLogout}<span>Cerrar sesión</span>
+        </button>
+      </div>
+    `;
+
+    const toggleBtn = menu.querySelector('#tuna-account-toggle');
+    const dropdown = menu.querySelector('#tuna-account-dropdown');
+    const logoutBtn = menu.querySelector('#tuna-account-logout');
+
+    const closeMenu = () => {
+      dropdown.hidden = true;
+      toggleBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = dropdown.hidden;
+      dropdown.hidden = !willOpen;
+      toggleBtn.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) {
+        dropdown.style.left = '';
+        dropdown.style.right = '';
+        const rect = dropdown.getBoundingClientRect();
+        if (rect.left < 12) {
+          dropdown.style.left = '0';
+          dropdown.style.right = 'auto';
+        } else if (rect.right > window.innerWidth - 12) {
+          dropdown.style.right = '0';
+          dropdown.style.left = 'auto';
+        }
       }
+    });
+
+    logoutBtn?.addEventListener('click', () => {
+      closeMenu();
+      TunaDB.auth.logout();
+    });
+
+    if (!this._accountMenuDocBound) {
+      this._accountMenuDocBound = true;
+      document.addEventListener('click', (e) => {
+        const m = document.getElementById('tuna-account-menu');
+        const dd = document.getElementById('tuna-account-dropdown');
+        const btn = document.getElementById('tuna-account-toggle');
+        if (dd && !dd.hidden && m && !m.contains(e.target)) {
+          dd.hidden = true;
+          btn?.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        const dd = document.getElementById('tuna-account-dropdown');
+        const btn = document.getElementById('tuna-account-toggle');
+        if (e.key === 'Escape' && dd && !dd.hidden) {
+          dd.hidden = true;
+          btn?.setAttribute('aria-expanded', 'false');
+        }
+      });
     }
   },
 
@@ -810,7 +1014,8 @@ const TunaApp = {
       || path.includes('/visitante/formulariocontratacion.html')
       || path.includes('/visitante/accesopedido.html')
       || path.includes('/visitante/direccionenvio.html')
-      || path.includes('/visitante/metodopago.html');
+      || path.includes('/visitante/metodopago.html')
+      || path.includes('/visitante/confirmacionpedido.html');
 
     if (isAdmin && isClientOnlyFlow) {
       sessionStorage.setItem('tuna_flash_toast', JSON.stringify({
@@ -833,10 +1038,45 @@ const TunaApp = {
 
     if (user && !isAdmin) {
       document.querySelectorAll('a[href="AccesoContratacion.html"]').forEach((a) => {
-        a.setAttribute('href', 'FormularioContratacion.html');
+        const isBackOrCrumb = a.classList.contains('btn-back-nav')
+          || a.classList.contains('bc-link')
+          || path.includes('/visitante/formulariocontratacion.html');
+        if (isBackOrCrumb) {
+          a.setAttribute('href', 'Contratacion.html');
+          if (a.hasAttribute('onclick')) a.setAttribute('onclick', "TunaApp.goBack('Contratacion.html')");
+          if (a.classList.contains('bc-link')) {
+            const prevSep = a.previousElementSibling;
+            if (prevSep && prevSep.classList.contains('bc-sep')) prevSep.remove();
+            a.remove();
+          } else {
+            const sp = a.querySelector('span:last-child');
+            if (sp && /Inicio de sesión/i.test(sp.textContent)) sp.textContent = 'Volver a Contratación';
+          }
+        } else {
+          a.setAttribute('href', 'FormularioContratacion.html');
+        }
       });
       document.querySelectorAll('a[href="AccesoPedido.html"]').forEach((a) => {
-        a.setAttribute('href', 'DireccionEnvio.html');
+        const isBackOrCrumb = a.classList.contains('btn-back-nav')
+          || a.classList.contains('bc-link')
+          || path.includes('/visitante/direccionenvio.html')
+          || path.includes('/visitante/metodopago.html')
+          || path.includes('/visitante/confirmacionpedido.html');
+        if (isBackOrCrumb) {
+          a.setAttribute('href', 'Cesta.html');
+          if (a.hasAttribute('onclick')) a.setAttribute('onclick', "TunaApp.goBack('Cesta.html')");
+          if (a.classList.contains('bc-link')) {
+            const prevSep = a.previousElementSibling;
+            if (prevSep && prevSep.classList.contains('bc-sep')) prevSep.remove();
+            a.remove();
+          } else if (/Identificación/i.test(a.textContent)) {
+            const sp = a.querySelector('span:last-child');
+            if (sp) sp.textContent = 'Volver a la Cesta';
+            else a.textContent = '← Volver a la Cesta';
+          }
+        } else {
+          a.setAttribute('href', 'DireccionEnvio.html');
+        }
       });
     }
 
@@ -862,152 +1102,31 @@ const TunaApp = {
     }
   },
 
-  _notifKey: 'tuna_notifications_v1',
-
-  getNotifications() {
-    try {
-      const raw = JSON.parse(sessionStorage.getItem(this._notifKey) || '[]');
-      return Array.isArray(raw) ? raw : [];
-    } catch (_) {
-      return [];
-    }
-  },
-
-  saveNotifications(list) {
-    try {
-      sessionStorage.setItem(this._notifKey, JSON.stringify(list.slice(0, 15)));
-    } catch (_) {}
-    this.syncNotificationCenter();
-  },
-
-  renderNotificationCenter() {
-    const container = document.querySelector('.header-actions') || document.querySelector('.admin-sidebar-top');
-    if (!container || document.getElementById('tuna-notif-center')) return;
-
-    const wrap = document.createElement('div');
-    wrap.id = 'tuna-notif-center';
-    wrap.className = 'notif-center';
-    wrap.innerHTML = `
-      <button type="button" class="notif-bell-btn" id="tuna-notif-toggle"
-              aria-label="Notificaciones" aria-expanded="false" aria-controls="tuna-notif-panel" title="Notificaciones">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-        </svg>
-      </button>
-      <span class="notif-badge" id="tuna-notif-badge" aria-hidden="true" hidden>0</span>
-      <div class="notif-panel" id="tuna-notif-panel" role="region" aria-label="Centro de notificaciones" hidden>
-        <div class="notif-panel-header">
-          <p class="notif-panel-title">Notificaciones</p>
-          <button type="button" class="notif-clear-btn" id="tuna-notif-clear">Limpiar</button>
-        </div>
-        <ul class="notif-list" id="tuna-notif-list"></ul>
-      </div>
-    `;
-
-    // Insertar justo después del selector de idioma si existe, o al principio
-    const langSw = container.querySelector('.lang-switcher');
-    if (langSw && langSw.nextSibling) {
-      container.insertBefore(wrap, langSw.nextSibling);
-    } else {
-      container.prepend(wrap);
-    }
-
-    const toggleBtn = wrap.querySelector('#tuna-notif-toggle');
-    const panel = wrap.querySelector('#tuna-notif-panel');
-    const clearBtn = wrap.querySelector('#tuna-notif-clear');
-
-    const closePanel = () => {
-      panel.hidden = true;
-      toggleBtn.setAttribute('aria-expanded', 'false');
+  /** En el móvil las tablas se ven como tarjetas: cada celda lleva el título de su columna. */
+  initCardTables() {
+    const label = (table) => {
+      const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+      table.querySelectorAll('tbody tr').forEach((tr) => {
+        let col = 0;
+        [...tr.children].forEach((td) => {
+          const title = td.colSpan > 1 ? '' : (heads[col] || '');
+          if (title && td.getAttribute('data-titulo') !== title) td.setAttribute('data-titulo', title);
+          col += td.colSpan || 1;
+        });
+      });
     };
-
-    toggleBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const willOpen = panel.hidden;
-      panel.hidden = !willOpen;
-      toggleBtn.setAttribute('aria-expanded', String(willOpen));
-      if (willOpen) {
-        // Evitar desbordamiento horizontal en cualquier pantalla (cabecera o sidebar admin)
-        panel.style.left = '';
-        panel.style.right = '';
-        const rect = panel.getBoundingClientRect();
-        if (rect.left < 12) {
-          panel.style.left = '0';
-          panel.style.right = 'auto';
-        } else if (rect.right > window.innerWidth - 12) {
-          panel.style.right = '0';
-          panel.style.left = 'auto';
-        }
-        const updated = this.getNotifications().map((n) => ({ ...n, unread: false }));
-        this.saveNotifications(updated);
-      }
+    document.querySelectorAll('main table.tabla').forEach((table) => {
+      table.classList.add('tabla-tarjetas');
+      label(table);
+      const body = table.querySelector('tbody');
+      if (body) new MutationObserver(() => label(table)).observe(body, { childList: true });
     });
-
-    clearBtn.addEventListener('click', () => {
-      this.saveNotifications([]);
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!panel.hidden && !wrap.contains(e.target)) closePanel();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !panel.hidden) closePanel();
-    });
-
-    this.syncNotificationCenter();
-  },
-
-  syncNotificationCenter() {
-    const badge = document.getElementById('tuna-notif-badge');
-    const listEl = document.getElementById('tuna-notif-list');
-    if (!badge || !listEl) return;
-
-    const items = this.getNotifications();
-    const unread = items.filter((n) => n.unread).length;
-
-    if (unread > 0) {
-      badge.textContent = unread > 9 ? '9+' : String(unread);
-      badge.hidden = false;
-    } else {
-      badge.hidden = true;
-    }
-
-    if (!items.length) {
-      listEl.innerHTML = '<li class="notif-empty">No tienes notificaciones recientes.</li>';
-      return;
-    }
-
-    listEl.innerHTML = items.map((n) => {
-      const safeType = ['success', 'error', 'warning', 'info'].includes(n.type) ? n.type : 'info';
-      return `
-        <li class="notif-item notif-item--${safeType}${n.unread ? ' is-unread' : ''}">
-          <span class="notif-item-dot" aria-hidden="true"></span>
-          <div class="notif-item-content">
-            <span class="notif-item-msg">${this.format.esc(n.message)}</span>
-            <span class="notif-item-time">${this.format.esc(n.time || '')}</span>
-          </div>
-        </li>
-      `;
-    }).join('');
   },
 
   showToast(message, type = 'info') {
+    if (!message) return;
     const safeType = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-
-    // Guardar en el centro de notificaciones superior
-    const current = this.getNotifications();
-    current.unshift({
-      message: String(message),
-      type: safeType,
-      time: `${hh}:${mm}`,
-      unread: true,
-    });
-    this.saveNotifications(current);
+    const translated = typeof TunaI18n !== 'undefined' ? TunaI18n.t(String(message)) : String(message);
 
     let container = document.getElementById('toast-container');
     if (!container) {
@@ -1019,16 +1138,15 @@ const TunaApp = {
 
     const toast = document.createElement('div');
     toast.className = `toast-message toast-message--${safeType}`;
-    toast.setAttribute('role', safeType === 'error' ? 'alert' : 'status');
+    toast.setAttribute('role', (safeType === 'error' || safeType === 'warning') ? 'alert' : 'status');
     const icon = safeType === 'success' ? '✓' : (safeType === 'error' ? '!' : (safeType === 'warning' ? '⚠' : 'i'));
     toast.innerHTML = `
       <span class="toast-icon" aria-hidden="true">${icon}</span>
-      <span class="toast-body">${this.format.esc(message)}</span>
+      <span class="toast-body">${this.format.esc(translated)}</span>
       <button type="button" class="toast-close" aria-label="Cerrar notificación"><span aria-hidden="true">&times;</span></button>
       <span class="toast-progress" aria-hidden="true"></span>
     `;
 
-    // Máximo 3 toasts visibles a la vez arriba
     while (container.children.length >= 3) {
       container.firstElementChild.remove();
     }
@@ -1043,13 +1161,13 @@ const TunaApp = {
 
     toast.querySelector('.toast-close')?.addEventListener('click', dismiss);
 
-    let remaining = 4200;
+    let remaining = safeType === 'error' ? 6000 : 4400;
     let startedAt = Date.now();
     let timer = setTimeout(dismiss, remaining);
 
     toast.addEventListener('mouseenter', () => {
       clearTimeout(timer);
-      remaining = Math.max(400, remaining - (Date.now() - startedAt));
+      remaining = Math.max(500, remaining - (Date.now() - startedAt));
     });
     toast.addEventListener('mouseleave', () => {
       startedAt = Date.now();
@@ -1092,12 +1210,26 @@ const TunaApp = {
             <span>${this.format.esc(act.lugar)}</span>
           </div>
         `).join('');
+      } else if (TunaDB.state.connectedMysql) {
+        agendaEl.innerHTML = `
+          <div class="agenda-item">
+            <span class="c-muted">Próximamente anunciaremos nuevas fechas de actuaciones y rondas públicas.</span>
+          </div>
+        `;
       }
     }
   },
 
-  goBack(fallbackUrl) {
-    if (window.history.length > 1) {
+  goBack(fallbackUrl, ev) {
+    if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+    let sameOriginRef = false;
+    try {
+      if (document.referrer) {
+        const refUrl = new URL(document.referrer);
+        sameOriginRef = refUrl.origin === window.location.origin && refUrl.href !== window.location.href;
+      }
+    } catch (_) {}
+    if (sameOriginRef && window.history.length > 1) {
       window.history.back();
     } else if (fallbackUrl) {
       window.location.href = fallbackUrl;
@@ -1115,10 +1247,24 @@ const TunaApp = {
     btn.setAttribute('aria-label', 'Abrir menú de navegación');
     btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = '☰';
-    btn.addEventListener('click', () => {
-      const open = header.classList.toggle('nav-open');
+    const setOpen = (open) => {
+      header.classList.toggle('nav-open', open);
       btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? 'Cerrar menú de navegación' : 'Abrir menú de navegación');
       btn.innerHTML = open ? '✕' : '☰';
+    };
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setOpen(!header.classList.contains('nav-open'));
+    });
+    document.addEventListener('click', (e) => {
+      if (header.classList.contains('nav-open') && !header.contains(e.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && header.classList.contains('nav-open')) {
+        setOpen(false);
+        btn.focus();
+      }
     });
     header.insertBefore(btn, nav);
   },
@@ -1176,7 +1322,8 @@ const TunaApp = {
       ] },
       { label: 'Lista de miembros', pages: ['Miembros.html'], options: [
         { label: 'Añadir nuevos miembros', href: 'MiembroNuevo.html' },
-        { label: 'Modificar o eliminar miembro', href: 'MiembrosGestion.html' }
+        { label: 'Modificar o eliminar miembro', href: 'MiembrosGestion.html' },
+        { label: 'Solicitudes de ingreso (Únete)', href: 'Solicitudes.html' }
       ] },
       { label: 'Cuenta', pages: ['Cuenta.html'], options: [
         { label: 'Modificar información personal', href: 'CuentaDatos.html' },
@@ -1211,7 +1358,7 @@ const TunaApp = {
         <nav class="admin-menu">${items}</nav>
         <div class="admin-sidebar-actions">
           <a href="../visitante/index.html">Ver web</a>
-          <a href="../visitante/index.html" onclick="TunaApp.logout()">Cerrar sesión</a>
+          <button type="button" class="admin-sidebar-logout" id="admin-sidebar-logout-btn">Cerrar sesión</button>
         </div>
       </div>
     `;
@@ -1219,6 +1366,10 @@ const TunaApp = {
     const toggle = sidebar.querySelector('.admin-sidebar-toggle');
     toggle.addEventListener('click', () => {
       toggle.setAttribute('aria-expanded', sidebar.classList.toggle('is-open'));
+    });
+    sidebar.querySelector('#admin-sidebar-logout-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      TunaApp.logout();
     });
   },
 
@@ -1273,7 +1424,8 @@ const TunaApp = {
   },
 
   renderFloatingContact() {
-    if (document.querySelector('.floating-tuna-contact')) return;
+    const p = window.location.pathname.replace(/\\/g, '/').toLowerCase();
+    if (p.includes('/admin/') || document.querySelector('.floating-tuna-contact')) return;
 
     const widget = document.createElement('aside');
     widget.className = 'floating-tuna-contact';
@@ -1304,16 +1456,33 @@ const TunaApp = {
     const toggle = widget.querySelector('.floating-contact-toggle');
     const setOpen = (open) => {
       widget.classList.toggle('is-open', open);
-      toggle.setAttribute('aria-expanded', open);
+      toggle.setAttribute('aria-expanded', String(Boolean(open)));
     };
-    toggle.addEventListener('click', () => {
-      if (window.matchMedia('(hover: none)').matches) setOpen(!widget.classList.contains('is-open'));
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setOpen(!widget.classList.contains('is-open'));
+    });
+    widget.addEventListener('mouseenter', () => {
+      if (window.matchMedia('(hover: hover)').matches) toggle.setAttribute('aria-expanded', 'true');
+    });
+    widget.addEventListener('mouseleave', () => {
+      if (window.matchMedia('(hover: hover)').matches && !widget.classList.contains('is-open')) {
+        toggle.setAttribute('aria-expanded', 'false');
+      }
     });
     document.addEventListener('click', (e) => {
       if (!widget.contains(e.target)) setOpen(false);
     });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && widget.classList.contains('is-open')) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
   }
 };
+
+window.TunaApp = TunaApp;
 
 /**
  * Límites realistas en los campos numéricos y de fecha (atributos min/max/step).
@@ -1383,13 +1552,24 @@ function addSkipLink() {
   document.body.prepend(link);
 }
 
-// WCAG 2.1.2: los diálogos se cierran con Esc (preferencias de cookies y ampliación de fotos)
+// WCAG 2.1.2: los diálogos se cierran con Esc y el visor de fotos navega con flechas
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-  const cookieModal = document.getElementById('tuna-cookie-modal');
-  if (cookieModal) { cookieModal.remove(); return; }
+  if (e.key === 'Escape') {
+    const cookieModal = document.getElementById('tuna-cookie-modal');
+    if (cookieModal) {
+      cookieModal.remove();
+      TunaCookieUI._lastFocusBeforeModal?.focus?.();
+      return;
+    }
+    const lightbox = document.getElementById('global-lightbox-modal');
+    if (lightbox && lightbox.style.display !== 'none' && typeof closeLightbox === 'function') closeLightbox();
+    return;
+  }
   const lightbox = document.getElementById('global-lightbox-modal');
-  if (lightbox && lightbox.style.display !== 'none' && typeof closeLightbox === 'function') closeLightbox();
+  if (lightbox && lightbox.style.display !== 'none') {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); navegarLightbox(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); navegarLightbox(1); }
+  }
 });
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -1414,14 +1594,16 @@ document.addEventListener('DOMContentLoaded', () => {
   TunaApp.renderMobileHeaderMenu();
   TunaApp.renderAdminSidebar();
   TunaApp.renderFloatingContact();
+  TunaApp.initCardTables();
+  // Al volver con el botón «Atrás» se recargan los datos (estados, calendario, cesta)
+  window.addEventListener('pageshow', (e) => { if (e.persisted) window.location.reload(); });
   TunaApp.initImageLoaders();
   TunaApp.initTopProgressBar();
   TunaApp.renderHomeDynamicContent();
 
-  // Inicializar Multi-idioma, Notificaciones, Cookies RGPD y funciones AJAX MySQL dinámico
+  // Inicializar Multi-idioma, Cookies RGPD y funciones AJAX MySQL dinámico
   TunaAjaxFeatures.initPublicMembersAndContests();
   TunaI18n.init();
-  TunaApp.renderNotificationCenter();
   TunaCookieUI.renderBannerIfNeeded();
 
   // Envolver tablas en contenedores desplazables para móviles pequeños
@@ -1434,74 +1616,132 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  const cart = JSON.parse(localStorage.getItem('tuna_cart') || '[]');
-  const totalCount = cart.reduce((acc, item) => acc + (item.qty || 1), 0);
+  // Marcar automáticamente la sección activa en el menú principal en subpáginas de visitante
+  const pageFile = (window.location.pathname.split('/').pop() || '').toLowerCase();
+  const navActiveParent = {
+    'historia.html': 'Conoce.html',
+    'miembros.html': 'Conoce.html',
+    'accesocontratacion.html': 'Contratacion.html',
+    'formulariocontratacion.html': 'Contratacion.html',
+    'mejoresmomentos.html': 'Multimedia.html',
+    'fotos.html': 'Multimedia.html',
+    'videos.html': 'Multimedia.html',
+    'localensayo.html': 'Unete.html',
+    'formulario.html': 'Unete.html'
+  }[pageFile];
+  if (navActiveParent) {
+    document.querySelectorAll(`.site-nav a[href="${navActiveParent}"]`).forEach((a) => a.classList.add('active'));
+  }
+
+  // Interceptar enlaces con TunaApp.goBack para evitar navegación doble (href vs history.back)
+  document.querySelectorAll('a[onclick*="TunaApp.goBack"]').forEach((a) => {
+    const raw = a.getAttribute('onclick') || '';
+    const m = raw.match(/TunaApp\.goBack\(\s*['"]([^'"]+)['"]\s*\)/);
+    if (m) {
+      const fallback = m[1];
+      a.removeAttribute('onclick');
+      a.addEventListener('click', (e) => TunaApp.goBack(fallback, e));
+    }
+  });
+
+  if (TunaDB.state.dbOffline) {
+    TunaApp.showToast(TunaDB.state.dbError || 'El servidor de base de datos no está disponible temporalmente.', 'error');
+  }
+
+  let cart = [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem('tuna_cart') || '[]');
+    if (Array.isArray(parsed)) cart = parsed;
+  } catch (_) {
+    try { localStorage.setItem('tuna_cart', '[]'); } catch (_) {}
+  }
+  const totalCount = cart.reduce((acc, item) => acc + (Number(item?.qty) || 1), 0);
   document.querySelectorAll('.cart-counter-val').forEach(el => {
     el.textContent = totalCount;
     el.classList.toggle('is-empty', totalCount === 0);
   });
 
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === 'tuna_cart') {
+      window.TunaCart?.updateHeaderBadge?.();
+      window.TunaCart?.renderCartPage?.();
+      window.TunaCart?.renderMiniCheckoutSummary?.();
+    }
+  });
+
   document.querySelectorAll('.lightbox-trigger').forEach(imgEl => {
     imgEl.style.cursor = 'pointer';
-    imgEl.addEventListener('click', () => {
-      openLightbox(imgEl.getAttribute('src') || imgEl.querySelector('img')?.getAttribute('src'), imgEl.getAttribute('alt') || 'Tuna de la Facultad de Derecho de Almería');
+    if (!imgEl.hasAttribute('tabindex')) imgEl.setAttribute('tabindex', '0');
+    if (!imgEl.hasAttribute('role')) imgEl.setAttribute('role', 'button');
+    const altLabel = imgEl.getAttribute('alt') || imgEl.querySelector('img')?.getAttribute('alt') || 'Tuna de la Facultad de Derecho de Almería';
+    if (!imgEl.hasAttribute('aria-label')) imgEl.setAttribute('aria-label', `Ampliar imagen: ${altLabel}`);
+    const launch = () => {
+      openLightbox(
+        imgEl.getAttribute('src') || imgEl.querySelector('img')?.getAttribute('src'),
+        altLabel,
+        0,
+        1,
+        [],
+        imgEl
+      );
+    };
+    imgEl.addEventListener('click', launch);
+    imgEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        launch();
+      }
     });
   });
 });
 
-function openLightbox(src, caption, index = 0, total = 1, sources = []) {
+let _lastLightboxTrigger = null;
+
+function openLightbox(src, caption, index = 0, total = 1, sources = [], triggerEl = null) {
   if (!src) return;
+  _lastLightboxTrigger = triggerEl || document.activeElement;
   let modal = document.getElementById('global-lightbox-modal');
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'global-lightbox-modal';
     modal.className = 'lightbox';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Visor de fotografía ampliada');
     modal.innerHTML = `
       <div class="lightbox-contenido" onclick="event.stopPropagation()">
-        <img class="lightbox-img" id="lightbox-img" src="">
+        <img class="lightbox-img" id="lightbox-img" src="" alt="">
         <p class="lightbox-pie" id="lightbox-caption"></p>
         <span class="lightbox-contador" id="lightbox-contador"></span>
       </div>
-      <div class="lightbox-cerrar" role="button" aria-label="Cerrar" tabindex="0">
-        <i class="fa-solid fa-xmark"></i>
-      </div>
-      <div class="lightbox-prev lightbox-nav" role="button" aria-label="Foto anterior" tabindex="0">
-        <i class="fa-solid fa-chevron-left"></i>
-      </div>
-      <div class="lightbox-next lightbox-nav" role="button" aria-label="Foto siguiente" tabindex="0">
-        <i class="fa-solid fa-chevron-right"></i>
-      </div>
+      <button type="button" class="lightbox-cerrar" aria-label="Cerrar imagen ampliada">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <button type="button" class="lightbox-prev lightbox-nav" aria-label="Foto anterior">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button type="button" class="lightbox-next lightbox-nav" aria-label="Foto siguiente">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
     `;
     modal.addEventListener('click', closeLightbox);
     document.body.appendChild(modal);
 
-    // Listeners de navegación (se añaden una sola vez al crear el modal)
     const btnPrev = modal.querySelector('.lightbox-prev');
     const btnNext = modal.querySelector('.lightbox-next');
     const btnCerrar = modal.querySelector('.lightbox-cerrar');
     btnPrev.addEventListener('click', (e) => { e.stopPropagation(); navegarLightbox(-1); });
     btnNext.addEventListener('click', (e) => { e.stopPropagation(); navegarLightbox(1); });
     btnCerrar.addEventListener('click', (e) => { e.stopPropagation(); closeLightbox(); });
-
-    // Soporte de teclado para los divs simulando botones
-    const handleKey = (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        if (e.target.classList.contains('lightbox-cerrar')) closeLightbox();
-        else if (e.target.classList.contains('lightbox-prev')) navegarLightbox(-1);
-        else if (e.target.classList.contains('lightbox-next')) navegarLightbox(1);
-      }
-    };
-    btnPrev.addEventListener('keydown', handleKey);
-    btnNext.addEventListener('keydown', handleKey);
-    btnCerrar.addEventListener('keydown', handleKey);
   }
 
   const imgEl = document.getElementById('lightbox-img');
   const capEl = document.getElementById('lightbox-caption');
+  const captionText = caption || 'Tuna de la Facultad de Derecho de Almería';
 
   imgEl.src = src;
-  capEl.textContent = caption || 'Tuna de la Facultad de Derecho de Almería';
+  imgEl.alt = captionText;
+  capEl.textContent = captionText;
 
   modal.dataset.index = index;
   modal.dataset.total = total;
@@ -1509,6 +1749,7 @@ function openLightbox(src, caption, index = 0, total = 1, sources = []) {
 
   actualizarNavLightbox();
   modal.style.display = 'flex';
+  setTimeout(() => modal.querySelector('.lightbox-cerrar')?.focus(), 0);
 }
 
 function navegarLightbox(direccion) {
@@ -1527,7 +1768,9 @@ function navegarLightbox(direccion) {
     const srcs = JSON.parse(modal.dataset.sources || '[]');
     if (srcs[nuevoIndex]) {
       imgEl.src = srcs[nuevoIndex].src;
-      capEl.textContent = srcs[nuevoIndex].alt || capEl.textContent;
+      const nextAlt = srcs[nuevoIndex].alt || capEl.textContent;
+      imgEl.alt = nextAlt;
+      capEl.textContent = nextAlt;
     }
   } catch (_) {}
 
@@ -1552,4 +1795,5 @@ function actualizarNavLightbox() {
 function closeLightbox() {
   const modal = document.getElementById('global-lightbox-modal');
   if (modal) modal.style.display = 'none';
+  _lastLightboxTrigger?.focus?.();
 }

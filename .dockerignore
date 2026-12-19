@@ -1,10 +1,4 @@
-.git
-.gitignore
-wireframes_tuna
-diagramas_tuna_png
-arboles
-mockup
-docs
-desplegar_en_xampp.bat
-app/Config/db.local.php
-storage/correo/*.eml
+app/Config/stripe.local.php
+prototipo/assets/products_uploads
+prototipo/assets/members_uploads
+prototipo/assets/contests_uploads

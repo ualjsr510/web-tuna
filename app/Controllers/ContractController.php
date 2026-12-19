@@ -9,6 +9,7 @@ use App\Core\Security;
 use App\Core\SimplePdf;
 use App\Core\Validator;
 use App\Models\ContractModel;
+use App\Models\OrderModel;
 
 class ContractController extends Controller
 {
@@ -38,23 +39,49 @@ class ContractController extends Controller
         }
 
         $v = new Validator();
-        $service  = $v->requiredText('service', $input['service'] ?? '', 'El tipo de actuación', 2, 100);
+        $rawService = trim((string)($input['service'] ?? ''));
+        $normSlug = ContractModel::normalizeServiceSlug($rawService);
+        if ($normSlug === null) {
+            $this->json(['success' => false, 'error' => 'Selecciona un tipo de evento válido del formulario.', 'errors' => ['service' => 'Tipo de evento no válido.']], 422);
+        }
+        $service  = $normSlug;
         $fecha    = $v->dateFormat('date', $input['date'] ?? '', 'La fecha del evento', true, null, '+2 years');
+        $horaStr  = $v->time('time', $input['time'] ?? '', 'La hora del evento', true);
+        if ($horaStr !== '' && preg_match('/^(\d{2}):(\d{2})$/', $horaStr, $hm)) {
+            $hh = (int)$hm[1];
+            $mm = (int)$hm[2];
+            if ($hh >= 2 && $hh < 8) {
+                $this->json(['success' => false, 'error' => 'No realizamos actuaciones de madrugada entre las 02:00 y las 07:59.', 'errors' => ['time' => 'Selecciona un horario entre las 08:00 y las 01:59.']], 422);
+            }
+            if ($fecha === date('Y-m-d')) {
+                $nowMinutes = (int)date('G') * 60 + (int)date('i');
+                if (($hh * 60 + $mm) <= $nowMinutes) {
+                    $this->json(['success' => false, 'error' => 'Para una actuación hoy, selecciona una hora posterior a la actual.', 'errors' => ['time' => 'Esa hora ya ha pasado hoy.']], 422);
+                }
+            }
+        }
         $lugar    = $v->requiredText('location', $input['location'] ?? '', 'El lugar de celebración', 3, 200);
         $horas    = $v->intRange('hours', $input['hours'] ?? 1, 'La duración en horas', 1, 8);
         $musicos  = $v->intRange('musicians', $input['musicians'] ?? 6, 'El número de tunos', 3, 25);
-        $asist    = $v->intRange('guests', $input['guests'] ?? 50, 'El número estimado de asistentes', 1, 5000);
+        $rawGuests = $input['guests'] ?? null;
+        $asist    = ($rawGuests !== null && trim((string)$rawGuests) !== '')
+            ? $v->intRange('guests', $rawGuests, 'El número estimado de asistentes', 1, 5000)
+            : null;
+        $notesClean = Security::clean($input['notes'] ?? '');
+        if (mb_strlen($notesClean) > 1000) {
+            $v->requiredText('notes', $notesClean, 'Las observaciones', 0, 1000);
+        }
         $v->privacyAccepted('privacidad', $input['privacidad'] ?? true);
 
         $cnombre = $user
             ? trim(($user['nombre'] ?? '') . ' ' . ($user['apellidos'] ?? ''))
-            : $v->personName('clientName', $input['clientName'] ?? '', 'Tu nombre de contacto', 2);
+            : $v->personName('clientName', $input['clientName'] ?? '', 'Tu nombre y apellidos', 3, 120);
         $cemail = $user
             ? (string)$user['email']
             : $v->email('email', $input['email'] ?? '');
-        $ctel = $user && !empty($user['telefono'])
+        $ctel = ($user && !empty($user['telefono']))
             ? (string)$user['telefono']
-            : $v->phone('phone', $input['phone'] ?? '', false);
+            : $v->phone('phone', $input['phone'] ?? '', true);
 
         if ($v->hasErrors()) {
             $this->json(['success' => false, 'error' => $v->firstError(), 'errors' => $v->getErrors()], 422);
@@ -71,43 +98,67 @@ class ContractController extends Controller
             $this->json(['success' => false, 'error' => $msg, 'errors' => ['email' => $msg]], 429);
         }
 
-        if ($model->isDateBooked($fecha)) {
-            $msg = 'Esa fecha ya está reservada. Por favor, elige otro día disponible en el calendario.';
-            $this->json(['success' => false, 'error' => $msg, 'errors' => ['date' => $msg]], 422);
+        $desplazamiento = !empty($input['displacement']);
+        $presupuestoReal = OrderModel::calculateContractPrice($service, $horas, $musicos, $desplazamiento);
+
+        if (!$model->acquireDateLock($fecha)) {
+            $this->json(['success' => false, 'error' => 'El calendario está procesando otra solicitud para esa fecha. Inténtalo de nuevo en unos segundos.'], 409);
+        }
+        try {
+            if ($model->isDateBooked($fecha)) {
+                $msg = 'Esa fecha ya está reservada o coincide con una actuación oficial de la Tuna. Elige otro día libre en el calendario.';
+                $this->json(['success' => false, 'error' => $msg, 'errors' => ['date' => $msg]], 422);
+            }
+
+            $created = $model->create([
+                'usuario_id'        => $user ? (int)$user['id'] : null,
+                'service'           => $service,
+                'contacto_nombre'   => $cnombre,
+                'contacto_email'    => $cemail,
+                'contacto_telefono' => $ctel,
+                'fecha'             => $fecha,
+                'hora'              => $horaStr,
+                'lugar'             => $lugar,
+                'asistentes'        => $asist,
+                'horas'             => $horas,
+                'musicos'           => $musicos,
+                'desplazamiento'    => $desplazamiento,
+                'presupuesto'       => $presupuestoReal,
+                'observaciones'     => mb_substr($notesClean, 0, 1000),
+            ]);
+        } finally {
+            $model->releaseDateLock($fecha);
         }
 
-        $created = $model->create([
-            'usuario_id'        => $user ? (int)$user['id'] : null,
-            'service'           => $service,
-            'contacto_nombre'   => $cnombre,
-            'contacto_email'    => $cemail,
-            'contacto_telefono' => $ctel,
-            'fecha'             => $fecha,
-            'hora'              => Security::clean($input['time'] ?? '20:00'),
-            'lugar'             => $lugar,
-            'asistentes'        => $asist,
-            'horas'             => $horas,
-            'musicos'           => $musicos,
-            'desplazamiento'    => !empty($input['displacement']),
-            'price'             => $input['price'] ?? null,
-            'observaciones'     => Security::clean($input['notes'] ?? ''),
-        ]);
-
-        // Enviar correo de confirmación de reserva al cliente
+        // Enviar correo de confirmación de reserva al cliente + aviso inmediato a la Tuna
         $fechaEs = date('d/m/Y', (int)strtotime($fecha));
-        $horaStr = Security::clean($input['time'] ?? '20:00');
         $body = "Hola {$cnombre},\n\n"
             . "Hemos recibido tu solicitud de reserva con la Tuna de la Facultad de Derecho de Almería y la fecha ha quedado bloqueada a la espera de confirmación.\n\n"
             . "Resumen de tu solicitud:\n"
             . "- Código de contrato: {$created['id']}\n"
             . "- Servicio: {$created['service']}\n"
             . "- Fecha y hora: {$fechaEs} a las {$horaStr} h\n"
+            . "- Duración y formación: {$horas} h · {$musicos} tunos" . ($desplazamiento ? ' · Con desplazamiento' : '') . "\n"
             . "- Lugar: {$lugar}\n"
             . "- Presupuesto estimado: {$created['price']}\n"
             . "- Estado actual: {$created['status']}\n\n"
             . "Nos pondremos en contacto contigo muy pronto para confirmar todos los detalles.\n\n"
             . "Un saludo cordial,\nTuna de la Facultad de Derecho de Almería\nTel: 685 99 55 10";
         $mailSent = Mailer::send($cemail, "Solicitud de reserva recibida ({$created['id']}) — Tuna de Derecho Almería", $body);
+
+        $tunaBody = "Nueva solicitud de contratación recibida en la web:\n\n"
+            . "- Código: {$created['id']}\n"
+            . "- Cliente: {$cnombre}\n"
+            . "- Email: {$cemail}\n"
+            . "- Teléfono: {$ctel}\n"
+            . "- Evento: {$created['service']}\n"
+            . "- Fecha y hora: {$fechaEs} · {$horaStr} h\n"
+            . "- Lugar: {$lugar}\n"
+            . "- Formación: {$horas} h · {$musicos} tunos · Desplazamiento: " . ($desplazamiento ? 'Sí (+50 €)' : 'No') . "\n"
+            . "- Asistentes aprox.: " . ($asist !== null ? (string)$asist : 'No especificado') . "\n"
+            . "- Presupuesto calculado: {$created['price']}\n"
+            . "- Observaciones: " . ($notesClean !== '' ? $notesClean : 'Sin observaciones') . "\n";
+        Mailer::send('tunaderechoalmeria@hotmail.es', "[Contratación Tuna] Nueva solicitud {$created['id']} ({$fechaEs})", $tunaBody);
 
         Security::audit($user ? (int)$user['id'] : null, 'CONTRACT_CREATED', 'contratos', (string)($created['id'] ?? ''), "Solicitud de contrato: {$service} ({$fecha})");
         $this->json([
@@ -142,8 +193,10 @@ class ContractController extends Controller
             'Evento'             => $contract['service'],
             'Fecha y hora'       => date('d/m/Y', (int)strtotime((string)$contract['date'])) . ' ' . $contract['time'],
             'Lugar'              => $contract['location'],
-            'Asistentes'         => (string)$contract['guests'],
+            'Asistentes'         => $contract['guests'] !== null ? (string)$contract['guests'] : 'No especificado',
             'Duración'           => $contract['hours'] . ' h',
+            'Nº de tunos'        => $contract['musicians'] . ' tunos',
+            'Desplazamiento'     => !empty($contract['desplazamiento']) ? 'Sí (+50 € fuera de Almería capital)' : 'No (Almería capital)',
             'Presupuesto'        => $contract['price'],
             'Observaciones'      => $contract['notes'] ?: 'Sin observaciones',
         ] as $label => $value) {
@@ -181,16 +234,61 @@ class ContractController extends Controller
         }
 
         $model = new ContractModel();
-        $model->updateStatus($code, $status);
+        $existing = $model->getByCode($code);
+        if (!$existing) {
+            $this->json(['success' => false, 'error' => 'El contrato indicado no existe.'], 404);
+        }
+
+        if ($existing['status'] === $status) {
+            $this->json(['success' => true, 'contracts' => $model->getAll(), 'bookedDates' => $model->getPublicBookedDates()]);
+        }
+
+        if ($status === 'Realizado' && (string)$existing['date'] > date('Y-m-d')) {
+            $this->json(['success' => false, 'error' => 'No se puede marcar como «Realizado» un contrato cuya fecha de actuación aún no ha llegado.'], 422);
+        }
+        if ($existing['status'] === 'Realizado' && $status === 'Pendiente') {
+            $this->json(['success' => false, 'error' => 'Un contrato ya celebrado («Realizado») no puede volver a estado «Pendiente».'], 422);
+        }
+
+        $targetDate = (string)$existing['date'];
+        if (in_array($status, ['Confirmado', 'Pendiente'], true) && $existing['status'] === 'Rechazado') {
+            if (!$model->acquireDateLock($targetDate)) {
+                $this->json(['success' => false, 'error' => 'No se pudo bloquear la fecha en este momento. Inténtalo de nuevo.'], 409);
+            }
+            try {
+                if ($model->isDateBooked($targetDate, $code)) {
+                    $this->json(['success' => false, 'error' => 'No se puede reactivar este contrato porque esa fecha ya ha sido ocupada por otra reserva o actuación oficial.'], 422);
+                }
+                $model->updateStatus($code, $status);
+            } finally {
+                $model->releaseDateLock($targetDate);
+            }
+        } else {
+            $model->updateStatus($code, $status);
+        }
+
+        $refundedOrderCode = null;
+        if ($status === 'Rechazado' && !empty($existing['paidOrderCode'])) {
+            try {
+                $orderModel = new OrderModel();
+                $orderModel->updateStatus((string)$existing['paidOrderCode'], 'Devuelto');
+                $refundedOrderCode = (string)$existing['paidOrderCode'];
+            } catch (\Throwable $_) {
+            }
+        }
+
         $updated = $model->getByCode($code);
         if ($updated && !empty($updated['email'])) {
             $fechaEs = date('d/m/Y', (int)strtotime((string)$updated['date']));
+            $refundNote = $refundedOrderCode
+                ? " Asimismo, hemos tramitado el reembolso íntegro del pago asociado (pedido {$refundedOrderCode})."
+                : '';
             $body = "Hola {$updated['clientName']},\n\n"
                 . "El estado de tu solicitud de contratación {$code} ({$updated['service']} el {$fechaEs}) ha sido actualizado a: {$status}.\n\n"
                 . ($status === 'Confirmado'
                     ? "¡Tu fecha queda confirmada oficialmente! Si necesitas concretar algún detalle adicional, llámanos al 685 99 55 10.\n\n"
                     : ($status === 'Rechazado'
-                        ? "Lamentablemente no podremos atender esta solicitud en la fecha indicada. La fecha ha quedado liberada en el calendario.\n\n"
+                        ? "Lamentablemente no podremos atender esta solicitud en la fecha indicada. La fecha ha quedado liberada en el calendario.{$refundNote}\n\n"
                         : "Gracias por confiar en la Tuna de la Facultad de Derecho de Almería.\n\n"))
                 . "Un saludo cordial,\nTuna de la Facultad de Derecho de Almería";
             Mailer::send((string)$updated['email'], "Actualización de tu contrato {$code}: {$status}", $body);
@@ -211,8 +309,10 @@ class ContractController extends Controller
         }
 
         $model = new ContractModel();
-        $model->deleteByCode($code);
-        Security::audit((int)$admin['id'], 'CONTRACT_DELETED', 'contratos', $code, "Contrato eliminado: {$code}");
-        $this->json(['success' => true, 'contracts' => $model->getAll()]);
+        if (!$model->deleteByCode($code)) {
+            $this->json(['success' => false, 'error' => 'El contrato indicado no existe.'], 404);
+        }
+        Security::audit((int)$admin['id'], 'CONTRACT_CANCELLED', 'contratos', $code, "Contrato cancelado: {$code}");
+        $this->json(['success' => true, 'contracts' => $model->getAll(), 'bookedDates' => $model->getPublicBookedDates()]);
     }
 }

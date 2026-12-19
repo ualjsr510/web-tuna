@@ -25,6 +25,19 @@ class UserModel extends Model
         return $row ?: null;
     }
 
+    public function findByEmailAnyStatus(string $email): ?array
+    {
+        $stmt = $this->db->prepare("
+            SELECT id, email, rol, activo
+              FROM usuarios
+             WHERE LOWER(email) = LOWER(:email)
+             LIMIT 1
+        ");
+        $stmt->execute([':email' => trim($email)]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
     public function findById(int $id): ?array
     {
         $stmt = $this->db->prepare("
@@ -201,8 +214,11 @@ class UserModel extends Model
              WHERE u.activo = 1
                AND u.rol = 'cliente'
                AND u.fecha_nacimiento IS NOT NULL
-               AND MONTH(u.fecha_nacimiento) = MONTH(CURDATE())
-               AND DAY(u.fecha_nacimiento) = DAY(CURDATE())
+                AND (
+                    (MONTH(u.fecha_nacimiento) = MONTH(CURDATE()) AND DAY(u.fecha_nacimiento) = DAY(CURDATE()))
+                    OR (MONTH(CURDATE()) = 2 AND DAY(CURDATE()) = 28 AND LAST_DAY(CURDATE()) = CURDATE()
+                        AND MONTH(u.fecha_nacimiento) = 2 AND DAY(u.fecha_nacimiento) = 29)
+                )
                AND NOT EXISTS (
                    SELECT 1
                      FROM auditoria_seguridad a

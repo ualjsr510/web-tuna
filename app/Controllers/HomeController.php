@@ -86,7 +86,9 @@ class HomeController extends Controller
 
         $validated = $this->validatePerformanceInput($input);
         $model = new HomeModel();
-        $model->updatePerformance($id, $validated);
+        if (!$model->updatePerformance($id, $validated)) {
+            $this->json(['success' => false, 'error' => 'La actuación indicada no existe.'], 404);
+        }
 
         Security::audit((int)$admin['id'], 'PERFORMANCE_UPDATED', 'actuaciones', (string)$id, "Actuación editada: {$validated['titulo']}");
         $this->json([
@@ -107,7 +109,9 @@ class HomeController extends Controller
         }
 
         $model = new HomeModel();
-        $model->deletePerformance($id);
+        if (!$model->deletePerformance($id)) {
+            $this->json(['success' => false, 'error' => 'La actuación indicada no existe.'], 404);
+        }
 
         Security::audit((int)$admin['id'], 'PERFORMANCE_DELETED', 'actuaciones', (string)$id, "Actuación eliminada #{$id}");
         $this->json([

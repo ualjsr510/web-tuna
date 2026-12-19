@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Paso 3: Método de Pago — Tuna de la Facultad de Derecho de Almería</title>
-  <link rel="stylesheet" href="../css/styles.css">
-  <link rel="stylesheet" href="../css/componentes.css">
+  <link rel="stylesheet" href="../css/styles.css?v=2026121901">
+  <link rel="stylesheet" href="../css/componentes.css?v=2026121901">
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
 </head>
 <body>
@@ -62,7 +62,7 @@
             Selección del método de pago
           </h1>
           <p class="m-0 fs-13_5 c-muted">
-            Elige la forma de abono que prefieras. Todas las pasarelas cuentan con cifrado SSL bancario 256-bit.
+            Pago online seguro procesado directamente en la pasarela oficial de <strong>Stripe Checkout</strong> (cifrado TLS y estándar PCI-DSS Nivel 1).
           </p>
         </div>
 
@@ -77,79 +77,35 @@
         </div>
 
         <section class="tuna-card p-26">
-          <form class="d-flex flex-column gap-18" onsubmit="handlePaymentSubmit(event)">
+          <form class="d-flex flex-column gap-18" id="stripe-checkout-form" onsubmit="handlePaymentSubmit(event)">
             
             <h2 class="m-0 fs-16 c-ink font-serif border-b-line pb-8">
-              Forma de pago
+              Pasarela de pago oficial
             </h2>
 
-            <!-- Opción 1: Tarjeta bancaria -->
+            <!-- Única opción: Stripe Checkout -->
             <label class="border-2-gold rounded-8 p-16 bg-gold-5 d-flex flex-column gap-12 cursor-pointer">
-              <div class="d-flex justify-between items-center">
+              <div class="d-flex justify-between items-center flex-wrap gap-8">
                 <div class="d-flex items-center gap-10">
-                  <input type="radio" name="payment_choice" value="Tarjeta de crédito / débito (Visa / Mastercard)" checked onchange="togglePaymentFields()">
-                  <strong class="fs-14_5 c-ink">Tarjeta de Crédito o Débito</strong>
+                  <input type="radio" name="payment_choice" value="Stripe Checkout (Tarjeta / Apple Pay / Google Pay)" checked>
+                  <strong class="fs-14_5 c-ink">Pago seguro con Stripe Checkout</strong>
                 </div>
-                <span class="etiqueta c-muted" id="card-brand-badge">Visa · Mastercard · Redsys</span>
+                <span class="etiqueta c-muted" id="card-brand-badge">Visa · Mastercard · Amex · Apple Pay · Google Pay</span>
               </div>
 
-              <div class="d-flex flex-column gap-12 pt-10 border-t-line-soft" id="card-inputs-panel">
-                <label class="d-flex flex-column gap-5">
-                  <span class="etiqueta c-ink">Número de tarjeta</span>
-                  <input class="control p-0-12 rounded-5" type="text" id="card-num" placeholder="4532 •••• •••• 1234" inputmode="numeric" autocomplete="cc-number">
-                </label>
-
-                <div class="d-grid cols-1fr-1fr gap-14">
-                  <label class="d-flex flex-column gap-5">
-                    <span class="etiqueta c-ink">Caducidad (MM/AA)</span>
-                    <input class="control p-0-12 rounded-5" type="text" id="card-exp" placeholder="12/28" autocomplete="cc-exp">
-                  </label>
-                  <label class="d-flex flex-column gap-5">
-                    <span class="etiqueta c-ink">CVV / CVC</span>
-                    <input class="control p-0-12 rounded-5" type="password" id="card-cvv" placeholder="•••" autocomplete="cc-csc" maxlength="4">
-                  </label>
-                </div>
-
-                <label class="d-flex flex-column gap-5">
-                  <span class="etiqueta c-ink">Titular de la tarjeta</span>
-                  <input class="control p-0-12 rounded-5" type="text" id="card-holder" placeholder="Marta Gil Sánchez" autocomplete="cc-name">
-                </label>
-              </div>
-            </label>
-
-            <!-- Opción 2: Bizum Oficial -->
-            <label class="border-line rounded-8 p-16 bg-card d-flex flex-column gap-10 cursor-pointer">
-              <div class="d-flex justify-between items-center">
-                <div class="d-flex items-center gap-10">
-                  <input type="radio" name="payment_choice" value="Bizum Oficial (685 99 55 10)" onchange="togglePaymentFields()">
-                  <strong class="fs-14_5 c-ink">Bizum Inmediato</strong>
-                </div>
-                <span class="bg-00877c c-fff fs-11 fw-500 p-3-8 rounded-4">Bizum</span>
-              </div>
-              <p class="m-0 fs-12 c-muted lh-1_4">
-                Pago instantáneo sin comisiones con cargo directo a tu móvil. Recibirás solicitud en tu app del banco.
+              <p class="m-0 fs-13 c-ink-2 lh-1_5">
+                En el siguiente paso revisarás tu pedido y serás redirigido a la página segura de <strong>Stripe</strong> para introducir tu tarjeta o cartera digital. La Tuna de Derecho de Almería nunca almacena ni tiene acceso a los datos de tu tarjeta.
               </p>
-              <div class="d-none pt-8" id="bizum-inputs-panel">
-                <label class="d-flex flex-column gap-5">
-                  <span class="etiqueta c-ink">Número de teléfono asociado a Bizum</span>
-                  <input class="control p-0-12 rounded-5" type="tel" id="bizum-phone" placeholder="600 123 456">
-                </label>
+
+              <div class="d-flex items-center gap-10 flex-wrap fs-12 c-muted pt-8 border-t-line-soft">
+                <span class="badge badge-ok">3D Secure / SCA (PSD2)</span>
+                <span>Factura PDF oficial generada automáticamente tras confirmar el cobro</span>
               </div>
             </label>
 
-            <!-- Opción 3: Transferencia Bancaria -->
-            <label class="border-line rounded-8 p-16 bg-card d-flex flex-column gap-10 cursor-pointer">
-              <div class="d-flex justify-between items-center">
-                <div class="d-flex items-center gap-10">
-                  <input type="radio" name="payment_choice" value="Transferencia Bancaria Directa" onchange="togglePaymentFields()">
-                  <strong class="fs-14_5 c-ink">Transferencia Bancaria Directa</strong>
-                </div>
-                <span class="etiqueta c-muted">CaixaBank</span>
-              </div>
-              <p class="m-0 fs-12 c-muted lh-1_4">
-                IBAN Oficial: <strong>ES91 2100 0418 4502 0001 2345</strong> (Tuna Derecho Almería). El pedido se expedirá tras verificar el ingreso.
-              </p>
-            </label>
+            <div id="stripe-config-notice" class="bg-soft border-line rounded-6 p-12-16 fs-12_5 c-accent" hidden>
+              <strong>Aviso de configuración:</strong> falta configurar <code>STRIPE_SECRET_KEY</code> en el servidor o en <code>app/Config/stripe.local.php</code> para poder abrir la pasarela de Stripe.
+            </div>
 
             <!-- Botones de Acción -->
             <div class="d-flex justify-between items-center mt-10 flex-wrap gap-12">
@@ -196,7 +152,7 @@
               <span class="stepper-bubble">3</span>
               <div class="stepper-label">
                 <span class="stepper-title">Método de pago</span>
-                <span class="stepper-sub">Tarjeta, Bizum o transf.</span>
+                <span class="stepper-sub">Stripe Checkout</span>
               </div>
             </li>
             <!-- 4. Confirmación -->
@@ -255,7 +211,7 @@
     <div class="footer-grid">
       <div class="footer-col">
         <div class="footer-marca">
-          <img class="footer-logo" src="../assets/img/logo_corporativo.svg" alt="Tuna de Derecho">
+          <img class="footer-logo" src="../assets/img/logo_corporativo_claro.svg" alt="Tuna de Derecho">
         </div>
         <p>
           Agrupación musical tradicional universitaria de la <strong>Facultad de Derecho de la Universidad de Almería</strong>. Fundada en el verano de 1993. Portadora de la alegría, la música y el buen hacer estudiantil.
@@ -307,19 +263,9 @@
 
   <!-- Scripts modulares -->
   <script src="../api.php?controller=bootstrap&action=state"></script>
-  <script src="../js/db.js"></script>
-  <script src="../js/main.js"></script>
-  <script src="../js/cart.js"></script>
-
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const addr = TunaCart.getShippingAddress();
-      const nameEl = document.getElementById('payment-dest-name');
-      const addrEl = document.getElementById('payment-dest-address');
-      if (nameEl) nameEl.textContent = addr.name || '';
-      if (addrEl) addrEl.textContent = addr.shippingType === 'pickup' ? 'Recogida en Edificio CAE · Universidad de Almería' : `${addr.street}, ${addr.postalCode} ${addr.city}`;
-    });
-  </script>
-  <script src="../js/forms.js"></script>
+  <script src="../js/db.js?v=2026121901"></script>
+  <script src="../js/main.js?v=2026121901"></script>
+  <script src="../js/forms.js?v=2026121901"></script>
+  <script src="../js/cart.js?v=2026121901"></script>
 </body>
 </html>
